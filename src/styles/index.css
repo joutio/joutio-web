@@ -1,0 +1,873 @@
+@import 'tailwindcss';
+/* Copiés du lab par `npm run sync:design` : ne pas modifier ici (D12). */
+@import './tokens.generated.css' layer(components);
+@import './design.css';
+
+/*
+ * Styles de l'app : base de page, puis classes d'animation et de composants reprises du lab
+ * (`design/src/styles/index.css`, sans la partie propre à la galerie). Un écart se corrige dans le lab d'abord.
+ */
+
+@layer base {
+  :root {
+    /* Safe areas réelles (viewport-fit=cover) ; le lab les met à 0. */
+    --jo-safe-top: env(safe-area-inset-top, 0px);
+    --jo-safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /*
+   * Couleurs du thème environnant, figées là où il est posé (une variable est résolue où elle est déclarée) : le compteur
+   * d'un bouton sur une image (`IconButton` `media`, thème sombre forcé) les garde, comme le `CountBadge` mobile.
+   */
+  :root,
+  [data-jo-theme]:not([data-jo-media]) {
+    --jo-app-bg: var(--jo-bg);
+    --jo-app-accent: var(--jo-accent);
+    --jo-app-on-accent: var(--jo-on-accent);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  #root {
+    height: 100dvh;
+  }
+
+  body {
+    margin: 0;
+    background: var(--jo-bg);
+    color: var(--jo-text);
+    font-family: var(--jo-font-sans);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+}
+
+/* Sous cette hauteur, 4 réponses en liste (292 px) ne laissent plus assez de place à l'énoncé. */
+@custom-variant jo-question-short (@container (max-height: 519px));
+/* Largeur « regular » (2026-11-16) : posée par `WebFrame` sur l'écran (`data-jo-regular`) quand il fait au moins 700 px
+   de large et qu'il est plus large que haut (cadre paysage, tablette en paysage). Une requête de conteneur ne voit pas
+   l'orientation. */
+@custom-variant jo-regular (&:where([data-jo-regular] *));
+
+.jo-unroll {
+  animation: jo-unroll var(--jo-motion-base-duration) var(--jo-motion-base-easing) both;
+}
+
+.jo-drop {
+  animation: jo-drop var(--jo-motion-celebration-duration) var(--jo-motion-celebration-easing) both;
+}
+
+/* Nouveau jour de série : la flamme s'allume — part petite et pâle, dépasse un peu, se pose (2026-11-13, lab). */
+.jo-ignite {
+  animation: jo-ignite var(--jo-motion-celebration-duration) var(--jo-motion-celebration-easing) both;
+  transform-origin: 50% 80%;
+}
+
+@keyframes jo-ignite {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(24px);
+  }
+
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes jo-unroll {
+  from {
+    clip-path: inset(0 50%);
+    opacity: 0;
+  }
+
+  to {
+    clip-path: inset(0 0);
+  }
+}
+
+@keyframes jo-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-96px);
+  }
+}
+
+/* Bannière, même mouvement que l'« Annuler » du champ de recherche : elle arrive du haut (translation -100 % → 0, fondu)
+   pendant que sa hauteur se déplie, ce qui pousse la barre du haut et le contenu en dessous. */
+@keyframes jo-banner-in {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes jo-banner-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+.jo-banner {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: jo-banner-in 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.jo-banner-content {
+  animation: jo-banner-slide 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* Sortie (`useBannerPresence`) : le mouvement inverse, vers le haut ; la barre et le contenu remontent avec elle. */
+@keyframes jo-banner-out {
+  to {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes jo-banner-slide-out {
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+.jo-banner-leaving > .jo-banner {
+  animation: jo-banner-out 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.jo-banner-leaving > .jo-banner .jo-banner-content {
+  animation: jo-banner-slide-out 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* Toujours la place de deux scores à 3 chiffres : (6 × 0,6 em) + éclair 24 px + gaps 16 px. */
+.jo-result-score {
+  font-size: min(48px, calc((100cqw - 40px) / 3.6));
+  line-height: 1;
+}
+
+.jo-map-land {
+  mask: url('/brand/world-map.svg') center / 100% 100% no-repeat;
+}
+
+.jo-map-scroll {
+  /* Durée et départ posés par le composant, selon `speed`. */
+  animation: jo-map-scroll 90s linear infinite;
+  will-change: transform;
+}
+
+.jo-map-position {
+  margin: -60px 0 0 -24px;
+  transform-origin: 50% 100%;
+}
+
+.jo-map-pin {
+  animation: jo-map-pin 3360ms var(--jo-motion-base-easing) infinite both;
+  will-change: transform, opacity;
+}
+
+/* En cqh et non en % : Firefox donne une largeur nulle à une bande en `w-max`. */
+@keyframes jo-map-scroll {
+  to {
+    transform: translateX(-200cqh);
+  }
+}
+
+@keyframes jo-map-pin {
+  0% {
+    animation-timing-function: var(--jo-motion-celebration-easing);
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  15%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  85% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.jo-parallax {
+  --jo-parallax-scroll: 0px;
+  --jo-parallax-progress: 0;
+  /* Figé ici : les boutons forcent le thème sombre, pour rester lisibles sur l'image. */
+  --jo-parallax-ink: var(--jo-text);
+}
+
+/* Sur l'image, pastille et icône claire. Sur la barre, sans pastille et à la couleur du thème. */
+.jo-parallax-buttons button {
+  --jo-parallax-bar-amount: min(1, calc(var(--jo-parallax-progress) * 1.3));
+  background-color: color-mix(in oklab, var(--jo-scrim) calc((1 - var(--jo-parallax-bar-amount)) * 100%), transparent);
+  color: color-mix(in oklab, var(--jo-parallax-ink) calc(var(--jo-parallax-bar-amount) * 100%), var(--jo-text));
+}
+
+.jo-parallax-image {
+  transform: translateY(calc(var(--jo-parallax-scroll) * 0.5));
+  will-change: transform;
+}
+
+.jo-parallax-title {
+  opacity: calc(1 - var(--jo-parallax-progress) * 1.6);
+}
+
+/* Opaque avant que le contenu passe dessous. */
+.jo-parallax-bar,
+.jo-parallax-bar-title {
+  opacity: calc(var(--jo-parallax-progress) * 1.3);
+}
+
+/*
+ * Défilement piloté par CSS (2026-11-14) : le compositeur anime l'image, le titre, la barre et ses boutons sans JS.
+ * Les variables écrites à chaque frame invalidaient le style de tout l'écran : sur Chrome mobile, les surfaces se
+ * repeignaient en retard et semblaient glisser. Les règles ci-dessus (variables) restent le repli sans scroll-timeline.
+ * `--jo-parallax-hero` et `--jo-parallax-distance` (hauteur de l'image, et course jusqu'à la barre compacte) sont posées
+ * une fois par `ParallaxScreen`. `timeline-scope` : la barre est sœur du conteneur qui défile, pas descendante.
+ */
+@supports (animation-timeline: scroll()) {
+  .jo-parallax {
+    timeline-scope: --jo-parallax;
+  }
+
+  .jo-parallax-scroller {
+    scroll-timeline: --jo-parallax block;
+  }
+
+  .jo-parallax-image {
+    transform: none;
+    animation: jo-parallax-image linear both;
+    animation-timeline: --jo-parallax;
+    animation-range: 0 var(--jo-parallax-hero);
+  }
+
+  .jo-parallax-title {
+    opacity: 1;
+    animation: jo-parallax-title linear both;
+    animation-timeline: --jo-parallax;
+    animation-range: 0 var(--jo-parallax-distance);
+  }
+
+  .jo-parallax-bar,
+  .jo-parallax-bar-title {
+    opacity: 0;
+    animation: jo-parallax-bar linear both;
+    animation-timeline: --jo-parallax;
+    animation-range: 0 var(--jo-parallax-distance);
+  }
+
+  .jo-parallax-buttons button {
+    animation: jo-parallax-button linear both;
+    animation-timeline: --jo-parallax;
+    animation-range: 0 var(--jo-parallax-distance);
+  }
+}
+
+/* Demi-vitesse du défilement, sur la hauteur de l'image. */
+@keyframes jo-parallax-image {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(calc(var(--jo-parallax-hero) * 0.5));
+  }
+}
+
+/* `1 - progress × 1,6` : effacé à 62,5 % de la course. */
+@keyframes jo-parallax-title {
+  from {
+    opacity: 1;
+  }
+
+  62.5%,
+  to {
+    opacity: 0;
+  }
+}
+
+/* `progress × 1,3` : opaque à 77 % de la course, avant que le contenu passe dessous. */
+@keyframes jo-parallax-bar {
+  from {
+    opacity: 0;
+  }
+
+  77%,
+  to {
+    opacity: 1;
+  }
+}
+
+/* Pastille claire sur l'image, puis sans fond et à la couleur du thème sur la barre. */
+@keyframes jo-parallax-button {
+  from {
+    background-color: var(--jo-scrim);
+    color: var(--jo-text);
+  }
+
+  77%,
+  to {
+    background-color: transparent;
+    color: var(--jo-parallax-ink);
+  }
+}
+
+.jo-question {
+  --jo-question-read: 2000ms;
+  --jo-answer-stagger: 120ms;
+  container-type: size;
+}
+
+.jo-question-fade {
+  animation: jo-fade var(--jo-motion-base-duration) var(--jo-motion-base-easing) both;
+}
+
+.jo-question-rise {
+  animation: jo-question-rise var(--jo-motion-base-duration) var(--jo-motion-base-easing) both;
+}
+
+.jo-answer-in {
+  animation: jo-answer-in var(--jo-motion-base-duration) var(--jo-motion-base-easing) both;
+  animation-delay: calc(var(--jo-question-read) + var(--jo-answer-index) * var(--jo-answer-stagger));
+}
+
+/* Durée de l'apparition, sans effet visuel : sa fin déclenche `onRevealed`, y compris en mouvement réduit. */
+.jo-question-answers {
+  animation: jo-question-appear calc(var(--jo-question-read) + (var(--jo-answer-count) - 1) * var(--jo-answer-stagger) + var(--jo-motion-base-duration)) linear;
+}
+
+@keyframes jo-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes jo-question-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+/* Une réponse ne se clique qu'une fois à l'écran : `pointer-events` bascule à mi-entrée. */
+@keyframes jo-answer-in {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+    pointer-events: none;
+  }
+}
+
+@keyframes jo-question-appear {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+.jo-progress-fill {
+  transition: width var(--jo-motion-base-duration) var(--jo-motion-base-easing);
+}
+
+.jo-rematch-ring {
+  /* Anneau de `RematchPrompt` : la part restante glisse en continu d'une seconde à l'autre (comme `TimerBar`). */
+  background: conic-gradient(var(--jo-rematch-color) 0 calc(var(--jo-rematch-percent) * 1%), var(--jo-raised) calc(var(--jo-rematch-percent) * 1%) 100%);
+  transition: --jo-rematch-percent 1000ms linear;
+}
+
+@property --jo-rematch-percent {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 100;
+}
+
+/* `TimerBar` : le remplissage descend par `scaleX` (une animation jusqu'à l'échéance), seule la couleur transite. */
+.jo-timer-fill {
+  transform-origin: left;
+  transition: background-color var(--jo-motion-micro-duration) var(--jo-motion-micro-easing);
+}
+
+.jo-gauge-fill {
+  transition:
+    height 900ms linear,
+    background-color var(--jo-motion-micro-duration) var(--jo-motion-micro-easing);
+}
+
+.jo-skeleton {
+  animation: jo-pulse 1400ms var(--jo-motion-base-easing) infinite alternate;
+}
+
+.jo-breathe {
+  animation: jo-breathe 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes jo-breathe {
+  50% {
+    opacity: 0.6;
+    transform: scale(0.92);
+  }
+}
+
+.jo-celebrate {
+  animation: jo-celebrate var(--jo-motion-celebration-duration) var(--jo-motion-celebration-easing) both;
+}
+
+.jo-cascade {
+  animation: jo-cascade var(--jo-motion-micro-duration) var(--jo-motion-base-easing) both;
+}
+
+@keyframes jo-celebrate {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes jo-cascade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.jo-sheet-scrim {
+  transition: opacity var(--jo-motion-sheet-duration) var(--jo-motion-sheet-easing);
+}
+
+.jo-sheet-panel {
+  transition: transform var(--jo-motion-sheet-duration) var(--jo-motion-sheet-easing);
+}
+
+/* Timeline du face-à-face : entrée, tenue, repli du VS, ouverture des volets. */
+.jo-versus-clock {
+  /* `--jo-versus-delay` négatif : la séquence reprend à l'instant serveur du face-à-face. */
+  --jo-versus-timing: var(--jo-versus-duration, 4000ms) var(--jo-motion-base-easing) var(--jo-versus-delay, 0ms) both;
+  animation: jo-versus-clock var(--jo-versus-duration, 4000ms) linear var(--jo-versus-delay, 0ms) both;
+}
+
+.jo-versus-top {
+  animation: jo-versus-top var(--jo-versus-timing);
+}
+
+.jo-versus-bottom {
+  animation: jo-versus-bottom var(--jo-versus-timing);
+}
+
+.jo-versus-player-me {
+  animation: jo-versus-player-me var(--jo-versus-timing);
+}
+
+.jo-versus-player-opponent {
+  animation: jo-versus-player-opponent var(--jo-versus-timing);
+}
+
+.jo-versus-seam {
+  animation: jo-versus-seam var(--jo-versus-timing);
+}
+
+.jo-versus-disc {
+  animation: jo-versus-disc var(--jo-versus-timing);
+}
+
+.jo-versus-ring {
+  animation: jo-versus-ring var(--jo-versus-timing);
+}
+
+.jo-versus-chip {
+  animation: jo-versus-chip var(--jo-versus-timing);
+}
+
+/* Timeline de l'intro : ouverture, tenue, fermeture vers la droite. */
+.jo-round-clock {
+  /* `--jo-round-delay` négatif : la séquence reprend à l'instant serveur de la fenêtre d'intro. */
+  --jo-round-timing: var(--jo-round-duration, 1900ms) var(--jo-motion-base-easing) var(--jo-round-delay, 0ms) both;
+  animation: jo-round-clock var(--jo-round-duration, 1900ms) linear var(--jo-round-delay, 0ms) both;
+}
+
+.jo-round-band {
+  animation: jo-round-band var(--jo-round-timing);
+}
+
+.jo-round-number {
+  animation: jo-round-number var(--jo-round-timing);
+}
+
+.jo-round-word {
+  animation: jo-round-word var(--jo-round-timing);
+}
+
+.jo-round-rise {
+  animation: jo-round-rise var(--jo-round-timing);
+}
+
+/* Le fond masque le dessous tant que les volets ne sont pas sur le point de s'ouvrir. */
+@keyframes jo-versus-clock {
+  0%,
+  74% {
+    background-color: var(--jo-bg);
+  }
+
+  74.01%,
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes jo-versus-top {
+  0%,
+  85%,
+  100% {
+    transform: translateY(-100%);
+  }
+
+  11%,
+  74% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes jo-versus-bottom {
+  0%,
+  85%,
+  100% {
+    transform: translateY(100%);
+  }
+
+  11%,
+  74% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes jo-versus-player-me {
+  0%,
+  7%,
+  74%,
+  100% {
+    opacity: 0;
+    transform: translateX(-110%);
+  }
+
+  20%,
+  62% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes jo-versus-player-opponent {
+  0%,
+  10%,
+  71%,
+  100% {
+    opacity: 0;
+    transform: translateX(110%);
+  }
+
+  23%,
+  59% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes jo-versus-seam {
+  0%,
+  9%,
+  75%,
+  100% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+
+  14%,
+  70% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  24%,
+  64% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes jo-versus-disc {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(0) rotate(-90deg);
+  }
+
+  26%,
+  62% {
+    opacity: 1;
+    transform: scale(1.12) rotate(0);
+  }
+
+  30%,
+  58% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(90deg);
+  }
+}
+
+@keyframes jo-versus-ring {
+  0%,
+  25%,
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  27%,
+  61% {
+    opacity: 0.7;
+  }
+
+  42%,
+  59% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes jo-versus-chip {
+  0%,
+  28%,
+  60%,
+  100% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  36%,
+  54% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes jo-round-clock {
+  from,
+  to {
+    --jo-round-tick: 0;
+  }
+}
+
+@keyframes jo-round-band {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  14%,
+  82% {
+    clip-path: inset(0 0 0 0);
+  }
+
+  96%,
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes jo-round-number {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+
+  20%,
+  80% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  92%,
+  100% {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes jo-round-word {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+
+  24%,
+  78% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes jo-round-rise {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  24%,
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Reflet du `PremiumBadge` : un passage de 0,6 s toutes les 2,2 s. */
+.jo-premium-shine {
+  animation: jo-premium-shine 2.2s ease-in-out infinite;
+}
+
+@keyframes jo-premium-shine {
+  0% {
+    transform: translateX(0);
+  }
+
+  27%,
+  100% {
+    transform: translateX(36px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jo-parallax-image {
+    transform: none;
+    animation: none;
+  }
+
+  .jo-transition,
+  .jo-progress-fill,
+  .jo-timer-fill,
+  .jo-rematch-ring,
+  .jo-gauge-fill,
+  .jo-sheet-scrim,
+  .jo-sheet-panel {
+    transition: none;
+  }
+
+  /* Feuilles Vaul (`MobileSheet`) : mêmes 500 ms et même courbe que `--jo-motion-sheet-*`, coupées ici. */
+  [data-vaul-drawer],
+  [data-vaul-overlay] {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .jo-skeleton,
+  .jo-breathe,
+  .jo-celebrate,
+  .jo-unroll,
+  .jo-ignite,
+  .jo-map-scroll,
+  .jo-map-pin,
+  .jo-question-fade,
+  .jo-question-rise,
+  .jo-answer-in,
+  .jo-drop,
+  .jo-banner,
+  .jo-banner-content,
+  .jo-cascade,
+  .jo-spin,
+  .jo-premium-shine,
+  .jo-frame-spin,
+  .jo-frame-counter,
+  .jo-frame-pulse,
+  .jo-versus-top,
+  .jo-versus-bottom,
+  .jo-versus-player-me,
+  .jo-versus-player-opponent,
+  .jo-versus-seam,
+  .jo-versus-disc,
+  .jo-versus-ring,
+  .jo-versus-chip,
+  .jo-round-band,
+  .jo-round-number,
+  .jo-round-word,
+  .jo-round-rise {
+    animation: none;
+  }
+}
+
+/* Toasts (`toast.md`) : descend en ressort (échelle 0,94 → 1), remonte et s'efface en 200 ms ; fondu seul en mouvement réduit. */
+.jo-toast-slot {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+  transform-origin: bottom center;
+}
+
+.jo-toast-in {
+  animation: jo-toast-in 450ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.jo-toast-out {
+  animation: jo-toast-out 200ms ease-in both;
+}
+
+@keyframes jo-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-110%) scale(0.94);
+  }
+}
+
+@keyframes jo-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(-110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jo-toast-slot {
+    transition: opacity 200ms ease;
+  }
+
+  .jo-toast-in {
+    animation: jo-fade 200ms ease both;
+  }
+
+  .jo-toast-out {
+    animation: jo-toast-fade-out 200ms ease both;
+  }
+}
+
+@keyframes jo-toast-fade-out {
+  to {
+    opacity: 0;
+  }
+}
