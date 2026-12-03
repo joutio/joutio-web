@@ -1,3 +1,9 @@
+## [0.1.0](https://github.com/joutio/joutio-web/compare/v0.0.1...v0.1.0) (2026-12-03)
+
+### Features
+
+* **duel:** follow games through the game query ([34f1143](https://github.com/joutio/joutio-web/commit/34f1143929ea17ef9b68a04bd94cc2c190a474c2))
+
 ## [0.0.1](https://github.com/joutio/joutio-web/compare/v0.0.0...v0.0.1) (2026-12-02)
 
 ### Bug Fixes
