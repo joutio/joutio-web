@@ -1,4 +1,4 @@
-import { Arena, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useAbandonGame, useGameStream, VS_DURATION_MS, type GameState } from '@joutio/client/game'
+import { Arena, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useAbandonGame, useGame, VS_DURATION_MS, type GameState } from '@joutio/client/game'
 import { countryFlag, countryName } from '@joutio/client/core/geo'
 import { FlagIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -82,10 +82,10 @@ export function DuelPage() {
   const identity = usePlayerIdentity()
   const userId = me?.userId ?? ''
   const passed = (location.state as { topic?: PlayTopic } | null)?.topic
-  const stream = useGameStream(gameId)
+  const stream = useGame(gameId)
   const connectionBanner = useGlobalBanner()
   const now = useServerNow(100)
-  const game = stream.state
+  const game = stream.data ?? null
 
   // Sujet : passé par le salon, sinon relu (rechargement de la page).
   const live = useTopic(passed?.name ? undefined : (game?.topicId ?? undefined)).data
@@ -115,12 +115,12 @@ export function DuelPage() {
   // Une partie expirée n'a pas de bilan : elle garde son écran dédié.
   const finished = scene.kind === 'result' && !expired
 
-  // Rattrapage : une transition serveur attendue tarde, ou l'écho de ma réponse : le flux rejoue l'historique.
+  // Rattrapage : une transition serveur attendue tarde, ou l'écho de ma réponse : la partie est relue.
   const overdue = 'overdue' in scene && scene.overdue
-  const { resync } = stream
+  const { refetch } = stream
   useEffect(() => {
-    if (overdue || arena.pendingEchoOverdue) resync()
-  }, [overdue, arena.pendingEchoOverdue, resync])
+    if (overdue || arena.pendingEchoOverdue) void refetch()
+  }, [overdue, arena.pendingEchoOverdue, refetch])
 
   // Fin : la scène décide (la révélation finale reste affichée `RESULT_DELAY_MS`) ; le bilan remplace l'arène.
   const leaving = useRef(false)
@@ -131,7 +131,7 @@ export function DuelPage() {
   }, [finished, gameId, navigate, passed, game?.topicId, topic, category])
 
   // Abandon : toute sortie de l'écran pendant la partie demande confirmation (retour du navigateur compris).
-  const playing = Boolean(game && stream.status?.loaded) && !finished && !expired && game?.status === 'IN_PROGRESS'
+  const playing = Boolean(game) && !finished && !expired && game?.status === 'IN_PROGRESS'
   const playingRef = useRef(false)
   useEffect(() => {
     playingRef.current = playing
@@ -168,7 +168,7 @@ export function DuelPage() {
 
   if (expired && game) return <DuelCancelled started={game.firstRoundAt !== null} topic={passed ?? (game.topicId ? { topicId: game.topicId, name: topic, category } : undefined)} />
 
-  if (!game || !stream.status?.loaded || finished) {
+  if (!game || finished) {
     return (
       <Dark>
         <div className="grid flex-1 place-items-center">

@@ -8,8 +8,8 @@ import { topicName } from '@/shared/topics'
 import { Banner, GlobalBannerContext } from '@/ui'
 
 /**
- * Reprendre une partie (`etats-systeme.md`, repris du mobile) : `useActiveGames`, la liste `active-games` poussée par
- * game (partie créée : ajoutée ; partie finie, abandonnée ou annulée : retirée). Aucun polling ni relecture maison. Le bandeau « Partie en cours » (sujet, Rejoindre) prend la place globale ; la bannière
+ * Reprendre une partie (`etats-systeme.md`, repris du mobile) : `useActiveGames`, la liste lue à l'ouverture, chaque partie suivie par
+ * `game` (partie finie, abandonnée ou annulée : retirée). Aucun polling ni relecture maison. Le bandeau « Partie en cours » (sujet, Rejoindre) prend la place globale ; la bannière
  * de connexion l'emporte. Sans redirection automatique ; il disparaît dans l'arène de cette partie.
  */
 export function OngoingRuntime({ children }: { children: ReactNode }) {

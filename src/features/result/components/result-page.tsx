@@ -1,5 +1,5 @@
 import type { BadgeView, MasteryTier } from '@joutio/client/profile'
-import { Arena, isBonusRound, ROUNDS, useGameResult, useGameStream, type GameResultView, type GameRoundState, type GameState } from '@joutio/client/game'
+import { Arena, isBonusRound, ROUNDS, useGame, useGameResult, type GameResultView, type GameRoundState, type GameState } from '@joutio/client/game'
 import { useEditProfile } from '@joutio/client/me'
 import { usePlayerProfile, useTitles } from '@joutio/client/profile'
 import { FlagIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
@@ -129,14 +129,13 @@ export function ResultPage() {
     celebrated.add(gameId)
     void navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...passed, celebrate: false } })
   }, [gameId, location.pathname, location.search, navigate, passed])
-  // La partie terminée, repliée de son historique : manches et forfait (le flux n'apporte plus rien).
-  const history = useGameStream(gameId || undefined)
-  // Résultat figé lu une fois, récompense poussée par profile.
-  const result = useGameResult(gameId || undefined)
-  const game = history.status?.loaded ? history.state : null
+  // La partie (`game`) : manches et forfait pour l'arène, le résultat vu par le lecteur, récompense poussée par profile.
+  const sessionUserId = useSessionStore(selectUserId) ?? undefined
+  const game = useGame(gameId || undefined).data
+  const result = useGameResult(gameId || undefined, sessionUserId)
 
-  if ((!history.status && gameId) || (history.status && !history.status.loaded && !history.status.notFound) || result.isPending) return <Loading />
-  if (history.status?.notFound || result.isError || !game || !result.data) {
+  if (result.isPending) return <Loading />
+  if (result.isError || !game || !result.data) {
     return (
       <div className="grid h-full place-items-center bg-jo-bg px-4">
         <EmptyState
