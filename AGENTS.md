@@ -88,15 +88,14 @@ Routes notables :
 - **Compte** : `useMe` n'est appelé que sous session (`AppFrame`, `AuthenticatedLayout`, onboarding et
   `JoinPage` séparent leur partie connectée) ; `useAccountLanguage` applique la langue du compte.
 - **Temps réel** : connexion STOMP suspendue quand l'onglet est caché, avec backoff croissant ; bannière `connection`.
-  Les flux (partie, salle, ticket) et les ressources du catalogue, rouvertes à la reconnexion, sont ceux de
-  `@joutio/client` (délai de grâce d'un agrégat neuf compris) ; l'arène appelle `resync()` quand une
-  transition serveur ou l'écho d'une réponse tarde. Le transport ré-ancre l'horloge serveur sur chaque trame d'agrégat.
+  La partie, la salle, le ticket et les autres ressources du catalogue, relus à la reconnexion, sont ceux de
+  `@joutio/client` ; l'arène relit la partie (`refetch`) quand une transition serveur ou l'écho d'une réponse tarde.
   Le bandeau « Partie en cours » lit `useActiveGames`, tenu à jour par la lib. Les canaux de
   présence (salon, ticket) sont ouverts par l'écran qui les affiche ; les toasts de notification lisent le flux
   personnel par `useSubscription`.
 - **Défis** : onglet Défis sur `useDefis` (Salons rangés par `origin` : défis acceptés puis salons privés) ; chaque
   ligne compose l'adversaire (`useProfile(opponentIdOf(room, me))`) et le sujet (`useTopic`), le salon et « Rejoindre »
-  lisent la fiche (`usePlayerProfile`) pour l'Elo et le Premium des sièges ; pastille `useDefisBadge`, revanche par `useCreateChallenge` + `useRoomStream` (échéance du serveur), proposition reçue
+  lisent la fiche (`usePlayerProfile`) pour l'Elo et le Premium des sièges ; pastille `useDefisBadge`, revanche par `useCreateChallenge` + `useRoom` (échéance du serveur), proposition reçue
   `useIncomingRematch`. Le lien Web Push `/social?tab=challenges&type=…` du BFF mène à `/challenges`.
 - **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion et l'onboarding ; le premier thème ne
   crée pas son salon tant qu'un lien attend (`returnTo.joinPending()`).

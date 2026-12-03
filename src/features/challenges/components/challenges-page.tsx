@@ -180,8 +180,8 @@ export function ChallengesPage() {
   const me = useSessionStore(selectUserId) ?? undefined
   const defis = useDefis(me)
   const acceptInvitation = useAcceptInvitation()
-  const decline = useDeclineInvitations(me)
-  const cancel = useCancelRooms(me)
+  const decline = useDeclineInvitations()
+  const cancel = useCancelRooms()
   const remind = useRemindRoom()
   const createRoom = useCreatePrivateRoom()
   const [tab, setTab] = useTabParam(CHALLENGES_TABS, 'received')

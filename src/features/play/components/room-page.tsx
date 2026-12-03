@@ -1,7 +1,7 @@
 import { useMe } from '@joutio/client/me'
 import { usePlayerProfile } from '@joutio/client/profile'
 import { useTopic } from '@joutio/client/topics'
-import { preparationComplete, preparationStep, Room, useCancelRooms, useRemindRoom, useRoom, useRoomStream, type JoinRefusal, type RoomFailureKind, type RoomStatus } from '@joutio/client/rooms'
+import { preparationComplete, preparationStep, reminderState, roomFailureKind, useCancelRooms, useRemindRoom, useRoom, type JoinRefusal, type RoomFailureKind, type RoomStatus } from '@joutio/client/rooms'
 import { LightningIcon, LinkIcon, RobotIcon, ShareNetworkIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -77,17 +77,17 @@ export function RoomPage() {
   const userId = me.data?.userId ?? ''
   const myAvatar = useUserAvatar(me.data)
   const view = useRoom(roomId || undefined)
-  const { state: room, status } = useRoomStream(roomId || undefined)
+  const room = view.data ?? null
   const presence = useRoomPresence(roomId)
   const remind = useRemindRoom()
-  const closing = useCancelRooms(userId || undefined)
-  const topicResource = useTopic(view.data?.topicId ?? room?.topicId).data
+  const closing = useCancelRooms()
+  const topicResource = useTopic(room?.topicId).data
 
   const topic = topicResource ? topicName(topicResource.names, language) : (passed?.name ?? '')
-  const gameId = room?.gameId ?? view.data?.gameId ?? null
-  const roomStatus: RoomStatus = room?.status ?? view.data?.status ?? 'WAITING_PLAYERS'
-  const vsBot = room?.vsBot ?? view.data?.vsBot ?? false
-  const isInitiator = (room?.initiatorId ?? view.data?.initiatorId) === userId
+  const gameId = room?.gameId ?? null
+  const roomStatus: RoomStatus = room?.status ?? 'WAITING_PLAYERS'
+  const vsBot = room?.vsBot ?? false
+  const isInitiator = room?.initiatorId === userId
   // Salle nominative : l'adversaire est connu dès la création (défi, appariement) ; partagée : il arrive par le lien.
   const nominative = Boolean(room?.opponentId)
   const shared = !vsBot && !nominative
@@ -95,7 +95,7 @@ export function RoomPage() {
   const waiting = roomStatus === 'WAITING_PLAYERS' || roomStatus === 'INVITED'
   const terminal =
     roomStatus === 'FAILED'
-      ? { title: 'room.failedTitle' as const, text: FAILURE_TEXT[Room.failureKind(room?.failureReason)] }
+      ? { title: 'room.failedTitle' as const, text: FAILURE_TEXT[roomFailureKind(room?.failureReason)] }
       : TERMINAL[roomStatus]
   const engaged = !waiting && !terminal
 
@@ -107,10 +107,10 @@ export function RoomPage() {
   const opponentName = vsBot ? t('topic.bot') : opponentProfile?.pseudonym
   const myPresent = room ? (isInitiator ? room.initiatorPresent : room.participantPresent) : false
   const opponentPresent = vsBot ? true : room ? (isInitiator ? room.participantPresent : room.initiatorPresent) : false
-  const countdown = waiting ? countdownOf(room?.expiresAt ?? view.data?.expiresAt ?? null, now) : null
+  const countdown = waiting ? countdownOf(room?.expiresAt ?? null, now) : null
 
-  // Relance de l'adversaire absent : disponibilité et cadence lues sur le flux de la salle (`ROOM_REMINDED`).
-  const reminder = room ? room.reminderState(userId || null, now) : { available: false, cooldownEndsAt: null }
+  // Relance de l'adversaire absent : disponibilité et cadence lues sur la salle (`presenceRemindableAt`).
+  const reminder = room ? reminderState(room, userId || null, now) : { available: false, cooldownEndsAt: null }
   const wizzSeconds = reminder.cooldownEndsAt ? Math.max(0, Math.ceil((reminder.cooldownEndsAt - now) / 1000)) : 0
   const wizzVisible = nominative && waiting && (reminder.available || remind.isPending || wizzSeconds > 0)
   const wizz = () => remind.mutate({ roomId }, { onError: () => toast.error(t('play.wizzError')) })
@@ -134,7 +134,7 @@ export function RoomPage() {
   const share = useShare()
   const shareRoom = () => share({ kind: 'room', id: roomId, title: t('share.roomTitle'), text: t('share.roomText') })
 
-  if (terminal || status?.notFound || presence.refusal === 'GONE') {
+  if (terminal || presence.refusal === 'GONE') {
     const copy = terminal ?? { title: 'room.notFoundTitle' as const, text: 'room.notFoundText' as const }
     return (
       <Page onBack={back}>

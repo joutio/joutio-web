@@ -1,5 +1,6 @@
 import { CheckCircleIcon, RobotIcon } from '@phosphor-icons/react'
-import { useCancelMatchmaking, useCancelRooms, useCreateBotRoom, useEnqueueMatchmaking, useMatchmakingStream, useRoom } from '@joutio/client/rooms'
+import { useCancelMatchmaking, useCancelRooms, useCreateBotRoom, useEnqueueMatchmaking, useMatchmaking, useRoom } from '@joutio/client/rooms'
+import { usePlayerProfile } from '@joutio/client/profile'
 import { useTopic } from '@joutio/client/topics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -73,9 +74,10 @@ export function MatchmakingPage() {
   const ticketId = params.get('ticket') ?? ''
   const topic = (location.state as { topic?: PlayTopic } | null)?.topic
   useServerClock()
-  const ticket = useMatchmakingStream(ticketId || undefined)
-  const status = ticket.state?.status ?? 'SEARCHING'
-  const seconds = useSecondsLeft(ticket.state?.deadlineAt ?? null)
+  const ticket = useMatchmaking(ticketId || undefined).data
+  const status = ticket?.status ?? 'SEARCHING'
+  const seconds = useSecondsLeft(ticket?.deadlineAt ?? null)
+  const identity = usePlayerIdentity()
   const autoTrain = useAutoTrain()
   const difficulty = useBotDifficulty((state) => state.difficulty)
   const [friendOpen, setFriendOpen] = useState(false)
@@ -87,23 +89,22 @@ export function MatchmakingPage() {
     [],
   )
 
-  const roomId = ticket.state?.roomId ?? null
+  const roomId = ticket?.roomId ?? null
   const room = useRoom(roomId ?? undefined)
-  // `MATCHED` porte l'adversaire enrichi.
-  const opponent = ticket.state?.opponent ?? null
+  // Adversaire trouvé : sa fiche (pseudonyme, avatar, Elo, pays, Premium).
+  const opponent = usePlayerProfile(ticket?.opponentId ?? undefined, identity.myId ?? undefined).data ?? null
   const opponentAvatar = useUserAvatar(opponent)
-  const identity = usePlayerIdentity()
-  const topicId = topic?.topicId ?? ticket.state?.topicId ?? room.data?.topicId ?? ''
+  const topicId = topic?.topicId ?? ticket?.topicId ?? room.data?.topicId ?? ''
   // Rechargement sans état de navigation : le nom vient de la fiche du sujet.
   const live = useTopic(topic?.name || !topicId ? undefined : topicId).data
   const topicLabel = topic?.name ?? (live ? topicName(live.names, language) : '')
-  const rating = opponent?.rating ?? null
+  const rating = opponent?.progression?.rating ?? null
   const tier = rating !== null ? tierOf(rating) : undefined
   const country = opponent?.country ? new Intl.DisplayNames([language], { type: 'region' }).of(opponent.country) : undefined
   const meta = [tier ? tokens.tier[tier].label : undefined, rating !== null ? String(rating) : undefined, country, t('mm.starting')].filter(Boolean).join(' · ')
 
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.topics, { replace: true }))
-  const closeRooms = useCancelRooms(identity.myId ?? undefined)
+  const closeRooms = useCancelRooms()
   const toRoom = (id: string) => {
     // Écran quitté entre-temps (« Annuler l'entraînement ») : la salle créée trop tard est fermée.
     if (!mounted.current) {
@@ -125,8 +126,8 @@ export function MatchmakingPage() {
 
   // Adversaire trouvé : 1,2 s sur sa carte, puis la salle prépare le duel.
   useEffect(() => {
-    if (status !== 'MATCHED' || !roomId) return
-    const timer = window.setTimeout(() => toRoom(roomId), ticket.state?.vsBot ? 0 : FOUND_MS)
+    if (status !== 'COMPLETED' || !roomId) return
+    const timer = window.setTimeout(() => toRoom(roomId), ticket?.vsBot ? 0 : FOUND_MS)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, roomId])
@@ -149,7 +150,7 @@ export function MatchmakingPage() {
   }
   useTicketPresence(ticketId, status === 'SEARCHING')
 
-  if (status === 'MATCHED') {
+  if (status === 'COMPLETED') {
     return (
       <Dark>
         <MatchmakingMap state="found" opponent={{ name: opponent?.pseudonym ?? t('topic.opponent'), src: opponentAvatar, ...FOUND_AT, label: opponent?.pseudonym }} />

@@ -1,5 +1,5 @@
 import { activityDate, streakDayUnlocked, useActivity } from '@joutio/client/profile'
-import { useCreateChallenge, useRoomStream } from '@joutio/client/rooms'
+import { useCreateChallenge, useRoom } from '@joutio/client/rooms'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { PlayTopic } from '@/features/play'
@@ -22,7 +22,7 @@ function useSecondsUntil(at: string | null) {
 export type RematchState = 'idle' | 'pending' | 'refused'
 
 /**
- * Proposer une revanche : `useCreateChallenge` avec la partie d'origine, puis la salle (`useRoomStream`) dit la réponse —
+ * Proposer une revanche : `useCreateChallenge` avec la partie d'origine, puis la salle (`useRoom`) dit la réponse —
  * `WAITING_PLAYERS` ouvre le salon, `DECLINED` l'annonce, `EXPIRED` (échéance du serveur) rend le bouton. Aucune
  * minuterie locale ni GET de confirmation.
  */
@@ -31,10 +31,9 @@ export function useSendRematch({ opponentId, topic, gameId }: { opponentId: stri
   const navigate = useNavigate()
   const challenge = useCreateChallenge()
   const [roomId, setRoomId] = useState<string | null>(null)
-  const { state: room, status } = useRoomStream(roomId ?? undefined)
-  // Salle connue (`ROOM_CREATED` replié) : avant, l'état vide n'a pas de statut significatif.
-  const known = Boolean(status?.loaded && room?.topicId)
-  const roomStatus = known ? room?.status : undefined
+  // Salle connue : `null` tant que matchmaking ne l'a pas projetée.
+  const room = useRoom(roomId ?? undefined).data
+  const roomStatus = room?.status
   const seconds = useSecondsUntil(roomStatus === 'INVITED' ? (room?.expiresAt ?? null) : null)
   const settled = useRef<string | null>(null)
 

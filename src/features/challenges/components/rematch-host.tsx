@@ -39,7 +39,7 @@ export function RematchHost() {
   const room = useIncomingRematch(me).data
   const seconds = useSecondsUntil(room?.expiresAt ?? null)
   const accept = useAcceptInvitation()
-  const decline = useDeclineInvitations(me)
+  const decline = useDeclineInvitations()
   const opponent = usePlayerRef(room ? opponentIdOf(room, me) : null).data
   const topicResource = useTopic(room?.topicId).data
   const avatar = useUserAvatar(opponent)
