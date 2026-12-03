@@ -1,3 +1,14 @@
+## [0.2.0](https://github.com/joutio/joutio-web/compare/v0.1.0...v0.2.0) (2026-12-03)
+
+### ⚠ BREAKING CHANGES
+
+* requires the BFF that serves the room, matchmaking and topic
+queries.
+
+### Features
+
+* follow rooms, matchmaking and topics through @joutio/client 0.2.0 ([0949b27](https://github.com/joutio/joutio-web/commit/0949b279b14620e671cad9dd2f3c3bee3f993be9))
+
 ## [0.1.0](https://github.com/joutio/joutio-web/compare/v0.0.1...v0.1.0) (2026-12-03)
 
 ### Features
