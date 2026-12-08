@@ -1,6 +1,6 @@
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
+import { rewardEntriesOf, useMe } from '@joutio/client/me'
 import { TabNav } from '@/features/shell'
 import { formatNumber } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -30,7 +30,7 @@ export function StreakPage() {
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.me, { replace: true }))
 
   // Micah : récompense du badge d'assiduité, ou Premium (`AvatarEntitlementPolicy`, comme le mobile).
-  const reward = rewards.data?.rewards.find((item) => item.code === MICAH)
+  const reward = rewardEntriesOf(rewards.data).find((item) => item.code === MICAH)
   const premium = me?.premium ?? false
   const unlocked = premium || reward?.unlocked === true || (me?.rewards ?? []).includes(MICAH)
   const condition = reward && { badgeCode: reward.badgeCode, badgeLabel: reward.badgeLabel, target: reward.target }

@@ -11,7 +11,7 @@ import { createNotificationDeduplicator, notificationTarget, shouldToast } from 
 
 /**
  * Toasts du flux personnel (`toast.md`) : une notification créée s'annonce par un toast touchable. La cloche suit sa
- * ressource `unread-notifications`, la boîte se relit à l'ouverture. Monté une fois pour toute l'app connectée ;
+ * ressource `notification-inbox`, la boîte se relit à l'ouverture. Monté une fois pour toute l'app connectée ;
  * `userId` absent : aucun abonnement.
  */
 export function useNotificationsRuntime(userId: string | undefined) {

@@ -6,6 +6,7 @@ import { dayOf } from './inbox'
 
 const notice = (patch: Partial<NotificationResponse>): NotificationResponse => ({
   notificationId: 'n1',
+  userId: 'u1',
   type: 'FOLLOW',
   actorId: 'u2',
   sourceId: null,
@@ -14,6 +15,7 @@ const notice = (patch: Partial<NotificationResponse>): NotificationResponse => (
   expiresAt: null,
   readAt: null,
   createdAt: '2026-11-12T10:00:00Z',
+  version: 1,
   ...patch,
 })
 

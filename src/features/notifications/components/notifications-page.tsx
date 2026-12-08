@@ -55,8 +55,8 @@ function groupByDay(items: readonly NotificationResponse[], rooms: readonly Room
 export function NotificationsPage() {
   const t = useT()
   const navigate = useNavigate()
-  const inbox = useNotifications()
   const userId = useSessionStore(selectUserId)
+  const inbox = useNotifications(userId)
   const readAll = useReadAllNotifications(userId)
   const removeAll = useRemoveAllNotifications(userId)
   const rooms = useMyRooms(userId ?? undefined).data

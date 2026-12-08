@@ -11,7 +11,7 @@ import { IconButton } from '@/ui'
 export function NotificationBell({ media = false }: { media?: boolean }) {
   const t = useT()
   const navigate = useNavigate()
-  const unread = useUnreadCount(useSessionStore(selectUserId)).data?.count ?? 0
+  const unread = useUnreadCount(useSessionStore(selectUserId)).data?.unread ?? 0
   return (
     <IconButton
       icon={BellIcon}
