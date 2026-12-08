@@ -90,7 +90,9 @@ Routes notables :
 - **Temps réel** : connexion STOMP suspendue quand l'onglet est caché, avec backoff croissant ; bannière `connection`.
   La partie, la salle, le ticket et les autres ressources du catalogue, relus à la reconnexion, sont ceux de
   `@joutio/client` ; l'arène relit la partie (`refetch`) quand une transition serveur ou l'écho d'une réponse tarde.
-  Le bandeau « Partie en cours » lit `useActiveGames`, tenu à jour par la lib. Les canaux de
+  Le bandeau « Partie en cours » lit `useActiveGames`, tenu à jour par la lib. `PersonalRuntime` monte
+  `useLiveSession(userId)` : les listes du joueur (historique, abonnés, inbox, défis reçus) sont relues quand ses
+  ressources signalent un changement. Les canaux de
   présence (salon, ticket) sont ouverts par l'écran qui les affiche ; les toasts de notification lisent le flux
   personnel par `useSubscription`.
 - **Défis** : onglet Défis sur `useDefis` (Salons rangés par `origin` : défis acceptés puis salons privés) ; chaque
