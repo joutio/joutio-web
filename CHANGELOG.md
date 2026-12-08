@@ -1,3 +1,13 @@
+## [0.3.0](https://github.com/joutio/joutio-web/compare/v0.2.0...v0.3.0) (2026-12-08)
+
+### ⚠ BREAKING CHANGES
+
+* follow accounts, progression and notifications through @joutio/client 0.3.0
+
+### Features
+
+* follow accounts, progression and notifications through @joutio/client 0.3.0 ([4f4f4fc](https://github.com/joutio/joutio-web/commit/4f4f4fc8ae7aa062a891f2a59b7c19facd5ea918))
+
 ## [0.2.0](https://github.com/joutio/joutio-web/compare/v0.1.0...v0.2.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
