@@ -1,3 +1,13 @@
+## [0.4.0](https://github.com/joutio/joutio-web/compare/v0.3.0...v0.4.0) (2026-12-08)
+
+### ⚠ BREAKING CHANGES
+
+* **search:** compose the search results from their resources
+
+### Bug Fixes
+
+* **search:** compose the search results from their resources ([38c22b3](https://github.com/joutio/joutio-web/commit/38c22b3d9744705e7d8ea1e209ba51729b0ef33c))
+
 ## [0.3.0](https://github.com/joutio/joutio-web/compare/v0.2.0...v0.3.0) (2026-12-08)
 
 ### ⚠ BREAKING CHANGES
