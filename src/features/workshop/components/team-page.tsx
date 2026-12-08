@@ -1,4 +1,4 @@
-import type { SuggestionView } from '@joutio/client/search'
+import { usePlayerRef, type UserRefView } from '@joutio/client/profile'
 import type { TeamMember } from '@joutio/client/authoring'
 import { ShieldCheckIcon, TrashIcon, UserPlusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
@@ -36,10 +36,14 @@ function MemberRow({ member, last, onOpen }: { member: TeamMember; last: boolean
   )
 }
 
-function CandidateRow({ player, last, onPick }: { player: SuggestionView; last: boolean; onPick: () => void }) {
-  const src = useUserAvatar({ userId: player.id, avatarOptions: player.avatarOptions })
+/** Un joueur trouvé, composé depuis `profile` et `user-status` ; un compte suspendu n'est pas proposé. */
+function CandidateRow({ userId, last, onPick }: { userId: string; last: boolean; onPick: (player: UserRefView) => void }) {
+  const player = usePlayerRef(userId).data
+  const src = useUserAvatar({ userId, avatarOptions: player?.avatarOptions ?? null })
   const identity = usePlayerIdentity()
-  return <PlayerRow name={player.label} premium={identity.premium(player, player.id)} src={src} chevron onClick={onPick} last={last} />
+  if (!player) return <Skeleton shape="row" />
+  if (player.suspended) return null
+  return <PlayerRow name={player.pseudonym} premium={identity.premium(player, userId)} src={src} chevron onClick={() => onPick(player)} last={last} />
 }
 
 /**
@@ -63,7 +67,7 @@ export function TeamPage() {
   const members = team.data ?? []
   const admins = members.filter((member) => member.role !== 'WRITER').sort((a, b) => (a.role === 'CREATOR' ? -1 : b.role === 'CREATOR' ? 1 : 0))
   const writers = members.filter((member) => member.role === 'WRITER')
-  const candidates = (players.data ?? []).filter((player) => player.type === 'PLAYER' && !player.suspended && !members.some((member) => member.userId === player.id))
+  const candidates = (players.data?.playerIds ?? []).filter((userId) => !members.some((member) => member.userId === userId))
   const manageable = Boolean(permissions?.canManageTeam)
 
   const confirmRemove = (member: TeamMember) =>
@@ -151,14 +155,14 @@ export function TeamPage() {
               </div>
               {candidates.length > 0 ? (
                 <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
-                  {candidates.map((player, index) => (
+                  {candidates.map((userId, index) => (
                     <CandidateRow
-                      key={player.id}
-                      player={player}
-                      onPick={() => {
+                      key={userId}
+                      userId={userId}
+                      onPick={(player) => {
                         change.mutate(
-                          { member: { userId: player.id, pseudonym: player.label, avatarOptions: player.avatarOptions, role: 'WRITER', premium: false } },
-                          { onSuccess: () => toast.success(t('workshop.joined', { name: player.label })) },
+                          { member: { userId, pseudonym: player.pseudonym, avatarOptions: player.avatarOptions, role: 'WRITER', premium: false } },
+                          { onSuccess: () => toast.success(t('workshop.joined', { name: player.pseudonym })) },
                         )
                         setInviteOpen(false)
                       }}
