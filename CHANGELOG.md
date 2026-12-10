@@ -1,3 +1,9 @@
+## [0.6.0](https://github.com/joutio/joutio-web/compare/v0.5.0...v0.6.0) (2026-12-10)
+
+### Features
+
+* follow @joutio/client 0.7.0 and share its duplicated view logic ([b45666e](https://github.com/joutio/joutio-web/commit/b45666e74a81d8a4922ac416d30d941370cef534))
+
 ## [0.5.0](https://github.com/joutio/joutio-web/compare/v0.4.1...v0.5.0) (2026-12-10)
 
 ### Features
