@@ -3,7 +3,7 @@ import { ClockCountdownIcon, LightningIcon, LinkBreakIcon, NumberCircleTwoIcon, 
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMe } from '@joutio/client/me'
 import { usePlayerProfile } from '@joutio/client/profile'
-import { initiatorOf, useRoom } from '@joutio/client/rooms'
+import { initiatorOf, useRoom, countdownOf } from '@joutio/client/rooms'
 import { useTopic } from '@joutio/client/topics'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { useServerNow } from '@/lib/realtime'
@@ -13,7 +13,6 @@ import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
 import { toCategoryCode, topicName } from '@/shared/topics'
 import { Avatar, Badge, Button, EmptyState, IconButton, ListRow, PlayerName, Screen, Skeleton, TopicCard, tokens, type TierCode } from '@/ui'
-import { countdownOf } from '../lib/countdown'
 
 /** Conditions du duel, en `ListRow` informatives (`lancer-partie.md` § 2). */
 const RULES: readonly { icon: Icon; label: MessageKey }[] = [
@@ -79,7 +78,7 @@ export function JoinPage() {
   const hostAvatar = useUserAvatar(host)
   const topic = useTopic(view?.topicId).data
   const unavailable = room.isError || view === null || (view && (view.status !== 'WAITING_PLAYERS' || view.gameId != null))
-  const countdown = countdownOf(view?.expiresAt, now)
+  const countdown = countdownOf(view?.expiresAt, now, t)
 
   const close = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.home, { replace: true }))
   const closeButton = <IconButton icon={XIcon} label={t('join.close')} variant="plain" tone="neutral" onClick={close} />

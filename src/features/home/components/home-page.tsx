@@ -119,7 +119,7 @@ function ForYou({
   )
 }
 
-/** Sujets suivis : 20 par page côté serveur (`GET /api/topics?followed=true`), puces d'univers des facettes. */
+/** Sujets suivis : 20 par page côté serveur (lecture `topics?followed=true`), puces d'univers des facettes. */
 const followedFilters = (categories: readonly CategoryCode[]): CatalogueFilters => ({ query: '', categories, sort: 'ALPHA', hideFollowed: false, followed: true })
 
 function Followed() {

@@ -11,7 +11,7 @@ import { Group, SettingsScreen } from './settings-screen'
 
 /**
  * Joueurs bloqués (`reglages.md` § 1, Confidentialité et sécurité ; lab `reglages.tsx`) : un `PlayerRow` par joueur avec
- * « Débloquer », qui retire la ligne une fois accepté ; `EmptyState` quand la liste est vide. La liste (`/api/me/blocked`)
+ * « Débloquer », qui retire la ligne une fois accepté ; `EmptyState` quand la liste est vide. La liste (lecture `blocked-players`)
  * donne les ids ; chaque ligne lit la référence du joueur dans ses ressources.
  */
 export function BlockedPlayersPage() {

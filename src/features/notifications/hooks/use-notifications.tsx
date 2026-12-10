@@ -1,5 +1,13 @@
 import { useSubscription } from '@joutio/client/core'
-import { readPushedNotification, useReadNotification, type NotificationResponse } from '@joutio/client/notifications'
+import {
+  createNotificationDeduplicator,
+  noticeOf,
+  notificationTarget,
+  readPushedNotification,
+  shouldToast,
+  useReadNotification,
+  type NotificationResponse,
+} from '@joutio/client/notifications'
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
@@ -7,7 +15,6 @@ import { endSession, selectUserId, useSessionStore } from '@/lib/session'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { NotificationToast } from '../components/notification-toast'
-import { createNotificationDeduplicator, noticeOf, notificationTarget, shouldToast } from '../lib/notification-target'
 
 /**
  * Toasts du flux personnel (`toast.md`) : une notification créée s'annonce par un toast touchable. La cloche suit sa
@@ -26,7 +33,7 @@ export function useNotificationsRuntime(userId: string | undefined) {
     const notification = noticeOf(pushed)
     const id = `notification:${notification.notificationId}`
     if (!dedupe.current(notification.notificationId)) return
-    if (!shouldToast(notification, document.visibilityState === 'visible')) return
+    if (!shouldToast(notification, document.visibilityState === 'visible', Date.now())) return
     toast.show({ id, content: <NotificationToast notification={notification} onOpen={() => latestOpen.current(notification)} /> })
   })
 }
@@ -38,7 +45,7 @@ export function useOpenNotification() {
   const read = useReadNotification(useSessionStore(selectUserId))
   return (notice: NotificationResponse) => {
     if (notice.readAt === null) read.mutate({ notificationId: notice.notificationId }, { onError: () => toast.error(t('notifications.readError'), t('home.errorText')) })
-    const target = notificationTarget(notice)
+    const target = notificationTarget(notice, Date.now())
     switch (target.kind) {
       case 'player':
         return void navigate(ROUTES.player(target.id))
@@ -46,10 +53,11 @@ export function useOpenNotification() {
         return void navigate(ROUTES.challengesTab(target.tab))
       case 'room':
         return void navigate(ROUTES.room(target.id))
-      case 'workshop':
-        return void navigate(ROUTES.myTopic(target.id))
-      case 'report':
+      case 'topic':
+        return void navigate(ROUTES.myTopic(target.topicId))
+      case 'question-reports':
         // Signalements de la question, poussés par-dessus la boîte : le retour revient ici (`notifications.md` § 2).
+        if (!target.reportId) return void navigate(ROUTES.myTopic(target.topicId))
         return void navigate(ROUTES.reportOf(target.topicId, target.reportId), { state: { from: 'notifications' } })
       case 'suspended':
         return void endSession('suspended')

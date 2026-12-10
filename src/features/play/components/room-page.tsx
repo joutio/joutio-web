@@ -1,7 +1,7 @@
 import { useMe } from '@joutio/client/me'
 import { usePlayerProfile } from '@joutio/client/profile'
 import { useTopic } from '@joutio/client/topics'
-import { initiatorOf, isBotRoom, opponentIdOf, participantIn, preparationComplete, preparationStep, reminderState, roomFailureKind, secondOf, useCancelRooms, useRemindRoom, useRoom, type JoinRefusal, type RoomFailureKind, type RoomStatus } from '@joutio/client/rooms'
+import { initiatorOf, isBotRoom, opponentIdOf, participantIn, preparationComplete, preparationStep, reminderState, roomFailureKind, secondOf, useCancelRooms, useRemindRoom, useRoom, type JoinRefusal, type RoomFailureKind, type RoomStatus, countdownOf } from '@joutio/client/rooms'
 import { LightningIcon, LinkIcon, RobotIcon, ShareNetworkIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -16,7 +16,6 @@ import { toast } from '@/shared/toast'
 import { topicName } from '@/shared/topics'
 import { Button, EmptyState, MobileTopBar, Pill, PreparationSteps, RoomPlayers, Screen, type RoomPlayer } from '@/ui'
 import { useRoomPresence, type PlayTopic } from '../hooks/use-play'
-import { countdownOf } from '../lib/countdown'
 import { selectUserId, useSessionStore } from '@/lib/session'
 
 const TERMINAL: Partial<Record<RoomStatus, { title: MessageKey; text: MessageKey }>> = {
@@ -107,7 +106,7 @@ export function RoomPage() {
   const opponentName = vsBot ? t('topic.bot') : opponentProfile?.pseudonym
   const myPresent = room ? (participantIn(room, userId)?.present ?? false) : false
   const opponentPresent = vsBot || (room ? (participantIn(room, opponentId)?.present ?? false) : false)
-  const countdown = waiting ? countdownOf(room?.expiresAt ?? null, now) : null
+  const countdown = waiting ? countdownOf(room?.expiresAt ?? null, now, t) : null
 
   // Relance de l'adversaire absent : disponibilité et cadence lues sur la salle (`presenceRemindableAt`).
   const reminder = room ? reminderState(room, userId || null, now) : { available: false, cooldownEndsAt: null }

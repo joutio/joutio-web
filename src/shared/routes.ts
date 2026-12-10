@@ -1,5 +1,7 @@
 /** Onglets de Défis (`defis.md`, 2026-11-14) : plus de vue « Tous ». */
-export type ChallengesTab = 'received' | 'sent' | 'rooms'
+import type { ChallengesTab } from '@joutio/client/notifications'
+
+export type { ChallengesTab }
 export const CHALLENGES_TABS: readonly ChallengesTab[] = ['received', 'sent', 'rooms']
 
 /**

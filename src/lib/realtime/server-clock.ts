@@ -1,20 +1,15 @@
 import { useEffect, useState } from 'react'
-import { addLiveFrame, addRoundTrip, CLOCK_BURST, clockOffset, emptyClock, type ClockState, type RoundTrip } from '@joutio/client/game'
+import { addRoundTrip, CLOCK_BURST, clockOffset, emptyClock, type ClockState, type RoundTrip } from '@joutio/client/game'
 import { api } from '../api'
 
 /**
  * Horloge serveur (`duel-horloge-ntp`, règles dans `@joutio/client/game`) : une rafale d'allers-retours
- * `GET /api/clock` à l'ouverture d'un écran de jeu et au retour sur l'onglet garde l'échantillon de RTT minimal, puis
- * chaque trame temps réel peut **relever** le décalage (jamais le baisser : une trame retardée sous-estime). Les
+ * `GET /api/clock` à l'ouverture d'un écran de jeu et au retour sur l'onglet
+ * garde l'échantillon de RTT minimal. Les
  * échéances (décomptes, chrono) restent justes malgré une horloge d'appareil décalée. Même mécanique que
  * `joutio-mobile`.
  */
 let clock: ClockState = emptyClock
-
-/** Ré-ancre l'horloge sur l'instant serveur (ms epoch) d'une trame temps réel reçue à `receivedAt`. */
-export function recordServerInstant(serverEpochMs: number, receivedAt: number = Date.now()) {
-  clock = addLiveFrame(clock, serverEpochMs, receivedAt)
-}
 
 /** Instant serveur courant estimé (ms epoch). */
 export const readServerNow = () => Date.now() + (clockOffset(clock) ?? 0)
@@ -22,7 +17,7 @@ export const readServerNow = () => Date.now() + (clockOffset(clock) ?? 0)
 let syncing: Promise<void> | null = null
 
 /**
- * Rafale de mesures, appliquée d'un bloc à la fin : pendant un duel, le décalage ne recule donc qu'une fois par
+ * Rafale de mesures, appliquée d'un bloc à la fin : pendant un duel, le décalage ne change donc qu'une fois par
  * rafale, jamais mesure par mesure. Une seule rafale à la fois.
  */
 export function syncServerClock(): Promise<void> {
@@ -37,7 +32,6 @@ export function syncServerClock(): Promise<void> {
         // Mesure perdue : les autres suffisent, la rafale suivante réessaie.
       }
     }
-    // Appliquées sur l'horloge courante : les trames reçues pendant la rafale restent comptées.
     clock = trips.reduce(addRoundTrip, clock)
   })().finally(() => {
     syncing = null

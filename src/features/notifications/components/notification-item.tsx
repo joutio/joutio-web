@@ -1,4 +1,4 @@
-import { useRemoveNotification } from '@joutio/client/notifications'
+import { useRemoveNotification, opensScreen } from '@joutio/client/notifications'
 import { usePlayerProfile } from '@joutio/client/profile'
 import { useMyRooms } from '@joutio/client/rooms'
 import { useTopic } from '@joutio/client/topics'
@@ -14,7 +14,6 @@ import { NotificationRow } from '@/ui'
 import { toast } from '@/shared/toast'
 import { useOpenNotification } from '../hooks/use-notifications'
 import { NOTIFICATION_ICONS, notificationActorId, notificationTitleKey } from '../lib/notification-presentation'
-import { opensScreen } from '../lib/notification-target'
 import { isExpired, isUnread } from '../lib/inbox'
 import { selectUserId, useSessionStore } from '@/lib/session'
 

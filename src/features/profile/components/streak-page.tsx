@@ -1,3 +1,4 @@
+import { calendarOf, streakHint, weekOf } from '@joutio/client/profile'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { rewardEntriesOf, useMe } from '@joutio/client/me'
@@ -8,7 +9,6 @@ import { useUserAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { Button, EmptyState, MobileTopBar, RewardCard, Screen, Skeleton, Stat, Streak, StreakCalendar, type RewardCardProps } from '@/ui'
 import { useMyActivity, useMyBadges, useMyRewards } from '../hooks/use-profile'
-import { calendarOf, streakHint, weekOf } from '../lib/streak'
 import { selectUserId, useSessionStore } from '@/lib/session'
 
 const MICAH = 'MICAH_AVATAR'
@@ -64,7 +64,7 @@ export function StreakPage() {
         ) : (
           <>
             <div className="rounded-jo-lg bg-jo-surface p-4">
-              <Streak count={data.currentStreak} hint={streakHint(data, t)} week={weekOf(data)} />
+              <Streak count={data.currentStreak} hint={streakHint(data, t, new Date())} week={weekOf(data, new Date())} />
             </div>
             <div className="grid grid-cols-3 gap-2">
               <Stat label={t('streak.current')} value={formatNumber(data.currentStreak, language)} tone="accent" compact />
@@ -72,7 +72,7 @@ export function StreakPage() {
               <Stat label={t('streak.activeDays')} value={formatNumber(data.totalActiveDays, language)} compact />
             </div>
             <div className="rounded-jo-lg bg-jo-surface p-4">
-              <StreakCalendar {...calendarOf(data, t, language)} />
+              <StreakCalendar {...calendarOf(data, t, language, new Date())} />
             </div>
             {rewards.isPending || badges.isPending ? <Skeleton shape="card" /> : <RewardCard {...micah} image={preview} />}
           </>

@@ -1,3 +1,4 @@
+import { streakHint, weekOf } from '@joutio/client/profile'
 import type { BadgeCollectionView, TitlesView, TopicStatView } from '@joutio/client/profile'
 import type { MeView } from '@joutio/client/me'
 import { ChartLineUpIcon, ClockCounterClockwiseIcon, CrownSimpleIcon, MedalIcon, WarningCircleIcon } from '@phosphor-icons/react'
@@ -26,7 +27,6 @@ import {
 import { RECENT_GAMES, useMyActivity, useMyBadges, useMyRecentGames, useMyTopics } from '../hooks/use-profile'
 import { badgesSummary, familiesOf, type BadgeFamilySummary } from '../lib/badges'
 import { rankProgress, titleLabel } from '../lib/ranks'
-import { streakHint, weekOf } from '../lib/streak'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
@@ -87,7 +87,7 @@ export function StatsTab({ me, onRanks }: { me: MeView; onRanks: () => void }) {
           }
         />
         <div className="rounded-jo-lg bg-jo-surface p-4">
-          {activity.isPending ? <Skeleton shape="card" /> : <Streak count={activity.data?.currentStreak ?? 0} hint={streakHint(activity.data, t)} week={weekOf(activity.data)} />}
+          {activity.isPending ? <Skeleton shape="card" /> : <Streak count={activity.data?.currentStreak ?? 0} hint={streakHint(activity.data, t, new Date())} week={weekOf(activity.data, new Date())} />}
         </div>
       </section>
       {!played ? (
