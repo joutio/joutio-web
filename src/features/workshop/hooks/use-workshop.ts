@@ -17,12 +17,16 @@ import {
   useUpdateTopicCategory as useCategoryCommand,
   useUpdateTopicDescription as useDescriptionCommand,
   useUpdateTopicImage as useImageCommand,
-  useUpdateTopicNames as useNamesCommand,
+  useUpdateTopicName as useNameCommand,
   useUpdateTopicPictogram as usePictogramCommand,
   useUpdateTopicTitles as useTitlesCommand,
   useTeam as useTeamQuery,
   useWorkshop as useWorkshopQuery,
   useWorkshopTodo,
+  normalizeTitles,
+  TITLE_LANGUAGES,
+  titlesDraft,
+  type TopicTitles,
 } from '@joutio/client/authoring'
 import { useMe } from '@joutio/client/me'
 import { isFrozen, planLimits, premiumReasonOf, quotaProblemOf, type PremiumReason } from '@joutio/client/premium'
@@ -159,12 +163,35 @@ function useWithFeedback<V, R>(command: Command<V, R>, feedback: Feedback<V, R>)
 /* ───────────── Sujet ───────────── */
 
 export const useCreateTopic = () => useWithFeedback(useCreateCommand(), { error: 'workshop.createError' })
-export const useUpdateTopicNames = (topicId: string) => useWithFeedback(useNamesCommand(topicId), { error: 'workshop.nameError' })
+export const useUpdateTopicName = (topicId: string) => useWithFeedback(useNameCommand(topicId), { error: 'workshop.nameError' })
 export const useUpdateTopicCategory = (topicId: string) => useWithFeedback(useCategoryCommand(topicId), { error: 'workshop.categoryError' })
 export const useUpdateTopicImage = (topicId: string) => useWithFeedback(useImageCommand(topicId), { error: 'workshop.imageError' })
 export const useUpdateTopicPictogram = (topicId: string) => useWithFeedback(usePictogramCommand(topicId), { error: 'workshop.pictogramError' })
 export const useUpdateTopicDescription = (topicId: string) => useWithFeedback(useDescriptionCommand(topicId), { error: 'workshop.descriptionError' })
-export const useUpdateTopicTitles = (topicId: string) => useWithFeedback(useTitlesCommand(topicId), { error: 'workshop.titlesError', success: 'workshop.titlesSaved' })
+/**
+ * Titres du sujet : une commande par langue changée (vide : retour au repli) ; un seul toast de succès quand toutes ont
+ * abouti, `then.onSuccess` ensuite.
+ */
+export function useUpdateTopicTitles(topicId: string) {
+  const t = useT()
+  const command = useWithFeedback(useTitlesCommand(topicId), { error: 'workshop.titlesError' })
+  return {
+    isPending: command.isPending,
+    save: (saved: TopicTitles | null, next: TopicTitles | null, then: Then<void> = {}) => {
+      const before = normalizeTitles(titlesDraft(saved))
+      const changes = TITLE_LANGUAGES.filter((language) => JSON.stringify(before?.[language] ?? {}) !== JSON.stringify(next?.[language] ?? {})).map((language) => ({
+        language,
+        titles: next?.[language] ?? {},
+      }))
+      void Promise.all(changes.map((change) => command.mutateAsync(change)))
+        .then(() => {
+          toast.success(t('workshop.titlesSaved'))
+          then.onSuccess?.()
+        })
+        .catch(() => undefined)
+    },
+  }
+}
 export const usePublishTopic = (topicId: string) =>
   useWithFeedback(usePublishCommand(topicId), { error: 'workshop.publishError', errorText: 'workshop.publishErrorText', success: 'workshop.published' })
 export const useDraftTopic = (topicId: string) => useWithFeedback(useDraftCommand(topicId), { error: 'workshop.draftError', success: 'workshop.drafted' })

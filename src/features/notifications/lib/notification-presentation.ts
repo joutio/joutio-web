@@ -10,7 +10,7 @@ export const NOTIFICATION_ICONS: Record<NotificationResponse['type'], Icon> = {
   ROOM_ACCEPTED: CheckIcon,
   WIZZ: LightningIcon,
   QUESTION_REPORTED: FlagIcon,
-  TOPIC_DRAFTED: WarningIcon,
+  TOPIC_UNPUBLISHED: WarningIcon,
   ACCOUNT_SUSPENDED: ShieldWarningIcon,
 }
 
@@ -21,7 +21,7 @@ const TITLES: Record<NotificationResponse['type'], MessageKey> = {
   ROOM_ACCEPTED: 'notifications.accepted',
   WIZZ: 'notifications.wizz',
   QUESTION_REPORTED: 'notifications.reported',
-  TOPIC_DRAFTED: 'notifications.drafted',
+  TOPIC_UNPUBLISHED: 'notifications.drafted',
   ACCOUNT_SUSPENDED: 'notifications.suspended',
 }
 

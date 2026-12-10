@@ -65,7 +65,7 @@ export function LeaderboardPage() {
   const identity = usePlayerIdentity()
   const listed = mine ? entries.some((entry) => entry.userId === mine.userId) : true
   const monthly = filters.period === 'MONTHLY'
-  const value = (entry: LeaderboardEntryView) => formatNumber(monthly ? entry.monthlyXp : entry.totalXp, language)
+  const value = (entry: LeaderboardEntryView) => formatNumber(entry.xp, language)
   const sub = (entry: LeaderboardEntryView) => tokens.tier[tierOf(entry.rating)].label
   const now = new Date()
   const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)

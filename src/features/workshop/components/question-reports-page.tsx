@@ -1,5 +1,5 @@
 import type { Language } from '@joutio/client/core/types'
-import { contentFor, QUESTION_CHOICES, reasonCounts, snapshotDiffers, type OwnerQuestionReport, type QuestionEditorView, type ReportedQuestion, type ReportSnapshot } from '@joutio/client/authoring'
+import { contentFor, contentsOf, QUESTION_CHOICES, reasonCounts, snapshotDiffers, type OwnerQuestionReport, type QuestionEditorView, type ReportedQuestion } from '@joutio/client/authoring'
 import { CheckCircleIcon, ClockCounterClockwiseIcon, PencilSimpleIcon, ProhibitIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -15,9 +15,8 @@ import { REASON_LABEL } from '../lib/labels'
 
 type Version = 'current' | 'reported'
 
-/** Contenu signalé à comparer : celui du signalement ciblé, sinon du plus récent qui en porte un. */
-const snapshotOf = (reports: readonly OwnerQuestionReport[], highlight?: string | null) =>
-  (reports.find((report) => report.reportId === highlight && report.snapshot) ?? reports.find((report) => report.snapshot))?.snapshot ?? null
+/** Signalement dont le contenu est à comparer : le signalement ciblé, sinon le plus récent. */
+const reportedOf = (reports: readonly OwnerQuestionReport[], highlight?: string | null) => reports.find((report) => report.reportId === highlight) ?? reports[0] ?? null
 
 function ReportCard({ report, highlighted }: { report: OwnerQuestionReport; highlighted: boolean }) {
   const t = useT()
@@ -42,11 +41,15 @@ function ReportCard({ report, highlighted }: { report: OwnerQuestionReport; high
 }
 
 /** Une page de la file : la question telle qu'en partie, actuelle ou au moment du signalement. */
-function QuestionPage({ question, number, snapshot, peek }: { question: QuestionEditorView; number: number; snapshot: ReportSnapshot | null; peek: number }) {
+function QuestionPage({ question, number, reported, peek }: { question: QuestionEditorView; number: number; reported: OwnerQuestionReport | null; peek: number }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language) as Language
-  const content = contentFor(question, (snapshot?.language as Language | null) ?? language) ?? contentFor(question, 'fr')
-  const answers = snapshot?.answers.length ? snapshot.answers : (content?.answers ?? [])
+  const snapshot = reported?.snapshot ?? null
+  const content = contentFor(question, reported?.language ?? language) ?? contentFor(question, 'fr')
+  // Contenu signalé dans la langue de la partie (repli sur le premier servi).
+  const reportedContents = snapshot ? contentsOf(snapshot.contents) : []
+  const before = reportedContents.find((item) => item.language === reported?.language) ?? reportedContents[0]
+  const answers = before?.answers.length ? before.answers : (content?.answers ?? [])
   const correct = snapshot?.correctAnswer ?? question.correctAnswer
   return (
     <div className="flex h-full flex-col gap-3 px-4 pt-2" style={{ paddingBottom: peek + 12 }}>
@@ -64,7 +67,7 @@ function QuestionPage({ question, number, snapshot, peek }: { question: Question
       </div>
       <div className="min-h-0 flex-1">
         <QuestionBlock
-          text={snapshot?.questionText ?? content?.text ?? ''}
+          text={before?.text ?? content?.text ?? ''}
           image={(snapshot ? snapshot.imageUrl : question.imageUrl) ?? undefined}
           imageAlt={content?.imageAlt ?? ''}
           answers={QUESTION_CHOICES.map((choice) => ({ label: answers.find((answer) => answer.choice === choice)?.text ?? '', state: choice === correct ? ('correct' as const) : ('rest' as const) }))}
@@ -130,8 +133,8 @@ export function QuestionReportsPage() {
 
   const open = item.reports.filter((report) => report.status === 'OPEN')
   const counts = reasonCounts(open)
-  const snapshot = snapshotOf(item.reports, highlight)
-  const differs = snapshotDiffers(item.question, snapshot)
+  const reported = reportedOf(item.reports, highlight)
+  const differs = snapshotDiffers(item.question, reported?.snapshot, reported?.language)
   const history = item.history
   const historyDate = history?.lastReviewedAt ? new Date(history.lastReviewedAt).toLocaleDateString(language, { day: 'numeric', month: 'short' }) : null
   const historyLast = history ? t(history.lastStatus === 'RESOLVED' ? 'workshop.historyResolved' : 'workshop.historyDismissed', { date: historyDate ?? '' }).trim() : null
@@ -244,7 +247,7 @@ export function QuestionReportsPage() {
             <QuestionPage
               question={entry.question}
               number={questionNumber(all, entry.question.questionId)}
-              snapshot={entry === item && version === 'reported' ? snapshot : null}
+              reported={entry === item && version === 'reported' ? reported : null}
               peek={peek}
             />
           ),

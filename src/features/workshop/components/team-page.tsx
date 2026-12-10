@@ -78,7 +78,7 @@ export function TeamPage() {
       title: t('workshop.removeTitle', { name: member.pseudonym }),
       message: t('workshop.removeText'),
       actions: [
-        { label: t('workshop.remove'), variant: 'tinted', tone: 'destructive', onClick: () => change.mutate({ member, remove: true }) },
+        { label: t('workshop.remove'), variant: 'tinted', tone: 'destructive', onClick: () => change.mutate({ action: 'remove', userId: member.userId }) },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
     })
@@ -130,7 +130,7 @@ export function TeamPage() {
                   label={t(selected.role === 'ADMIN' ? 'workshop.makeWriter' : 'workshop.makeAdmin')}
                   control="none"
                   onClick={() => {
-                    change.mutate({ member: { ...selected, role: selected.role === 'ADMIN' ? 'WRITER' : 'ADMIN' } })
+                    change.mutate({ action: 'updateRole', userId: selected.userId, role: selected.role === 'ADMIN' ? 'WRITER' : 'ADMIN' })
                     setSelected(undefined)
                   }}
                 />
@@ -161,7 +161,7 @@ export function TeamPage() {
                       userId={userId}
                       onPick={(player) => {
                         change.mutate(
-                          { member: { userId, pseudonym: player.pseudonym, avatarOptions: player.avatarOptions, role: 'WRITER', premium: false } },
+                          { action: 'add', userId, role: 'WRITER' },
                           { onSuccess: () => toast.success(t('workshop.joined', { name: player.pseudonym })) },
                         )
                         setInviteOpen(false)

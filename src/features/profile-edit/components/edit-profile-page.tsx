@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useFormState, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { useBlocker, useNavigate } from 'react-router-dom'
-import { useEditProfile, useMe, type ProfilePatch } from '@joutio/client/me'
+import { useMe, useUpdateBanner, useUpdateBio, useUpdateCountry, useUpdatePseudonym } from '@joutio/client/me'
 import { pseudonymError, pseudonymHint, useProfileSaveError, usePseudonymCheck } from '@/features/settings'
 import { isApiError } from '@/lib/api'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -59,7 +59,11 @@ export function EditProfilePage() {
   const uploading = progress !== undefined
   const [saving, setSaving] = useState(false)
   const file = useRef<HTMLInputElement>(null)
-  const saveProfile = useEditProfile(me?.userId ?? '')
+  const userId = me?.userId ?? ''
+  const savePseudonym = useUpdatePseudonym(userId)
+  const saveBio = useUpdateBio(userId)
+  const saveCountry = useUpdateCountry(userId)
+  const saveBanner = useUpdateBanner(userId)
   const saveError = useProfileSaveError()
   const check = usePseudonymCheck(draft.pseudonym, me?.pseudonym)
   const changed = {
@@ -109,14 +113,11 @@ export function EditProfilePage() {
   const save = form.handleSubmit(async (values) => {
     setSaving(true)
     try {
-      // Les champs changés partent en une commande `edit-profile`, tout ou rien ; une chaîne vide efface un champ.
-      const patch: ProfilePatch = {
-        ...(changed.pseudonym ? { pseudonym: values.pseudonym.trim() } : {}),
-        ...(changed.bio ? { bio: values.bio.trim() } : {}),
-        ...(changed.country ? { country: values.country ?? '' } : {}),
-        ...(changed.bannerUrl ? { bannerUrl: values.bannerUrl ?? '' } : {}),
-      }
-      if (Object.keys(patch).length > 0) await saveProfile.mutateAsync(patch)
+      // Une commande par champ changé, dans l'ordre ; la première refusée arrête la suite. Une chaîne vide efface un champ.
+      if (changed.pseudonym) await savePseudonym.mutateAsync({ pseudonym: values.pseudonym.trim() })
+      if (changed.bio) await saveBio.mutateAsync({ bio: values.bio.trim() })
+      if (changed.country) await saveCountry.mutateAsync({ country: values.country ?? '' })
+      if (changed.bannerUrl) await saveBanner.mutateAsync({ bannerUrl: values.bannerUrl ?? '' })
       toast.success(t('editProfile.saved'))
       close()
     } catch (error) {

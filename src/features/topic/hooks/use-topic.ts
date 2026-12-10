@@ -1,4 +1,5 @@
-import { useEditProfile, useTitles } from '@joutio/client/profile'
+import { useUpdateEquippedTitle } from '@joutio/client/me'
+import { useTitles } from '@joutio/client/profile'
 import { useFollowTopic as useFollowCommand, useUnfollowTopic } from '@joutio/client/topics'
 import { useT } from '@/lib/i18n'
 import { selectUserId, useSessionStore } from '@/lib/session'
@@ -24,9 +25,9 @@ export function useFollowTopic(topicId: string) {
 /** Porter un titre (`topicId:TIER`) ou enlever le titre porté (`null`) : optimiste dans `@joutio/client`, refus en toast. */
 export function useWearTitle() {
   const t = useT()
-  const command = useEditProfile(useSessionStore(selectUserId) ?? '')
+  const command = useUpdateEquippedTitle(useSessionStore(selectUserId) ?? '')
   return {
     isPending: command.isPending,
-    mutate: (titleKey: string | null) => command.mutate({ equippedTitle: titleKey ?? '' }, { onError: () => toast.error(t(titleKey === null ? 'topic.removeTitleError' : 'topic.wearTitleError')) }),
+    mutate: (titleKey: string | null) => command.mutate({ titleKey: titleKey ?? '' }, { onError: () => toast.error(t(titleKey === null ? 'topic.removeTitleError' : 'topic.wearTitleError')) }),
   }
 }

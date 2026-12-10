@@ -1,4 +1,4 @@
-import { useEditSettings, useMe } from '@joutio/client/me'
+import { useMe, useUpdateAutoTrain } from '@joutio/client/me'
 import type { BotDifficulty } from '@joutio/client/game'
 import { planLimits, problemLimit, quotaProblemOf } from '@joutio/client/premium'
 import { useCreateBotRoom, useCreateChallenge, useCreateRoom, useEnqueueMatchmaking, useJoinRefusal, type JoinRefusal } from '@joutio/client/rooms'
@@ -44,11 +44,11 @@ export const useBotDifficulty = create<{ difficulty: BotDifficulty; set: (diffic
 
 /* ───────────── Préférence « entraînement si aucun adversaire » (profil, `matchmaking.md` § 5) ───────────── */
 
-/** `MeView.autoTrainOnTimeout` (`true` par défaut), changé tout de suite par `edit-settings` ; un refus en toast. */
+/** `MeView.autoTrainOnTimeout` (`true` par défaut), changé tout de suite par `update-auto-train` ; un refus en toast. */
 export function useAutoTrain() {
   const me = useMe(useSessionStore(selectUserId) ?? undefined).data
   const t = useT()
-  const mutation = useEditSettings(me?.userId ?? '')
+  const mutation = useUpdateAutoTrain(me?.userId ?? '')
   return {
     enabled: me?.autoTrainOnTimeout ?? true,
     pending: mutation.isPending,

@@ -1,7 +1,7 @@
 import { useMe } from '@joutio/client/me'
 import { usePlayerProfile } from '@joutio/client/profile'
 import { useTopic } from '@joutio/client/topics'
-import { preparationComplete, preparationStep, reminderState, roomFailureKind, useCancelRooms, useRemindRoom, useRoom, type JoinRefusal, type RoomFailureKind, type RoomStatus } from '@joutio/client/rooms'
+import { initiatorOf, isBotRoom, opponentIdOf, participantIn, preparationComplete, preparationStep, reminderState, roomFailureKind, secondOf, useCancelRooms, useRemindRoom, useRoom, type JoinRefusal, type RoomFailureKind, type RoomStatus } from '@joutio/client/rooms'
 import { LightningIcon, LinkIcon, RobotIcon, ShareNetworkIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -86,10 +86,10 @@ export function RoomPage() {
   const topic = topicResource ? topicName(topicResource.names, language) : (passed?.name ?? '')
   const gameId = room?.gameId ?? null
   const roomStatus: RoomStatus = room?.status ?? 'WAITING_PLAYERS'
-  const vsBot = room?.vsBot ?? false
-  const isInitiator = room?.initiatorId === userId
+  const vsBot = room ? isBotRoom(room) : false
+  const isInitiator = room ? initiatorOf(room)?.playerId === userId : false
   // Salle nominative : l'adversaire est connu dès la création (défi, appariement) ; partagée : il arrive par le lien.
-  const nominative = Boolean(room?.opponentId)
+  const nominative = room ? secondOf(room)?.role === 'INVITEE' : false
   const shared = !vsBot && !nominative
   // Défi pas encore accepté (`INVITED`) : l'attente commence déjà.
   const waiting = roomStatus === 'WAITING_PLAYERS' || roomStatus === 'INVITED'
@@ -99,14 +99,14 @@ export function RoomPage() {
       : TERMINAL[roomStatus]
   const engaged = !waiting && !terminal
 
-  const opponentId = vsBot ? null : isInitiator ? (room?.opponentId ?? room?.participantId ?? null) : (room?.initiatorId ?? null)
+  const opponentId = room && !vsBot ? opponentIdOf(room, userId) : null
   // Fiche de l'adversaire : pseudonyme, avatar, Elo et Premium de son siège.
   const fetched = usePlayerProfile(opponentId ?? undefined, useSessionStore(selectUserId) ?? undefined)
   const opponentProfile = fetched.data ?? null
   const opponentAvatar = useUserAvatar(opponentProfile)
   const opponentName = vsBot ? t('topic.bot') : opponentProfile?.pseudonym
-  const myPresent = room ? (isInitiator ? room.initiatorPresent : room.participantPresent) : false
-  const opponentPresent = vsBot ? true : room ? (isInitiator ? room.participantPresent : room.initiatorPresent) : false
+  const myPresent = room ? (participantIn(room, userId)?.present ?? false) : false
+  const opponentPresent = vsBot || (room ? (participantIn(room, opponentId)?.present ?? false) : false)
   const countdown = waiting ? countdownOf(room?.expiresAt ?? null, now) : null
 
   // Relance de l'adversaire absent : disponibilité et cadence lues sur la salle (`presenceRemindableAt`).

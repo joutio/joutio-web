@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMe } from '@joutio/client/me'
-import { useEditProfile } from '@joutio/client/me'
+import { useUpdateAvatar } from '@joutio/client/me'
 import { useProfileSaveError } from '../hooks/use-settings'
 import { showPremium } from '@/features/premium'
 import { useMyBadges, useMyRewards } from '@/features/profile'
@@ -62,7 +62,7 @@ export function AvatarEditorPage() {
   const me = useMe(useSessionStore(selectUserId) ?? undefined).data
   const rewards = useMyRewards(useSessionStore(selectUserId) ?? undefined)
   const badges = useMyBadges()
-  const save = useEditProfile(me?.userId ?? '')
+  const save = useUpdateAvatar(me?.userId ?? '')
   const saveError = useProfileSaveError()
   const [initial] = useState(() => parseAvatarOptions(me?.avatarOptions))
   const [draft, setDraft] = useState<AvatarDraft>(initial)

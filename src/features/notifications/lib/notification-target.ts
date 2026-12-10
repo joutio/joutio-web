@@ -1,4 +1,4 @@
-import type { NotificationResponse } from '@joutio/client/notifications'
+import type { NotificationResponse, PushedNotification } from '@joutio/client/notifications'
 import type { ChallengesTab } from '@/shared/routes'
 
 export type NotificationTarget =
@@ -54,7 +54,7 @@ export function notificationTarget(notice: NotificationResponse, now = Date.now(
     case 'QUESTION_REPORTED':
       if (notice.topicId && notice.sourceId) return { kind: 'report', topicId: notice.topicId, reportId: notice.sourceId }
       return notice.topicId ? { kind: 'workshop', id: notice.topicId } : fallback
-    case 'TOPIC_DRAFTED':
+    case 'TOPIC_UNPUBLISHED':
       return notice.topicId ? { kind: 'workshop', id: notice.topicId } : fallback
     case 'ACCOUNT_SUSPENDED':
       return { kind: 'suspended' }
@@ -74,6 +74,12 @@ export function shouldToast(notice: Pick<NotificationResponse, 'type' | 'gameId'
     !(notice.expiresAt && Date.parse(notice.expiresAt) <= now) &&
     !(notice.type === 'CHALLENGE_RECEIVED' && notice.gameId)
   )
+}
+
+/** La notification poussée à sa création (fait `NotificationCreatedEvent`), lue comme une ligne de la boîte : non lue. */
+export function noticeOf(pushed: PushedNotification): NotificationResponse {
+  const { actor, ...fields } = pushed
+  return { ...fields, actorId: actor?.playerId ?? null, readAt: null, version: 0 }
 }
 
 /** Une notification n'est annoncée qu'une fois, même relivrée par le flux (reconnexion STOMP). */

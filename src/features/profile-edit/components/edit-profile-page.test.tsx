@@ -9,7 +9,10 @@ const me = { userId: 'u1', pseudonym: '4me', bio: '', country: null, bannerUrl: 
 vi.mock('@joutio/client/me', async (original) => ({
   ...(await original<typeof import('@joutio/client/me')>()),
   useMe: () => ({ data: me }),
-  useEditProfile: () => ({ mutateAsync: vi.fn() }),
+  useUpdatePseudonym: () => ({ mutateAsync: vi.fn() }),
+  useUpdateBio: () => ({ mutateAsync: vi.fn() }),
+  useUpdateCountry: () => ({ mutateAsync: vi.fn() }),
+  useUpdateBanner: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('@/features/settings', () => ({
   usePseudonymCheck: (value: string, current: string | undefined) => (value.trim() === current ? { state: 'unchanged' } : { state: 'available' }),

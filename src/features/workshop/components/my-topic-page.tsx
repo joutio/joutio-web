@@ -21,7 +21,7 @@ import {
   useUpdateTopicCategory,
   useUpdateTopicDescription,
   useUpdateTopicImage,
-  useUpdateTopicNames,
+  useUpdateTopicName,
   useUpdateTopicPictogram,
   useUpdateTopicTitles,
   useWorkshop,
@@ -56,7 +56,7 @@ export function MyTopicPage() {
   const todo = useTopicTodo()
   const queue = useReportQueue(topicId, manager)
   const team = useTeam(manager && premium ? topicId : '')
-  const saveNames = useUpdateTopicNames(topicId)
+  const saveName = useUpdateTopicName(topicId)
   const saveCategory = useUpdateTopicCategory(topicId)
   const saveDescription = useUpdateTopicDescription(topicId)
   const [descriptionKey, setDescriptionKey] = useState(0)
@@ -197,8 +197,9 @@ export function MyTopicPage() {
               placeholder={{ fr: t('workshop.namePlaceholder'), en: 'For example, Loire Valley castles' }}
               onClose={close}
               onSave={({ fr, en }) => {
-                const changed = { ...(fr !== topic.names.fr ? { fr } : {}), ...(en && en !== english ? { en } : {}) }
-                if (Object.keys(changed).length > 0) saveNames.mutate(changed)
+                // Une commande par langue changée ; un refus s'annonce en toast.
+                if (fr !== topic.names.fr) void saveName.mutateAsync({ language: 'fr', name: fr }).catch(() => undefined)
+                if (en && en !== english) void saveName.mutateAsync({ language: 'en', name: en }).catch(() => undefined)
                 close()
               }}
             />
@@ -242,7 +243,7 @@ export function MyTopicPage() {
               titles={titles}
               saving={saveTitles.isPending}
               onClose={close}
-              onSave={(next) => saveTitles.mutate(next, { onSuccess: close })}
+              onSave={(next) => saveTitles.save(titles, next, { onSuccess: close })}
             />
           </>
         ) : undefined

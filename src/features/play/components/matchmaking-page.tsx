@@ -1,5 +1,5 @@
 import { CheckCircleIcon, RobotIcon } from '@phosphor-icons/react'
-import { useCancelMatchmaking, useCancelRooms, useCreateBotRoom, useEnqueueMatchmaking, useMatchmaking, useRoom } from '@joutio/client/rooms'
+import { useCancelMatchmaking, useCancelRooms, useCreateBotRoom, useEnqueueMatchmaking, isBotRoom, useMatchmaking, useRoom } from '@joutio/client/rooms'
 import { usePlayerProfile } from '@joutio/client/profile'
 import { useTopic } from '@joutio/client/topics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -127,7 +127,7 @@ export function MatchmakingPage() {
   // Adversaire trouvé : 1,2 s sur sa carte, puis la salle prépare le duel.
   useEffect(() => {
     if (status !== 'COMPLETED' || !roomId) return
-    const timer = window.setTimeout(() => toRoom(roomId), ticket?.vsBot ? 0 : FOUND_MS)
+    const timer = window.setTimeout(() => toRoom(roomId), room.data && isBotRoom(room.data) ? 0 : FOUND_MS)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, roomId])

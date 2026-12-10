@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { NotificationResponse } from '@joutio/client/notifications'
 import { durationParts } from '@/shared/duration'
-import { createNotificationDeduplicator, notificationTarget, shouldToast } from './notification-target'
+import { createNotificationDeduplicator, noticeOf, notificationTarget, shouldToast } from './notification-target'
 import { dayOf } from './inbox'
 
 const notice = (patch: Partial<NotificationResponse>): NotificationResponse => ({
   notificationId: 'n1',
-  userId: 'u1',
+  recipientId: 'u1',
   type: 'FOLLOW',
   actorId: 'u2',
-  sourceId: null,
+  sourceId: 's1',
   topicId: null,
   gameId: null,
+  topicUnpublishReason: null,
   expiresAt: null,
   readAt: null,
   createdAt: '2026-11-12T10:00:00Z',
@@ -39,7 +40,15 @@ describe('notificationTarget', () => {
 
   it('opens the reports of the question for a report, and the topic for a draft', () => {
     expect(notificationTarget(notice({ type: 'QUESTION_REPORTED', actorId: null, topicId: 't1', sourceId: 'rep1' }), now)).toEqual({ kind: 'report', topicId: 't1', reportId: 'rep1' })
-    expect(notificationTarget(notice({ type: 'TOPIC_DRAFTED', actorId: null, topicId: 't1' }), now)).toEqual({ kind: 'workshop', id: 't1' })
+    expect(notificationTarget(notice({ type: 'TOPIC_UNPUBLISHED', actorId: null, topicId: 't1' }), now)).toEqual({ kind: 'workshop', id: 't1' })
+  })
+})
+
+describe('noticeOf', () => {
+  it('reads a pushed notification as an unread inbox line with its actor', () => {
+    const { userId: _recipient, ...fields } = { userId: 'u1', ...notice({}) }
+    const { actorId: _actor, readAt: _read, version: _version, ...pushed } = fields
+    expect(noticeOf({ ...pushed, actor: { playerId: 'u2', pseudonym: 'Ada' } })).toEqual(notice({ version: 0 }))
   })
 })
 

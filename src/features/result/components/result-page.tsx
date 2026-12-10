@@ -1,6 +1,6 @@
 import type { BadgeView, MasteryTier } from '@joutio/client/profile'
 import { Arena, isBonusRound, ROUNDS, useGame, useGameResult, type GameResultView, type GameRoundState, type GameState } from '@joutio/client/game'
-import { useEditProfile } from '@joutio/client/me'
+import { useUpdateEquippedTitle } from '@joutio/client/me'
 import { usePlayerProfile, useTitles } from '@joutio/client/profile'
 import { FlagIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -178,7 +178,7 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
   const opponentProfile = usePlayerProfile(opponentId && !bot ? opponentId : undefined, useSessionStore(selectUserId) ?? undefined)
   const opponentAvatar = useUserAvatar(bot ? null : (data.opponent ?? opponentProfile.data))
   const titles = useTitles(userId || undefined)
-  const wear = useEditProfile(userId)
+  const wear = useUpdateEquippedTitle(userId)
   const training = useStartTraining({ replace: true })
   const matchmaking = useStartMatchmaking({ replace: true })
   const difficulty = useBotDifficulty((state) => state.difficulty)
@@ -258,7 +258,7 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
           next={next as TierCode | undefined}
           nextRule={next ? t('result.titleNext', { xp: formatNumber(MASTERY_XP[next], language) }) : undefined}
           worn={titles.data?.equippedKey === key}
-          onWear={() => wear.mutate({ equippedTitle: key }, { onError: () => toast.error(t('topic.wearTitleError'), t('home.errorText')) })}
+          onWear={() => wear.mutate({ titleKey: key }, { onError: () => toast.error(t('topic.wearTitleError'), t('home.errorText')) })}
         />
       )
     }

@@ -7,7 +7,7 @@ import { endSession, selectUserId, useSessionStore } from '@/lib/session'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { NotificationToast } from '../components/notification-toast'
-import { createNotificationDeduplicator, notificationTarget, shouldToast } from '../lib/notification-target'
+import { createNotificationDeduplicator, noticeOf, notificationTarget, shouldToast } from '../lib/notification-target'
 
 /**
  * Toasts du flux personnel (`toast.md`) : une notification créée s'annonce par un toast touchable. La cloche suit sa
@@ -22,7 +22,8 @@ export function useNotificationsRuntime(userId: string | undefined) {
   })
   const dedupe = useRef(createNotificationDeduplicator())
 
-  useSubscription(userId ? `/topic/notifications/${userId}` : undefined, readPushedNotification, (notification) => {
+  useSubscription(userId ? `/topic/notifications/${userId}` : undefined, readPushedNotification, (pushed) => {
+    const notification = noticeOf(pushed)
     const id = `notification:${notification.notificationId}`
     if (!dedupe.current(notification.notificationId)) return
     if (!shouldToast(notification, document.visibilityState === 'visible')) return

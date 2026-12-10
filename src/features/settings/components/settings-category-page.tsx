@@ -24,7 +24,7 @@ import {
 import type { NotificationCategory } from '@joutio/client/notifications'
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { useBlockedPlayers, useEditSettings, type SettingsPatch } from '@joutio/client/me'
+import { useBlockedPlayers, useUpdateInterests, useUpdateLanguage } from '@joutio/client/me'
 import { useNotificationPreferences, useSetNotificationPreference } from '@joutio/client/notifications'
 import { selectUserId, useSessionStore } from '@/lib/session'
 import { useMe } from '@joutio/client/me'
@@ -169,7 +169,7 @@ function GamePage() {
   const me = useMe(useSessionStore(selectUserId) ?? undefined).data
   const device = useDeviceSettings()
   const autoTrain = useAutoTrain()
-  const saveInterests = useEditSettings(useSessionStore(selectUserId) ?? '')
+  const saveInterests = useUpdateInterests(useSessionStore(selectUserId) ?? '')
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<string[]>([])
   const interests = me?.interests ?? []
@@ -186,7 +186,7 @@ function GamePage() {
           subtitle={t('settings.interestsCount', { count: draft.length, max: MAX_INTERESTS })}
           tall
           footer={
-            <Button full disabled={draft.join() === interests.join()} loading={saveInterests.isPending} onClick={() => saveInterests.mutate({ interests: draft as NonNullable<SettingsPatch['interests']> }, { onSuccess: () => setOpen(false), onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })}>
+            <Button full disabled={draft.join() === interests.join()} loading={saveInterests.isPending} onClick={() => saveInterests.mutate({ interests: draft as CategoryCode[] }, { onSuccess: () => setOpen(false), onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })}>
               {t('settings.save')}
             </Button>
           }
@@ -231,7 +231,7 @@ function DisplayPage() {
   const t = useT()
   const me = useMe(useSessionStore(selectUserId) ?? undefined).data
   const theme = useThemeStore()
-  const saveLanguage = useEditSettings(useSessionStore(selectUserId) ?? '')
+  const saveLanguage = useUpdateLanguage(useSessionStore(selectUserId) ?? '')
   const [sheet, setSheet] = useState<'language' | 'appearance'>()
   return (
     <SettingsScreen

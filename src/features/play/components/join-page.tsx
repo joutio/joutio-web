@@ -3,7 +3,7 @@ import { ClockCountdownIcon, LightningIcon, LinkBreakIcon, NumberCircleTwoIcon, 
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMe } from '@joutio/client/me'
 import { usePlayerProfile } from '@joutio/client/profile'
-import { useRoom } from '@joutio/client/rooms'
+import { initiatorOf, useRoom } from '@joutio/client/rooms'
 import { useTopic } from '@joutio/client/topics'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { useServerNow } from '@/lib/realtime'
@@ -75,7 +75,7 @@ export function JoinPage() {
   const room = useRoom(authenticated && roomId ? roomId : undefined)
   const view = room.data
   // L'hôte est l'initiateur du salon ; sa fiche porte l'Elo et le Premium affichés sur son siège.
-  const host = usePlayerProfile(view?.initiatorId, useSessionStore(selectUserId) ?? undefined).data
+  const host = usePlayerProfile(view ? initiatorOf(view)?.playerId : undefined, useSessionStore(selectUserId) ?? undefined).data
   const hostAvatar = useUserAvatar(host)
   const topic = useTopic(view?.topicId).data
   const unavailable = room.isError || view === null || (view && (view.status !== 'WAITING_PLAYERS' || view.gameId != null))

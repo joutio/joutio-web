@@ -129,8 +129,8 @@ export function MyBoardRow({ entry }: { entry: LeaderboardEntryView }) {
         onClick={identity.open(entry.userId)}
         src={src}
         tier={tierOf(entry.rating)}
-        sub={t('topic.totalXp', { xp: formatNumber(entry.totalXp, language) })}
-        trail={formatNumber(entry.totalXp, language)}
+        sub={t('topic.totalXp', { xp: formatNumber(entry.xp, language) })}
+        trail={formatNumber(entry.xp, language)}
       />
     </div>
   )
@@ -197,7 +197,7 @@ export function BoardTab({ topicId }: { topicId: string }) {
               name: entry.pseudonym,
               src: avatars[index],
               tier: tierOf(entry.rating),
-              value: formatNumber(entry.totalXp, language),
+              value: formatNumber(entry.xp, language),
               premium: identity.premium(entry),
               onOpen: identity.open(entry.userId),
             }))}
@@ -209,7 +209,7 @@ export function BoardTab({ topicId }: { topicId: string }) {
                   key={entry.userId}
                   entry={entry}
                   sub={sub(entry)}
-                  trail={formatNumber(entry.totalXp, language)}
+                  trail={formatNumber(entry.xp, language)}
                   highlight={entry.userId === board.data?.me?.userId}
                   last={index === rest.length - 1}
                 />
