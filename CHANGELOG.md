@@ -1,3 +1,9 @@
+## [0.5.0](https://github.com/joutio/joutio-web/compare/v0.4.1...v0.5.0) (2026-12-10)
+
+### Features
+
+* follow @joutio/client 0.6.0 and its granular commands (ADR 0004) ([3b3947d](https://github.com/joutio/joutio-web/commit/3b3947db7dc9178fd9e9e9255aeebe8741862898))
+
 ## [0.4.1](https://github.com/joutio/joutio-web/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 ### Bug Fixes
