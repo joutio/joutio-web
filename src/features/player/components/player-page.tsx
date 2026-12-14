@@ -4,9 +4,8 @@ import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
 import { finishedGames, GameGroups } from '@/features/history'
-import { useHeadToHead, useHistory, usePlayerProfile } from '@joutio/client/profile'
+import { useEquippedTitle, useHeadToHead, useHistory, usePlayerProfile } from '@joutio/client/profile'
 import { useFollowPlayer, useUnfollowPlayer } from '@joutio/client/social'
-import { useTopic } from '@joutio/client/topics'
 import { usePlayerIdentity } from '@/features/me'
 import { useChallengePlayer } from '@/features/play'
 import { ReportPlayerSheet } from '@/features/result'
@@ -34,7 +33,6 @@ import {
   Stat,
   TitleRibbon,
   tokens,
-  type TierCode,
 } from '@/ui'
 import { presenceLine } from '../lib/presence'
 import { ChallengeTopicSheet } from './challenge-topic-sheet'
@@ -71,14 +69,8 @@ export function PlayerPage() {
   const [reportOpen, setReportOpen] = useState(false)
   const [reportKey, setReportKey] = useState(0)
 
-  // Le titre porté n'a que `topicId:TIER` : son nom vient des titres du sujet.
-  const [titleTopicId = '', titleTier] = (data?.equippedTitle ?? '').split(':') as [string?, TierCode?]
-  const titleTopic = useTopic(titleTopicId || undefined).data
-  const titleText = titleTier
-    ? (titleTopic?.titles[language]?.[titleTier] ??
-      titleTopic?.titles.fr?.[titleTier] ??
-      (titleTopic ? `${tokens.tier[titleTier].label} · ${topicName(titleTopic.names, language)}` : undefined))
-    : undefined
+  // Titre porté : clé `topicId:TIER` lue dans le profil, libellé composé par la lib avec le sujet et la langue.
+  const title = useEquippedTitle(data?.equippedTitle, language)
 
   const progression = data?.progression
   const tier = progression ? tierOf(progression.rating) : undefined
@@ -123,10 +115,10 @@ export function PlayerPage() {
         data ? (
           <div className="grid gap-4">
             <div className="grid justify-items-center gap-2">
-              {titleTier && titleText && (
+              {title && (
                 <div className="w-full min-w-0 overflow-x-auto">
                   <div className="flex w-max min-w-full justify-center">
-                    <TitleRibbon tier={titleTier} text={titleText} width="auto" />
+                    <TitleRibbon tier={title.tier} text={title.label} width="auto" />
                   </div>
                 </div>
               )}

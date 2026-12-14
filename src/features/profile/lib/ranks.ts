@@ -1,8 +1,8 @@
-import { customTitle } from '@joutio/client/authoring'
+import type { Language } from '@joutio/client/core/types'
 import type { TitleView } from '@joutio/client/profile'
+import { titleLabel as topicTitleLabel } from '@joutio/client/topics'
 import { formatNumber } from '@/features/topic'
 import type { MessageKey } from '@/lib/i18n'
-import { topicName } from '@/shared/topics'
 import { tokens, type TierCode } from '@/ui'
 
 type T = (key: MessageKey, values?: Record<string, string | number>) => string
@@ -31,6 +31,5 @@ export function rankProgress(tier: TierCode, rating: number, t: T, language: str
   }
 }
 
-/** Libellé d'un titre : nom thématique du sujet s'il existe, sinon « palier · sujet » (composé côté client). */
-export const titleLabel = (title: TitleView, language: string) =>
-  customTitle(title.topic.titles, title.tier, language) ?? `${tokens.tier[title.tier].label} · ${topicName(title.topic.names, language)}`
+/** Libellé d'un titre : titre saisi du sujet, sinon « Palier · Sujet » traduit (règle partagée avec le mobile). */
+export const titleLabel = (title: TitleView, language: Language) => topicTitleLabel(title.topic, title.tier, language)

@@ -1,4 +1,3 @@
-import { customTitle } from '@joutio/client/authoring'
 import type { GameHistoryItemView } from '@joutio/client/profile'
 import type { GameOutcome } from '@joutio/client/game'
 import type { LeaderboardEntryView, TopicOverviewView } from '@joutio/client/topics'
@@ -9,10 +8,10 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { useUserAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { toCategoryCode, topicName } from '@/shared/topics'
+import { toCategoryCode } from '@/shared/topics'
 import { Button, EmptyState, MatchRow, PlayerRow, Podium, SectionHeader, Skeleton, TitleRow, tokens, type MatchOutcome } from '@/ui'
 import { useHistory } from '@joutio/client/profile'
-import { useTopicLeaderboard } from '@joutio/client/topics'
+import { titleLabel, useTopicLeaderboard } from '@joutio/client/topics'
 import { selectUserId, useSessionStore } from '@/lib/session'
 import { useMyTitles, useWearTitle } from '../hooks/use-topic'
 import { GAMES_SIZE } from '../lib/board'
@@ -229,11 +228,11 @@ export function ProgressTab({ overview }: { overview: TopicOverviewView }) {
   const titles = useMyTitles()
   const wear = useWearTitle()
   const { topic, myProgress: progress } = overview
-  const name = topicName(topic.names, language)
   const reached = progress ? MASTERY_TIERS.indexOf(progress.tier) : -1
   // Le premier titre demande au moins une partie humaine terminée (`ProfileUpdateService.updateEquippedTitle`).
   const played = (progress?.games ?? 0) > 0
-  const label = (tier: (typeof MASTERY_TIERS)[number]) => customTitle(overview.titles, tier, language) ?? `${tokens.tier[tier].label} · ${name}`
+  const label = (tier: (typeof MASTERY_TIERS)[number]) =>
+    titleLabel({ names: topic.names, titles: overview.titles }, tier, language)
 
   return (
     <div className="grid gap-4 px-4">

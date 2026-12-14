@@ -2,6 +2,7 @@ import type { BadgeView, MasteryTier } from '@joutio/client/profile'
 import { Arena, isBonusRound, ROUNDS, useGame, useGameResult, type GameResultView, type GameRoundState, type GameState } from '@joutio/client/game'
 import { useUpdateEquippedTitle } from '@joutio/client/me'
 import { usePlayerProfile, useTitles } from '@joutio/client/profile'
+import { titleLabel } from '@joutio/client/topics'
 import { FlagIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -248,7 +249,7 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
       }
       const key = `${topic.topicId}:${unlock.tier}`
       const next = MASTERY_TIERS[MASTERY_TIERS.indexOf(unlock.tier) + 1]
-      const name = data.topic.titles?.[language]?.[unlock.tier] ?? data.topic.titles?.fr?.[unlock.tier] ?? `${tokens.tier[unlock.tier as TierCode].label} · ${topic.name}`
+      const name = titleLabel(data.topic, unlock.tier as MasteryTier, language)
       return (
         <TitleUnlock
           tier={unlock.tier as TierCode}

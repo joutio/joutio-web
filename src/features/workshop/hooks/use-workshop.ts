@@ -26,12 +26,11 @@ import {
   normalizeTitles,
   TITLE_LANGUAGES,
   titlesDraft,
-  type TopicTitles,
 } from '@joutio/client/authoring'
 import { useMe } from '@joutio/client/me'
 import { isFrozen, planLimits, premiumReasonOf, quotaProblemOf, type PremiumReason } from '@joutio/client/premium'
 import { useSuggestions } from '@joutio/client/search'
-import type { TopicCardView } from '@joutio/client/topics'
+import type { TopicCardView, TopicTitles } from '@joutio/client/topics'
 import { showPremium } from '@/features/premium'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { toast } from '@/shared/toast'

@@ -3,9 +3,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { topicDescriptionsSchema, topicNamesSchema, topicTitlesSchema } from '@joutio/client/authoring'
 import { useState } from 'react'
 import { Controller, useForm, useFormState, useWatch } from 'react-hook-form'
+import { tierKey } from '@joutio/client/core/i18n'
 import { useT } from '@/lib/i18n'
 import { useImageUpload } from '../hooks/use-image-upload'
-import { MASTERY_TIER_LABELS, MASTERY_TIERS, normalizeTitles, TITLE_MAX_LENGTH, titleLabel, titlesChanged, titlesDraft, type TitleLanguage, type TopicTitles, MAX_DESCRIPTION, MAX_NAME } from '@joutio/client/authoring'
+import { normalizeTitles, TITLE_MAX_LENGTH, titlesChanged, titlesDraft, type TitleLanguage, MAX_DESCRIPTION, MAX_NAME } from '@joutio/client/authoring'
+import { MASTERY_TIERS, titleLabel, type TopicTitles } from '@joutio/client/topics'
 import { formatNumber, MASTERY_XP } from '@/features/topic'
 import { Badge, Button, Field, ImagePicker, ListRow, MobileSheet, RadioGroup, Segmented, tokens, type CategoryCode } from '@/ui'
 
@@ -228,7 +230,7 @@ export function TopicTitlesSheet({ open, topicName, titles, saving, onClose, onS
             <div key={`${language}-${tier}`} className="grid gap-2">
               <div className="flex items-center gap-2">
                 <Badge variant="tier" tier={tier}>
-                  {MASTERY_TIER_LABELS[tier]}
+                  {t(tierKey(tier))}
                 </Badge>
                 <span className="jo-type-caption text-jo-muted">{`${formatNumber(MASTERY_XP[tier])} XP`}</span>
               </div>
@@ -237,8 +239,12 @@ export function TopicTitlesSheet({ open, topicName, titles, saving, onClose, onS
                 name={`${language}.${tier}`}
                 render={({ field }) => (
                   <Field
-                    label={language === 'fr' ? t('workshop.titleLabel', { tier: MASTERY_TIER_LABELS[tier] }) : t('workshop.inEnglish', { label: t('workshop.titleLabel', { tier: MASTERY_TIER_LABELS[tier] }) })}
-                    placeholder={language === 'en' ? titleLabel(normalizeTitles(draft), tier, topicName, 'fr') : `${MASTERY_TIER_LABELS[tier]} · ${topicName}`}
+                    label={language === 'fr' ? t('workshop.titleLabel', { tier: t(tierKey(tier)) }) : t('workshop.inEnglish', { label: t('workshop.titleLabel', { tier: t(tierKey(tier)) }) })}
+                    placeholder={
+                      language === 'en'
+                        ? titleLabel({ names: { fr: topicName }, titles: normalizeTitles(draft) }, tier, 'fr')
+                        : t('workshop.tierTitle', { tier: t(tierKey(tier)), topic: topicName })
+                    }
                     value={field.value}
                     maxLength={TITLE_MAX_LENGTH}
                     counter={`${field.value.length} / ${TITLE_MAX_LENGTH}`}

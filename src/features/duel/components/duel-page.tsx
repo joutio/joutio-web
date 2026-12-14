@@ -4,7 +4,7 @@ import { FlagIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useLocation, useNavigate, useParams, type BlockerFunction } from 'react-router-dom'
 import { useMe } from '@joutio/client/me'
-import { usePlayerProfile } from '@joutio/client/profile'
+import { useEquippedTitle, usePlayerProfile } from '@joutio/client/profile'
 import { useTopic } from '@joutio/client/topics'
 import { usePlayerIdentity } from '@/features/me'
 import { type PlayTopic } from '@/features/play'
@@ -30,7 +30,6 @@ import {
   type RoundResult,
 } from '@/ui'
 import { useDuelArena } from '../hooks/use-duel-arena'
-import { useEquippedTitle } from '../hooks/use-equipped-title'
 import { usePrefetchQuestionImages } from '../hooks/use-game'
 import { versusElapsedMs } from '../lib/versus'
 import { DuelCancelled } from './duel-cancelled'
@@ -97,8 +96,8 @@ export function DuelPage() {
   const vsBot = game?.player2Type === 'BOT'
   const opponentProfile = usePlayerProfile(opponentId && !vsBot ? opponentId : undefined, useSessionStore(selectUserId) ?? undefined)
   const myAvatar = useUserAvatar(me)
-  const myTitle = useEquippedTitle(me?.equippedTitle, language)
-  const opponentTitle = useEquippedTitle(vsBot ? null : opponentProfile.data?.equippedTitle, language)
+  const myTitle = useEquippedTitle(me?.equippedTitle, language)?.label
+  const opponentTitle = useEquippedTitle(vsBot ? null : opponentProfile.data?.equippedTitle, language)?.label
   const opponentAvatar = useUserAvatar(vsBot ? null : opponentProfile.data)
   usePrefetchQuestionImages(game?.questionImageUrls ?? [])
 

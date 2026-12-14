@@ -1,4 +1,5 @@
-import { customizedTierCount, descriptionsDraft, topicDescription, MASTERY_TIERS, MIN_QUESTIONS, playableCount, todoTotal, workshopRole } from '@joutio/client/authoring'
+import { customizedTierCount, descriptionsDraft, topicDescription, MIN_QUESTIONS, playableCount, todoTotal, workshopRole } from '@joutio/client/authoring'
+import { MASTERY_TIERS } from '@joutio/client/topics'
 import { CrownSimpleIcon, FileDashedIcon, ImageIcon, ListChecksIcon, PencilSimpleIcon, ShieldCheckIcon, SquaresFourIcon, StickerIcon, TextAlignLeftIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
