@@ -398,7 +398,7 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
       }
     >
       <div className="flex h-full flex-col">
-        <div className="flex h-[52px] flex-none items-center justify-between px-2">
+        <div className="flex h-[var(--jo-size-top-bar)] flex-none items-center justify-between px-2">
           <div className="flex gap-1">
             {canReport && <IconButton icon={FlagIcon} label={t('result.reportPlayer', { name: opponentName })} variant="plain" tone="neutral" onClick={() => setReportOpen(true)} />}
           </div>

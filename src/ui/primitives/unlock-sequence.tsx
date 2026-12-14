@@ -31,7 +31,7 @@ export function UnlockSequence({ slides, onStepChange, step = 0, steps = 1, last
   const t = useT()
   return (
     <div data-jo-theme="dark" className={cn('relative isolate flex h-full flex-col overflow-hidden bg-jo-bg pt-[var(--jo-safe-top,0px)] text-jo-text', className)}>
-      <div className="relative grid h-[52px] flex-none grid-cols-[1fr_auto_1fr] items-center pr-2 pl-4">
+      <div className="relative grid h-[var(--jo-size-top-bar)] flex-none grid-cols-[1fr_auto_1fr] items-center pr-2 pl-4">
         <span />
         <PageDots count={steps} index={step} />
         {!last && (

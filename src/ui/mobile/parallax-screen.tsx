@@ -6,11 +6,13 @@ import { OfficialBadge, PremiumBadge } from '../brand/premium-badge'
 import { useBannerPresence, useGlobalBanner } from '../primitives/banner'
 import { PlayerName } from '../primitives/player-name'
 import { IconButton } from '../primitives/icon-button'
+import { tokens } from '../tokens.generated'
 import { useT } from '@/lib/i18n'
 
 /** Hauteur de la zone image, safe area comprise. */
 const HERO_HEIGHT = 320
-const BAR_HEIGHT = 52
+/** Hauteur de la barre repliée, jeton `size.topBar` (64 px, toutes plateformes). */
+const BAR_HEIGHT = tokens.size.topBar
 
 /** Ramène le scroll au point où le bloc `sticky` se colle, s'il est dépassé. */
 const ParallaxScrollContext = createContext<(() => void) | null>(null)
@@ -169,7 +171,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       <div ref={bar} className="pointer-events-none absolute inset-x-0 top-0 z-20" style={{ height: barHeight }}>
         <div className="jo-parallax-bar absolute inset-0 bg-jo-bg" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-jo-border" style={{ opacity: 'calc(var(--jo-header-edge, 0) * (1 - var(--jo-tabs-dock, 0)))' }} />
-        <div className={cn('jo-parallax-buttons absolute inset-x-0 bottom-0 grid h-[52px] items-center gap-2 px-3', barTitleStart ? 'grid-cols-[auto_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(max-content,1fr)]')}>
+        <div className={cn('jo-parallax-buttons absolute inset-x-0 bottom-0 grid h-[var(--jo-size-top-bar)] items-center gap-2 px-3', barTitleStart ? 'grid-cols-[auto_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(max-content,1fr)]')}>
           <span className="pointer-events-auto justify-self-start">{back && <IconButton icon={CaretLeftIcon} label={t('topic.back')} media onClick={onBack} />}</span>
           {premium ? (
             <PlayerName name={title} premium badgeSize={18} className="jo-parallax-bar-title jo-type-headline max-w-[220px]" />

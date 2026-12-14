@@ -95,7 +95,7 @@ export function JoinPage() {
 
   if (unavailable) {
     return (
-      <Screen header={<div className="flex h-[52px] items-center px-2">{closeButton}</div>}>
+      <Screen header={<div className="flex h-[var(--jo-size-top-bar)] items-center px-2">{closeButton}</div>}>
         <EmptyState
           className="h-full"
           icon={LinkBreakIcon}
@@ -115,7 +115,7 @@ export function JoinPage() {
   return (
     <Screen
       header={
-        <div className="flex h-[52px] items-center justify-between pr-4 pl-2">
+        <div className="flex h-[var(--jo-size-top-bar)] items-center justify-between pr-4 pl-2">
           {closeButton}
           {countdown && (
             <span className="jo-type-callout flex items-center gap-1.5 text-jo-muted">
