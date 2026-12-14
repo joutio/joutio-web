@@ -1,3 +1,9 @@
+## [0.9.0](https://github.com/joutio/joutio-web/compare/v0.8.0...v0.9.0) (2026-12-14)
+
+### Features
+
+* centre the MobileTopBar title like CenterAlignedTopAppBar ([3328e12](https://github.com/joutio/joutio-web/commit/3328e120640edeeddca0581bdaad283fe370727d))
+
 ## [0.8.0](https://github.com/joutio/joutio-web/compare/v0.7.0...v0.8.0) (2026-12-14)
 
 ### Features
