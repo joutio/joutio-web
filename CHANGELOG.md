@@ -1,3 +1,9 @@
+## [0.7.0](https://github.com/joutio/joutio-web/compare/v0.6.0...v0.7.0) (2026-12-14)
+
+### Features
+
+* follow @joutio/client 0.8.0 and share the equipped title label ([a7f150a](https://github.com/joutio/joutio-web/commit/a7f150a8308a8f0628c2a3c879d34efeeaccf8f8))
+
 ## [0.6.0](https://github.com/joutio/joutio-web/compare/v0.5.0...v0.6.0) (2026-12-10)
 
 ### Features
