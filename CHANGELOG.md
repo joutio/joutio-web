@@ -1,3 +1,13 @@
+## [0.10.0](https://github.com/joutio/joutio-web/compare/v0.9.0...v0.10.0) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* **web:** drop Web Push
+
+### Features
+
+* **web:** drop Web Push ([554b8c5](https://github.com/joutio/joutio-web/commit/554b8c521583f9ac8204c190005364920b5955c7))
+
 ## [0.9.0](https://github.com/joutio/joutio-web/compare/v0.8.0...v0.9.0) (2026-12-14)
 
 ### Features
