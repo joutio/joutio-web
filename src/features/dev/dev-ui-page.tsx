@@ -218,7 +218,7 @@ export function DevUiPage() {
           <Podium players={[{ name: 'Nadjim', premium: true, value: '1 200', onOpen: () => undefined }, { name: 'Idriss B.', value: '980' }, { name: 'Léa', value: '870', premium: true }]} />
           <Toast tone="success" title="Lien copié" />
           <Toast title="Camille te défie" description="Histoire de France" actor={{ name: 'Camille Durand', tier: 'OR' }} />
-          <Notice tone="info" title="Notifications du navigateur désactivées" action={{ label: 'Activer' }} />
+          <Notice tone="info" title="Entraînement" message="Cette partie ne compte ni pour l'Elo ni pour l'XP." />
           <Notice tone="live" title="Partie en cours" message="Contre Léo, manche 3" action={{ label: 'Reprendre' }} />
           <Banner connection="reconnecting" />
           <Banner tone="info" title="Ouvrir dans l'app" action={{ label: 'Ouvrir' }} />

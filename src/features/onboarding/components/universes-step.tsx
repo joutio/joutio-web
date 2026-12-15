@@ -3,20 +3,22 @@ import { useT } from '@/lib/i18n'
 import { trackEvent } from '@/lib/telemetry'
 import { Button, CategoryTile, Notice, tokens, type CategoryCode } from '@/ui'
 import { useUpdateInterests } from '@joutio/client/me'
+import { useCompleteOnboarding } from '@joutio/client/onboarding'
 import { MAX_UNIVERSES, useOnboardingStore } from '../onboarding-store'
 import { Steps } from './steps'
 import { selectUserId, useSessionStore } from '@/lib/session'
 
 const UNIVERSES = Object.keys(tokens.category) as CategoryCode[]
 
-/** Univers : 1 à 3 choix ; au 3e, les autres se désactivent. « Passer » saute le premier thème. */
+/** Univers : 1 à 3 choix ; au 3e, les autres se désactivent. « Passer » termine l'onboarding sans premier thème. */
 export function UniversesStep() {
   const t = useT()
   const selected = useOnboardingStore((state) => state.universes)
   const setUniverses = useOnboardingStore((state) => state.setUniverses)
-  const setSkipped = useOnboardingStore((state) => state.setSkipped)
   const go = useOnboardingStore((state) => state.go)
-  const save = useUpdateInterests(useSessionStore(selectUserId) ?? '')
+  const userId = useSessionStore(selectUserId) ?? ''
+  const save = useUpdateInterests(userId)
+  const complete = useCompleteOnboarding(userId)
   const full = selected.length === MAX_UNIVERSES
 
   useEffect(() => trackEvent('onboarding_started'), [])
@@ -28,10 +30,8 @@ export function UniversesStep() {
         <Button
           variant="plain"
           tone="neutral"
-          onClick={() => {
-            setSkipped(true)
-            go('notifications')
-          }}
+          disabled={save.isPending || complete.isPending}
+          onClick={() => complete.mutate(undefined, { onSuccess: () => trackEvent('onboarding_skipped') })}
         >
           {t('onboarding.universes.skip')}
         </Button>
@@ -39,18 +39,12 @@ export function UniversesStep() {
       footer={
         <div className="grid gap-2">
           {save.isError && <Notice tone="error" title={t('onboarding.universes.saveError')} message={t('common.checkConnection')} />}
+          {complete.isError && <Notice tone="error" title={t('onboarding.first.completeError')} message={t('common.checkConnection')} />}
           <Button
             full
-            disabled={selected.length === 0}
+            disabled={selected.length === 0 || complete.isPending}
             loading={save.isPending}
-            onClick={() =>
-              save.mutate({ interests: selected }, {
-                onSuccess: () => {
-                  setSkipped(false)
-                  go('notifications')
-                },
-              })
-            }
+            onClick={() => save.mutate({ interests: selected }, { onSuccess: () => go('first') })}
           >
             {selected.length > 0 ? t('onboarding.universes.count', { count: selected.length, max: MAX_UNIVERSES }) : t('onboarding.universes.continue')}
           </Button>

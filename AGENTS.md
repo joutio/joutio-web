@@ -49,8 +49,7 @@ src/
   styles/       index.css + fichiers synchronisés du lab (ne pas éditer)
   ui/           design system porté du lab (barrel `@/ui`) : lib/ brand/ primitives/ mobile/ web/ site/
   lib/          config (Zod), endpoints, api (HTTP + RFC 7807, `http` : HttpClient de la lib), session (OIDC PKCE
-                maison), realtime (STOMP, `realtime` : RealtimeTransport de la lib, horloge serveur), i18n, push,
-                telemetry
+                maison), realtime (STOMP, `realtime` : RealtimeTransport de la lib, horloge serveur), i18n, telemetry
   shared/       routes, stores, toasts, dialogues, avatars, utilitaires
   features/<f>/ components/ hooks/ lib/ index.ts (import par le barrel uniquement)
 ```
@@ -98,10 +97,11 @@ Routes notables :
 - **Défis** : onglet Défis sur `useDefis` (Salons rangés par `origin` : défis acceptés puis salons privés) ; chaque
   ligne compose l'adversaire (`useProfile(opponentIdOf(room, me))`) et le sujet (`useTopic`), le salon et « Rejoindre »
   lisent la fiche (`usePlayerProfile`) pour l'Elo et le Premium des sièges ; pastille `useDefisBadge`, revanche par `useCreateChallenge` + `useRoom` (échéance du serveur), proposition reçue
-  `useIncomingRematch`. Le lien Web Push `/social?tab=challenges&type=…` du BFF mène à `/challenges`.
+  `useIncomingRematch`.
 - **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion et l'onboarding ; le premier thème ne
   crée pas son salon tant qu'un lien attend (`returnTo.joinPending()`).
-- **Web Push** (`public/sw.js`, `lib/push`) : seulement sur une action explicite.
+- **Notifications** : uniquement dans l'app (boîte, cloche, toasts du flux personnel). Pas de Web Push, pas de Service
+  Worker ; l'onboarding enchaîne Univers puis Premier thème.
 - **Langue** : français par défaut tant que `MeView.language` est inconnu. Ajouter une clé :
   1. l'ajouter dans `@joutio/client` (FR et EN) ;
   2. publier ;

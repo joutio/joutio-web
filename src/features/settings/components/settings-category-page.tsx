@@ -1,6 +1,5 @@
 import {
   ArrowCounterClockwiseIcon,
-  BellSlashIcon,
   CakeIcon,
   CheckCircleIcon,
   CrownSimpleIcon,
@@ -32,12 +31,11 @@ import { useAutoTrain } from '@/features/play'
 import { showPremium } from '@/features/premium'
 import { config } from '@/lib/config'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { enablePush, pushPermission, type PushAvailability } from '@/lib/push'
 import { useThemeStore } from '@/lib/theme'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES, type SettingsPage } from '@/shared/routes'
 import { toast } from '@/shared/toast'
-import { Button, CategoryTile, ListRow, MobileSheet, Notice, RadioGroup, tokens, type CategoryCode } from '@/ui'
+import { Button, CategoryTile, ListRow, MobileSheet, RadioGroup, tokens, type CategoryCode } from '@/ui'
 import { MAX_INTERESTS } from '../lib/settings-options'
 import { BirthDateSheet } from './birth-date-sheet'
 import { APPEARANCE, LANGUAGES, useSettingsOrigin } from '../lib/settings-options'
@@ -124,36 +122,12 @@ function NotificationsPage() {
   const t = useT()
   const preferences = useNotificationPreferences()
   const setPreference = useSetNotificationPreference()
-  const [push, setPush] = useState<PushAvailability>(pushPermission)
-  const [enabling, setEnabling] = useState(false)
   // Préférences serveur, activées par défaut (`reglages.md` § 5).
   const enabled = (category: NotificationCategory) => preferences.data?.find((item) => item.category === category)?.enabled ?? true
   const toggle = (category: NotificationCategory) => (on: boolean) => setPreference.mutate({ category, enabled: on }, { onError: () => toast.error(t('settings.preferenceError')) })
 
-  const activatePush = async () => {
-    setEnabling(true)
-    try {
-      const result = await enablePush()
-      setPush(result)
-      if (result === 'denied') toast.error(t('settings.pushDenied'), t('settings.pushDeniedText'))
-    } catch {
-      toast.error(t('settings.pushError'), t('home.errorText'))
-    } finally {
-      setEnabling(false)
-    }
-  }
-
   return (
     <SettingsScreen title={t('home.notifications')}>
-      {(push === 'default' || push === 'denied') && (
-        <Notice
-          tone="info"
-          icon={BellSlashIcon}
-          title={t('settings.pushOff')}
-          message={t('settings.pushOffText')}
-          action={push === 'default' ? { label: t('settings.pushEnable'), onClick: () => void activatePush(), loading: enabling } : undefined}
-        />
-      )}
       <Group title={t('notifications.when')}>
         <ListRow icon={LightningIcon} label={t('settings.notifyChallenges')} sub={t('notifications.challengesSub')} control="toggle" on={enabled('ROOM')} onToggle={toggle('ROOM')} />
         <ListRow icon={ArrowCounterClockwiseIcon} label={t('settings.notifyRematches')} sub={t('notifications.rematchesSub')} control="toggle" on={enabled('REMATCH')} onToggle={toggle('REMATCH')} />

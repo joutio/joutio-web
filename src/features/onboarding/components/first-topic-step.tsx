@@ -62,7 +62,7 @@ export function FirstTopicStep() {
 
   return (
     <Steps
-      index={2}
+      index={1}
       fill
       action={
         <Button variant="plain" tone="neutral" disabled={complete.isPending || botRoom.isPending} onClick={finish}>

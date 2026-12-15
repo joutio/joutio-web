@@ -11,14 +11,13 @@ import { TermsStep } from './terms-step'
 import { CodeStep } from './code-step'
 import { FirstTopicStep } from './first-topic-step'
 import { LoginStep } from './login-step'
-import { NotificationsStep } from './notifications-step'
 import { SessionEnded } from './session-ended'
 import { UniversesStep } from './universes-step'
 
 /**
  * Parcours d'entrée (`/welcome`, `specs/screens/onboarding.md`, sans splash sur le web). Sans session : fin de session
- * subie, puis Connexion et Code. Avec session, tant que `MeView.onboardingCompleted` est faux : Univers, Notifications,
- * Premier thème. Un joueur déjà inscrit passe directement à la page demandée.
+ * subie, puis Connexion et Code. Avec session, tant que `MeView.onboardingCompleted` est faux : Univers puis Premier
+ * thème. Un joueur déjà inscrit passe directement à la page demandée.
  *
  * Retour d'identity : `?social=success` (connexion sociale réussie : on enchaîne le PKCE). Les outils techniques
  * (console, Grafana…) ont leur propre page de connexion sur identity.
@@ -91,12 +90,5 @@ function MemberOnboarding() {
   if (me.data.birthDateRequired) return <BirthDateStep />
   if (me.data.termsUpToDate === false) return <TermsStep />
 
-  switch (step) {
-    case 'notifications':
-      return <NotificationsStep />
-    case 'first':
-      return <FirstTopicStep />
-    default:
-      return <UniversesStep />
-  }
+  return step === 'first' ? <FirstTopicStep /> : <UniversesStep />
 }

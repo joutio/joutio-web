@@ -21,9 +21,4 @@ export const ENDPOINTS = {
   telemetry: {
     events: '/api/telemetry/events',
     clientErrors: '/api/telemetry/client-errors',
-  },
-  push: {
-    vapidPublicKey: '/api/push/vapid-public-key',
-    subscriptions: '/api/push/subscriptions',
-  },
-} as const
+  },} as const

@@ -20,7 +20,7 @@ export function Steps({
     <Screen
       header={
         <div className="flex min-h-13 items-center justify-between gap-3 pr-2 pl-4">
-          <PageDots count={3} index={index} />
+          <PageDots count={2} index={index} />
           {action}
         </div>
       }

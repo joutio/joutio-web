@@ -2,7 +2,7 @@ import type { PlayerCardView } from '@joutio/client/profile'
 import { useContactCard, useContacts } from '@joutio/client/social'
 import { SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useMe } from '@joutio/client/me'
 import { usePlayerIdentity } from '@/features/me'
 import { NotificationBell } from '@/features/notifications'
@@ -14,14 +14,13 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { useUserAvatar } from '@/shared/avatar'
 import { selectUserId, useSessionStore } from '@/lib/session'
 import { feedFooterProps } from '@/shared/paging'
-import { CHALLENGES_TABS, ROUTES, type ChallengesTab } from '@/shared/routes'
+import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
 import { tierOf } from '@/shared/tier'
 import { topicName } from '@/shared/topics'
 import { Button, EmptyState, FeedFooter, JoutioTabs, MobileTopBar, PlayerRow, Screen, Skeleton, TabsScrollView } from '@/ui'
 
 type Tab = 'following' | 'followers'
-
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -109,24 +108,11 @@ function Players({ tab, onChallenge }: { tab: Tab; onChallenge: (player: PlayerC
 }
 
 /**
- * Lien de notification Web Push du BFF (`docs/api/compte.md` : `/social?tab=challenges&type=received&room={roomId}`,
- * routes du mobile) : sur le web, les défis ont leur onglet propre, le lien y mène.
- */
-export function SocialPage() {
-  const [params] = useSearchParams()
-  if (params.get('tab') === 'challenges') {
-    const type = params.get('type') as ChallengesTab | null
-    return <Navigate to={ROUTES.challengesTab(type && CHALLENGES_TABS.includes(type) ? type : 'received')} replace />
-  }
-  return <SocialContent />
-}
-
-/**
  * Social (`design/specs/screens/social.md`, lab `/screens/social?view=compact`) : abonnements et abonnés, les plus
  * récemment suivis d'abord, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la fiche. Le
  * serveur pagine par 20 ; chaque ligne se compose des ressources du joueur.
  */
-function SocialContent() {
+export function SocialPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const me = useMe(useSessionStore(selectUserId) ?? undefined).data
