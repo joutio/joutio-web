@@ -1,5 +1,5 @@
 /** Onglets de Défis (`defis.md`, 2026-11-14) : plus de vue « Tous ». */
-import type { ChallengesTab } from '@joutio/client/notifications'
+import type { ChallengesTab } from '@joutio/client/account'
 
 export type { ChallengesTab }
 export const CHALLENGES_TABS: readonly ChallengesTab[] = ['received', 'sent', 'rooms']
@@ -43,8 +43,8 @@ export const ROUTES = {
   /** Signalements d'une question, en file ; `highlight` : signalement de la notification. */
   questionReports: (topicId: string, questionId: string, highlight?: string) =>
     `/me/topics/${encodeURIComponent(topicId)}/reports/${encodeURIComponent(questionId)}${highlight ? `?highlight=${encodeURIComponent(highlight)}` : ''}`,
-  /** Signalement ouvert depuis une notification : sa question est lue, puis ses signalements s'ouvrent. */
-  reportOf: (topicId: string, reportId: string) => `/me/topics/${encodeURIComponent(topicId)}/report/${encodeURIComponent(reportId)}`,
+  /** Signalements de la question d'un signalement, ouverts depuis une notification (`notifications.md` § 2). */
+  questionReport: (reportId: string) => `/me/reports/${encodeURIComponent(reportId)}`,
   /** Série et Sujets joués : écrans poussés du Profil, absents de `web.md` § 2. */
   myStreak: '/me/streak',
   myPlayedTopics: '/me/played',
@@ -54,8 +54,8 @@ export const ROUTES = {
   game: (gameId: string) => `/games/${encodeURIComponent(gameId)}`,
   /** Salon de préparation : absent de `web.md` § 2, aligné sur l'API (`/api/rooms/{id}`). */
   room: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}`,
-  /** Matchmaking (`web.md` § 2 : `/play`), le ticket en paramètre. */
-  play: (ticketId: string) => `/play?ticket=${encodeURIComponent(ticketId)}`,
+  /** Matchmaking (`web.md` § 2 : `/play`), la recherche en paramètre. */
+  play: (matchmakingId: string) => `/play?matchmaking=${encodeURIComponent(matchmakingId)}`,
   join: (roomId: string) => `/join/${encodeURIComponent(roomId)}`,
   social: '/social',
   challenges: '/challenges',

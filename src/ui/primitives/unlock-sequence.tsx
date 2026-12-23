@@ -54,7 +54,7 @@ export function UnlockSequence({ slides, onStepChange, step = 0, steps = 1, last
       <div className="grid flex-none grid-cols-[52px_minmax(0,1fr)] gap-2 px-5 pt-3 pb-[calc(var(--jo-safe-bottom,0px)+24px)]">
         <IconButton icon={ShareNetworkIcon} label={t('profile.share')} variant="gray" size="L" className="w-[52px] rounded-jo-sm" onClick={onShare} />
         <Button full onClick={onContinue}>
-          {last ? t('ds.seeResult') : t('onboarding.universes.continue')}
+          {last ? t('ds.seeResult') : t('common.continue')}
         </Button>
       </div>
     </div>

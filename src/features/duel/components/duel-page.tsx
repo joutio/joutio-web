@@ -1,21 +1,16 @@
-import { Arena, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useAbandonGame, useGame, VS_DURATION_MS, type GameState } from '@joutio/client/game'
 import { countryFlag, countryName } from '@joutio/client/core/geo'
+import { Arena, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useDuelScreen, useForfeitGame, VS_DURATION_MS, type DuelPlayerCard, type DuelScreen, type DuelState } from '@joutio/client/game'
+import { titleLabel } from '@joutio/client/topics'
 import { FlagIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useBlocker, useLocation, useNavigate, useParams, type BlockerFunction } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
-import { useEquippedTitle, usePlayerProfile } from '@joutio/client/profile'
-import { useTopic } from '@joutio/client/topics'
-import { usePlayerIdentity } from '@/features/me'
-import { type PlayTopic } from '@/features/play'
+import { useBlocker, useNavigate, useParams, type BlockerFunction } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
 import { toast, useToastSuppression } from '@/shared/toast'
-import { toCategoryCode, topicName } from '@/shared/topics'
 import {
   Dialog,
   DuelHeader,
@@ -33,19 +28,33 @@ import { useDuelArena } from '../hooks/use-duel-arena'
 import { usePrefetchQuestionImages } from '../hooks/use-game'
 import { versusElapsedMs } from '../lib/versus'
 import { DuelCancelled } from './duel-cancelled'
-import { selectUserId, useSessionStore } from '@/lib/session'
+
+/** État vide de l'arène tant que l'écran se charge : les hooks de l'arène tournent avant tout retour anticipé. */
+const EMPTY_DUEL: DuelState = {
+  status: 'IN_PROGRESS',
+  startedAt: null,
+  firstRoundAt: null,
+  endedAt: null,
+  winnerId: null,
+  forfeiterId: null,
+  cancelReason: null,
+  myScore: 0,
+  opponentScore: 0,
+  rounds: [],
+  version: 0,
+}
 
 /** Marge pendant laquelle l'intro de manche finit son animation après le début de la question (ms). */
 const INTRO_TAIL_MS = 400
 
 /** Pastilles des manches, d'après les réponses du joueur. */
-function roundResults(game: GameState, userId: string, current: number): RoundResult[] {
+function roundResults(game: DuelState, current: number): RoundResult[] {
   const rounds = new Arena(game).sortedRounds()
   return Array.from({ length: ROUNDS }, (_, index) => {
     const bonus = isBonusRound(index)
     const round = rounds[index]
-    if (round?.phase === 'CLOSED') {
-      const correct = round.playerAnswers[userId]?.correct === true
+    if (round?.status === 'CLOSED') {
+      const correct = round.myAnswer?.correct === true
       return bonus ? (correct ? 'bonusCorrect' : 'bonusWrong') : correct ? 'correct' : 'wrong'
     }
     if (index === current) return bonus ? 'bonus' : 'current'
@@ -67,9 +76,14 @@ function Dark({ children }: { children: ReactNode }) {
  * serveur (`Arena.sceneAt` de `@joutio/client`) : face-à-face → manche → question → révélation → … → résultat.
  * Quitter l'écran (retour, lien) pendant la partie ouvre la confirmation d'abandon.
  */
+/** Siège d'un joueur de l'arène : avatar, palier de son Elo, Premium. */
+function useSeat(card: DuelPlayerCard | null | undefined) {
+  const src = usePlayerAvatar(card?.player)
+  return { src, premium: card?.player.premium ?? false, tier: card?.rating == null ? undefined : tierOf(card.rating) }
+}
+
 export function DuelPage() {
   const { gameId = '' } = useParams()
-  const location = useLocation()
   const navigate = useNavigate()
   const t = useT()
   // Réglages › Icônes et points des réponses (local à l'appareil, désactivé par défaut).
@@ -77,46 +91,24 @@ export function DuelPage() {
   const language = useLanguageStore((state) => state.language)
   useToastSuppression()
   useServerClock()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
-  const identity = usePlayerIdentity()
-  const userId = me?.userId ?? ''
-  const passed = (location.state as { topic?: PlayTopic } | null)?.topic
-  const stream = useGame(gameId)
+  const screen = useDuelScreen(gameId)
   const connectionBanner = useGlobalBanner()
   const now = useServerNow(100)
-  const game = stream.data ?? null
+  const duel: DuelScreen | null = screen.data ?? null
+  const game = duel?.state ?? null
+  usePrefetchQuestionImages(duel?.questionImageUrls ?? [])
+  const mySeat = useSeat(duel?.me)
+  const opponentSeat = useSeat(duel?.opponent)
 
-  // Sujet : passé par le salon, sinon relu (rechargement de la page).
-  const live = useTopic(passed?.name ? undefined : (game?.topicId ?? undefined)).data
-  const topic = passed?.name ?? (live ? topicName(live.names, language) : '')
-  const category = toCategoryCode(passed?.category ?? live?.category)
-
-  const isPlayer1 = game?.player1Id === userId
-  const opponentId = game ? (isPlayer1 ? game.player2Id : game.player1Id) : null
-  const vsBot = game?.player2Type === 'BOT'
-  const opponentProfile = usePlayerProfile(opponentId && !vsBot ? opponentId : undefined, useSessionStore(selectUserId) ?? undefined)
-  const myAvatar = useUserAvatar(me)
-  const myTitle = useEquippedTitle(me?.equippedTitle, language)?.label
-  const opponentTitle = useEquippedTitle(vsBot ? null : opponentProfile.data?.equippedTitle, language)?.label
-  const opponentAvatar = useUserAvatar(vsBot ? null : opponentProfile.data)
-  usePrefetchQuestionImages(game?.questionImageUrls ?? [])
-
-  const arena = useDuelArena({
-    gameId,
-    game: game ?? ({ gameId, rounds: {} } as GameState),
-    now,
-    serverNow: readServerNow,
-    userId,
-    language,
-  })
+  const arena = useDuelArena({ gameId, game: game ?? EMPTY_DUEL, now, serverNow: readServerNow, refresh: () => void screen.refetch() })
   const scene = arena.scene
-  const expired = game?.status === 'CANCELED' && game.canceledReason === 'GAME_EXPIRED'
+  const expired = game?.status === 'CANCELED' && game.cancelReason === 'GAME_EXPIRED'
   // Une partie expirée n'a pas de bilan : elle garde son écran dédié.
   const finished = scene.kind === 'result' && !expired
 
   // Rattrapage : une transition serveur attendue tarde, ou l'écho de ma réponse : la partie est relue.
   const overdue = 'overdue' in scene && scene.overdue
-  const { refetch } = stream
+  const { refetch } = screen
   useEffect(() => {
     if (overdue || arena.pendingEchoOverdue) void refetch()
   }, [overdue, arena.pendingEchoOverdue, refetch])
@@ -126,20 +118,20 @@ export function DuelPage() {
   useEffect(() => {
     if (!finished || leaving.current) return
     leaving.current = true
-    void navigate(ROUTES.result(gameId), { replace: true, state: { celebrate: true, topic: passed ?? (game?.topicId ? { topicId: game.topicId, name: topic, category } : undefined) } })
-  }, [finished, gameId, navigate, passed, game?.topicId, topic, category])
+    void navigate(ROUTES.result(gameId), { replace: true, state: { celebrate: true } })
+  }, [finished, gameId, navigate])
 
   // Abandon : toute sortie de l'écran pendant la partie demande confirmation (retour du navigateur compris).
-  const playing = Boolean(game) && !finished && !expired && game?.status === 'IN_PROGRESS'
+  const playing = !finished && !expired && game?.status === 'IN_PROGRESS'
   const playingRef = useRef(false)
   useEffect(() => {
     playingRef.current = playing
   }, [playing])
   const block = useCallback<BlockerFunction>(({ currentLocation, nextLocation }) => !leaving.current && playingRef.current && currentLocation.pathname !== nextLocation.pathname, [])
   const blocker = useBlocker(block)
-  const abandonGame = useAbandonGame(userId)
+  const forfeit = useForfeitGame()
   const abandon = () =>
-    abandonGame.mutate({ gameId }, {
+    forfeit.mutate({ path: { gameId } }, {
       onSuccess: () => {
           leaving.current = true
           if (blocker.state === 'blocked') blocker.proceed()
@@ -158,16 +150,17 @@ export function DuelPage() {
   // Intro de manche réellement montée : seule celle-ci peut déborder sur le début de la question.
   const [introSeen, setIntroSeen] = useState<number | null>(null)
   if (scene.kind === 'roundIntro' && introSeen !== scene.round) setIntroSeen(scene.round)
-  const myName = me?.pseudonym ?? ''
-  const opponentName = (isPlayer1 ? game?.player2Name : game?.player1Name) ?? (vsBot ? t('duel.bot') : t('topic.opponent'))
-  const myTier = me?.progression ? tierOf(me.progression.rating) : undefined
-  const opponentProgression = opponentProfile.data?.progression
-  const opponentTier = opponentProgression ? tierOf(opponentProgression.rating) : undefined
-  const countryLabel = (code?: string | null) => (code ? `${countryFlag(code)} ${countryName(code)}` : undefined)
+  const bot = duel?.botDifficulty != null
+  const topic = duel?.topic.name ?? ''
+  const category = duel?.topic.category ?? 'GENERAL'
+  const myName = duel?.me.player.pseudonym ?? ''
+  const opponentName = bot ? t('duel.bot') : (duel?.opponent?.player.pseudonym ?? t('topic.opponent'))
+  const titleOf = (title: DuelScreen['myTitle'] | undefined) => (title ? titleLabel({ tier: title.tier, topicName: title.topic?.name }, language) : undefined)
+  const countryLabel = (code?: string | null) => (code ? `${countryFlag(code)} ${countryName(code, language)}` : undefined)
 
-  if (expired && game) return <DuelCancelled started={game.firstRoundAt !== null} topic={passed ?? (game.topicId ? { topicId: game.topicId, name: topic, category } : undefined)} />
+  if (expired && duel) return <DuelCancelled started={duel.state.firstRoundAt !== null} topic={duel.topic} />
 
-  if (!game || finished) {
+  if (!duel || !game || finished) {
     return (
       <Dark>
         <div className="grid flex-1 place-items-center">
@@ -222,8 +215,8 @@ export function DuelPage() {
             className="flex-none"
           />
           <DuelHeader
-            me={{ name: myName, src: myAvatar, score: arena.myScore, tier: myTier, scoreState: gaugeYou, premium: identity.myPremium }}
-            opponent={{ name: opponentName, src: opponentAvatar, score: arena.theirScore, scoreState: gaugeThem, premium: !vsBot && identity.premium(opponentProfile.data, opponentId) }}
+            me={{ name: myName, src: mySeat.src, score: arena.myScore, tier: mySeat.tier, scoreState: gaugeYou, premium: mySeat.premium }}
+            opponent={{ name: opponentName, src: opponentSeat.src, score: arena.theirScore, scoreState: gaugeThem, premium: opponentSeat.premium }}
             seconds={seconds}
             timerState={timerState}
             className="flex-none"
@@ -238,7 +231,7 @@ export function DuelPage() {
                 text={arena.questionText}
                 meta={t('duel.meta', { topic, round: roundNumber, total: ROUNDS })}
                 image={arena.imageUrl ?? undefined}
-                imageAlt={arena.imageAlt}
+                imageAlt={arena.imageAlt ?? undefined}
                 answers={answersMounted ? answers : undefined}
                 answersShown={answersShown}
                 details={answerDetails}
@@ -258,7 +251,7 @@ export function DuelPage() {
             total={ROUNDS}
             topic={topic}
             category={category}
-            results={roundResults(game, userId, arena.roundIndex)}
+            results={roundResults(game, arena.roundIndex)}
             bonus={isBonusRound(introRound)}
             animated
             duration={ROUND_INTRO_MS}
@@ -272,16 +265,14 @@ export function DuelPage() {
         <div className="absolute inset-0">
           <VersusIntro
             key="versus"
-            me={{ name: myName, src: myAvatar, tier: myTier, title: myTitle, premium: identity.myPremium, rating: me?.progression?.rating, country: countryLabel(me?.country) }}
+            me={{ name: myName, ...mySeat, title: titleOf(duel.myTitle), rating: duel.me.rating ?? undefined, country: countryLabel(duel.me.country) }}
             opponent={{
               name: opponentName,
-              src: opponentAvatar,
-              tier: opponentTier,
-              title: opponentTitle,
-              premium: !vsBot && identity.premium(opponentProfile.data, opponentId),
-              rating: opponentProgression?.rating,
-              country: countryLabel(opponentProfile.data?.country),
-              detail: vsBot ? t('duel.training') : undefined,
+              ...opponentSeat,
+              title: titleOf(duel.opponentTitle),
+              rating: duel.opponent?.rating ?? undefined,
+              country: countryLabel(duel.opponent?.country),
+              detail: bot ? t('duel.training') : undefined,
             }}
             topic={topic}
             category={category}

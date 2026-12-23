@@ -4,9 +4,6 @@ import { TABS, type TabKey } from '@/features/shell'
 import type { MessageKey } from '@/lib/i18n'
 import type { ThemePreference } from '@/lib/theme'
 
-/** Centres d'intérêt : 3 univers au plus. */
-export const MAX_INTERESTS = 3
-
 export const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
 export const APPEARANCE: readonly { value: ThemePreference; label: MessageKey }[] = [

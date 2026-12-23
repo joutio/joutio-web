@@ -1,49 +1,87 @@
-import type { BadgeCollectionView } from '@joutio/client/profile'
-import { rewardEntriesOf, type MeView, type RewardsResponse } from '@joutio/client/me'
+import type { AvatarStyle, MicahRewardItem, PlayerAvatar, PlayerLocker } from '@joutio/client/player'
+import { formatNumber } from '@/features/topic'
+import type { Translator } from '@/lib/i18n'
+import { defaultOptionsFor, isAvatarStyleLoaded, type AvatarStyleId } from '@/shared/avatar/styles'
 import type { RewardState } from '@/ui'
 
-export type EditorStyleId = 'base' | 'micah' | 'lorelei' | 'notionists'
-
 /** Styles d'avatar, dans l'ordre du lab (`REWARD_STYLES`). */
-export const EDITOR_STYLES: readonly { id: EditorStyleId; title: string }[] = [
-  { id: 'base', title: 'Avatar de base' },
-  { id: 'micah', title: 'Micah' },
-  { id: 'lorelei', title: 'Lorelei' },
-  { id: 'notionists', title: 'Notionists' },
+export const AVATAR_STYLES: readonly { style: AvatarStyle; title: string }[] = [
+  { style: 'BASE', title: 'Avatar de base' },
+  { style: 'MICAH', title: 'Micah' },
+  { style: 'LORELEI', title: 'Lorelei' },
+  { style: 'NOTIONISTS', title: 'Notionists' },
 ]
 
-export const MICAH_REWARD = 'MICAH_AVATAR'
+/** L'avatar nu : les initiales, sans aucun réglage (2026-11-12). */
+export const BASE_AVATAR: PlayerAvatar = { style: 'BASE', traits: {} }
 
-export type StyleEntry = {
-  id: EditorStyleId
+/** Un style dans l'éditeur ou sur une carte de récompense : son état, sa règle et, verrouillé, son avancement. */
+export type AvatarStyleEntry = {
+  style: AvatarStyle
   title: string
   state: RewardState
-  /** Droit d'utilisation : débloqué ou Premium. */
+  rule: string
+  /** Le joueur peut le choisir. */
   usable: boolean
-  kind: 'free' | 'premium' | 'micah'
-  /** Micah : badge à obtenir, avancement et date de déblocage. */
-  badgeLabel?: string
-  target?: number
-  done?: number
-  unlockedAt?: string | null
+  progress?: number
+  progressLabel?: string
 }
 
 /**
- * État de chaque style pour le joueur, comme `AvatarEntitlementPolicy` du BFF (et le mobile) : base gratuite, Micah par
- * récompense ou Premium, Lorelei et Notionists Premium. `current` : style choisi dans l'éditeur.
+ * L'avatar dans un autre style, comme le mobile. Le style courant garde ses attributs tels quels (le tirage DiceBear en
+ * dépend) ; un autre style part de ses réglages de référence, le fond conservé. Tant que le style charge, ses réglages
+ * de référence sont inconnus : seul le fond est gardé, le rendu suivant (style chargé) les applique.
  */
-export function styleEntries(me: MeView | undefined, rewards: RewardsResponse | null | undefined, badges: BadgeCollectionView | undefined, current: string): StyleEntry[] {
-  const premium = me?.premium ?? false
-  const micah = rewardEntriesOf(rewards).find((reward) => reward.code === MICAH_REWARD)
-  const micahUnlocked = premium || micah?.unlocked === true || (me?.rewards ?? []).includes(MICAH_REWARD)
-  const condition = micah && { badgeCode: micah.badgeCode, badgeLabel: micah.badgeLabel, target: micah.target }
-  const badge = condition ? badges?.families.flatMap((family) => family.badges).find((item) => item.code === condition.badgeCode) : undefined
-  return EDITOR_STYLES.map(({ id, title }) => {
-    const usable = id === 'base' || (id === 'micah' ? micahUnlocked : premium)
-    const state: RewardState = id === current && usable ? 'active' : usable ? 'unlocked' : id === 'micah' ? 'locked' : 'premium'
-    if (id === 'base') return { id, title, state, usable, kind: 'free' }
-    if (id !== 'micah') return { id, title, state, usable, kind: 'premium' }
-    const target = badge?.target ?? condition?.target ?? 7
-    return { id, title, state, usable, kind: 'micah', badgeLabel: condition?.badgeLabel, target, done: Math.min(badge?.progress ?? 0, target), unlockedAt: micah?.unlockedAt }
+export function withStyle(avatar: PlayerAvatar | null, style: AvatarStyle): PlayerAvatar {
+  const current = avatar ?? BASE_AVATAR
+  if (current.style === style) return current
+  if (style === 'BASE') return BASE_AVATAR
+  const id = style.toLowerCase() as AvatarStyleId
+  const background = current.traits.backgroundColor
+  const { style: _style, ...defaults } = isAvatarStyleLoaded(id) ? defaultOptionsFor(id) : {}
+  const traits = Object.fromEntries(Object.entries(defaults).filter((entry): entry is [string, string] => entry[1] !== undefined))
+  return { style, traits: background ? { ...traits, backgroundColor: background } : traits }
+}
+
+/**
+ * La carte Micah (`MicahRewardItem`) : débloquée par le badge d'assiduité, ou accessible par Premium. `usable` : le
+ * joueur peut porter Micah ; `active` : il le porte (ou l'a choisi dans l'éditeur).
+ */
+export function micahEntry(micah: MicahRewardItem, { usable, active }: { usable: boolean; active: boolean }, t: Translator, language: string): AvatarStyleEntry {
+  const { badge } = micah
+  const title = 'Micah'
+  const rule = t('avatar.ruleMicah', { badge: badge.label, count: formatNumber(badge.target, language) })
+  if (usable) {
+    const when = micah.unlocked
+      ? badge.earnedAt
+        ? ` ${t('avatar.unlockedOn', { date: new Date(badge.earnedAt).toLocaleDateString(language, { day: 'numeric', month: 'short' }) })}`
+        : ''
+      : ` ${t('avatar.rulePremium')}`
+    return { style: 'MICAH', title, state: active ? 'active' : 'unlocked', usable, rule: `${rule}${when}` }
+  }
+  const done = Math.min(badge.progress, badge.target)
+  return {
+    style: 'MICAH',
+    title,
+    state: 'locked',
+    usable,
+    rule,
+    progress: Math.round((done / Math.max(1, badge.target)) * 100),
+    progressLabel: t('streak.progress', { done, target: badge.target }),
+  }
+}
+
+/**
+ * Chaque style pour le joueur, selon le casier (accès jugés par player) : choisi, débloqué, verrouillé ou Premium.
+ * `chosen` : le style choisi dans l'éditeur.
+ */
+export function avatarStylesOf(locker: PlayerLocker, micah: MicahRewardItem, chosen: AvatarStyle, t: Translator, language: string): AvatarStyleEntry[] {
+  return AVATAR_STYLES.map(({ style, title }) => {
+    const access = locker.styles.find((item) => item.style === style)?.state ?? 'PREMIUM_LOCKED'
+    const usable = access === 'AVAILABLE'
+    const active = usable && style === chosen
+    if (style === 'MICAH') return micahEntry(micah, { usable, active }, t, language)
+    const state: RewardState = active ? 'active' : usable ? 'unlocked' : access === 'REWARD_LOCKED' ? 'locked' : 'premium'
+    return { style, title, state, usable, rule: style === 'BASE' ? t('avatar.ruleFree') : t('avatar.rulePremium') }
   })
 }

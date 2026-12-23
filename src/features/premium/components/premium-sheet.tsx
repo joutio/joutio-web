@@ -1,13 +1,11 @@
 import { ChartLineUpIcon, CheckIcon, CrownSimpleIcon, LightningIcon, PencilSimpleIcon, ProhibitIcon, UserCircleIcon } from '@phosphor-icons/react'
-import { planLimits, PREMIUM_LIMITS } from '@joutio/client/premium'
 import { useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
-import { useT, type MessageKey } from '@/lib/i18n'
+import { useT, type MessageKey, type Translator } from '@/lib/i18n'
 import { Button, ListRow, MobileSheet } from '@/ui'
-import { usePremiumSheet, type PremiumReason } from '../premium-store'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { usePremiumSheet, type PremiumContext } from '../premium-store'
 
+/** Avantages sans chiffres (`premium.md` § 1) : seule l'accroche est chiffrée, par le refus qui l'ouvre. */
 const PERKS: readonly { icon: typeof ProhibitIcon; label: MessageKey }[] = [
   { icon: ProhibitIcon, label: 'premium.perkAds' },
   { icon: LightningIcon, label: 'premium.perkLimits' },
@@ -16,12 +14,23 @@ const PERKS: readonly { icon: typeof ProhibitIcon; label: MessageKey }[] = [
   { icon: PencilSimpleIcon, label: 'premium.perkCreation' },
 ]
 
-const REASONS: Record<NonNullable<PremiumReason>, MessageKey> = {
-  quota: 'premium.quotaReason',
-  topics: 'premium.limitTopics',
-  questions: 'premium.limitQuestions',
-  team: 'premium.limitTeam',
-  frozen: 'premium.limitFrozen',
+/** L'accroche : l'offre, ou le plafond atteint chiffré par le refus (le plafond du joueur, celui de Premium). */
+function pitchOf(context: PremiumContext, t: Translator): string {
+  if (context === 'offer') return t('premium.soonPitch')
+  if (context === 'team') return t('premium.limitTeam')
+  const { limit, premiumLimit: premium } = context
+  switch (context.reason) {
+    case 'quota':
+      return t('premium.quotaReason', { limit, premium })
+    case 'topics':
+      return t('premium.limitTopics', { premium })
+    case 'questions':
+      return t('premium.limitQuestions', { limit, premium })
+    case 'frozen':
+      return t('premium.limitFrozen', { premium })
+    case 'team':
+      return t('premium.limitTeam')
+  }
 }
 
 /**
@@ -30,19 +39,7 @@ const REASONS: Record<NonNullable<PremiumReason>, MessageKey> = {
  */
 export function PremiumHost() {
   const t = useT()
-  const { open, reason, joined, close, join } = usePremiumSheet()
-  const limits = planLimits(useMe(useSessionStore(selectUserId) ?? undefined).data)
-  const premium = PREMIUM_LIMITS
-  // Chiffres lus dans `MeView.limits` (le plan du joueur) et dans les défauts Premium, jamais figés dans les textes.
-  const values: Partial<Record<MessageKey, Record<string, number>>> = {
-    'premium.quotaReason': { limit: limits.pendingChallenges, premium: premium.pendingChallenges },
-    'premium.limitTopics': { premium: premium.publishedTopics },
-    'premium.limitQuestions': { limit: limits.questionsPerTopic, premium: premium.questionsPerTopic },
-    'premium.limitFrozen': { premium: premium.publishedTopics },
-    'premium.perkLimits': { challenges: premium.pendingChallenges, rooms: premium.openRooms },
-    'premium.perkCreation': { topics: premium.publishedTopics, questions: premium.questionsPerTopic },
-  }
-  const pitch = reason ? t(REASONS[reason], values[REASONS[reason]]) : t('premium.soonPitch')
+  const { open, context, joined, close, join } = usePremiumSheet()
   return (
     <MobileSheet
       open={open}
@@ -64,11 +61,11 @@ export function PremiumHost() {
             <CrownSimpleIcon size={32} weight="fill" aria-hidden />
           </span>
           <h2 className="jo-type-title-2 m-0 text-balance">{t('premium.headline')}</h2>
-          <p className="jo-type-callout m-0 text-pretty text-jo-muted">{pitch}</p>
+          <p className="jo-type-callout m-0 text-pretty text-jo-muted">{pitchOf(context, t)}</p>
         </div>
         <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
           {PERKS.map((perk, index) => (
-            <ListRow key={perk.label} icon={perk.icon} label={t(perk.label, values[perk.label])} control="none" last={index === PERKS.length - 1} />
+            <ListRow key={perk.label} icon={perk.icon} label={t(perk.label)} control="none" last={index === PERKS.length - 1} />
           ))}
         </div>
       </div>

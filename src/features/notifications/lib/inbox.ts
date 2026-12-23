@@ -1,4 +1,4 @@
-import type { NotificationResponse } from '@joutio/client/notifications'
+import type { NotificationItem } from '@joutio/client/account'
 
 export type NotificationDay = 'today' | 'week' | 'older'
 
@@ -10,5 +10,8 @@ export function dayOf(iso: string, now = new Date()): NotificationDay {
   return start.getTime() - date.getTime() < 6 * 24 * 3_600_000 ? 'week' : 'older'
 }
 
-export const isExpired = (notification: Pick<NotificationResponse, 'expiresAt'>, now = Date.now()) => Boolean(notification.expiresAt && Date.parse(notification.expiresAt) <= now)
-export const isUnread = (notification: Pick<NotificationResponse, 'readAt'>) => notification.readAt === null
+export const isExpired = (notification: Pick<NotificationItem, 'expiresAt'>, now: number) => Boolean(notification.expiresAt && Date.parse(notification.expiresAt) <= now)
+
+/** Défi reçu encore à jouer : non lu et pas expiré. Il remonte en tête de sa section. */
+export const awaitingAnswer = (notification: NotificationItem, now: number) =>
+  notification.type === 'CHALLENGE_RECEIVED' && !notification.read && !isExpired(notification, now)

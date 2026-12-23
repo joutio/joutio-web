@@ -9,6 +9,8 @@ export const ENDPOINTS = {
   auth: {
     requestLoginCode: `${config.oidcAuthority}/api/auth/web/request-login-code`,
     loginWithCode: `${config.oidcAuthority}/api/auth/web/login-with-code`,
+    signIn: (signInId: string) => `${config.oidcAuthority}/api/auth/web/sign-ins/${encodeURIComponent(signInId)}`,
+    resume: `${config.oidcAuthority}/api/auth/web/resume`,
     startGoogleLogin: `${config.oidcAuthority}/api/auth/web/start-google-login`,
     startFacebookLogin: `${config.oidcAuthority}/api/auth/web/start-facebook-login`,
     logout: `${config.oidcAuthority}/api/auth/web/logout`,
@@ -17,8 +19,7 @@ export const ENDPOINTS = {
     authorize: `${config.oidcAuthority}/oauth2/authorize`,
     token: `${config.oidcAuthority}/oauth2/token`,
   },
-  me: '/api/me',
   telemetry: {
-    events: '/api/telemetry/events',
     clientErrors: '/api/telemetry/client-errors',
-  },} as const
+  },
+} as const

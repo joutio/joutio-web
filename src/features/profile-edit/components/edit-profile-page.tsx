@@ -1,25 +1,34 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { MAX_BIO } from '@joutio/client/profile'
-import { profileSchema } from '@joutio/client/me'
+import { useSessionScreen } from '@joutio/client/account'
 import { countryFlag, countryName } from '@joutio/client/core/geo'
-import { MAX_PSEUDONYM } from '@joutio/client/profile'
+import {
+  MAX_BIO,
+  MAX_PSEUDONYM,
+  profileSchema,
+  useClearBanner,
+  useClearBio,
+  useClearCountry,
+  useProfileEditScreen,
+  useUpdateBanner,
+  useUpdateBio,
+  useUpdateCountry,
+  useUpdatePseudonym,
+} from '@joutio/client/player'
 import { CameraIcon, GlobeHemisphereWestIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useFormState, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { useBlocker, useNavigate } from 'react-router-dom'
-import { useMe, useUpdateBanner, useUpdateBio, useUpdateCountry, useUpdatePseudonym } from '@joutio/client/me'
 import { pseudonymError, pseudonymHint, useProfileSaveError, usePseudonymCheck } from '@/features/settings'
 import { isApiError } from '@/lib/api'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { CountryPicker } from '@/shared/country-picker'
 import { showDialog } from '@/shared/dialog'
 import { isAcceptedImage, uploadImage, withImageRights } from '@/shared/media'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { Avatar, Field, IconButton, ListRow, MobileTopBar, ProgressBar, Screen } from '@/ui'
-import { selectUserId, useSessionStore } from '@/lib/session'
 
 /**
  * Profil et bannière : la bannière est une URL déjà envoyée, sans règle de saisie. Les règles du pseudonyme sont
@@ -38,8 +47,9 @@ export function EditProfilePage() {
   const t = useT()
   const navigate = useNavigate()
   const language = useLanguageStore((state) => state.language)
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
-  const src = useUserAvatar(me)
+  const me = useProfileEditScreen().data
+  // L'avatar du joueur connecté, relu après l'éditeur d'avatar.
+  const src = usePlayerAvatar(useSessionScreen().data?.player)
   const initial = { pseudonym: me?.pseudonym ?? '', bio: me?.bio ?? '', country: me?.country ?? null, bannerUrl: me?.bannerUrl ?? null }
   const form = useForm({ resolver: zodResolver(schema), mode: 'onChange', defaultValues: initial })
   // Lu à chaque rendu, avant tout court-circuit : react-hook-form ne suit `isValid` qu'une fois lu.
@@ -59,11 +69,13 @@ export function EditProfilePage() {
   const uploading = progress !== undefined
   const [saving, setSaving] = useState(false)
   const file = useRef<HTMLInputElement>(null)
-  const userId = me?.userId ?? ''
-  const savePseudonym = useUpdatePseudonym(userId)
-  const saveBio = useUpdateBio(userId)
-  const saveCountry = useUpdateCountry(userId)
-  const saveBanner = useUpdateBanner(userId)
+  const savePseudonym = useUpdatePseudonym()
+  const saveBio = useUpdateBio()
+  const clearBio = useClearBio()
+  const saveCountry = useUpdateCountry()
+  const clearCountry = useClearCountry()
+  const saveBanner = useUpdateBanner()
+  const clearBanner = useClearBanner()
   const saveError = useProfileSaveError()
   const check = usePseudonymCheck(draft.pseudonym, me?.pseudonym)
   const changed = {
@@ -113,11 +125,14 @@ export function EditProfilePage() {
   const save = form.handleSubmit(async (values) => {
     setSaving(true)
     try {
-      // Une commande par champ changé, dans l'ordre ; la première refusée arrête la suite. Une chaîne vide efface un champ.
-      if (changed.pseudonym) await savePseudonym.mutateAsync({ pseudonym: values.pseudonym.trim() })
-      if (changed.bio) await saveBio.mutateAsync({ bio: values.bio.trim() })
-      if (changed.country) await saveCountry.mutateAsync({ country: values.country ?? '' })
-      if (changed.bannerUrl) await saveBanner.mutateAsync({ bannerUrl: values.bannerUrl ?? '' })
+      // Une commande par champ changé, dans l'ordre ; la première refusée arrête la suite. Un champ vidé est effacé.
+      if (changed.pseudonym) await savePseudonym.mutateAsync({ body: { pseudonym: values.pseudonym.trim() } })
+      if (changed.bio) {
+        const bio = values.bio.trim()
+        await (bio ? saveBio.mutateAsync({ body: { bio } }) : clearBio.mutateAsync(undefined))
+      }
+      if (changed.country) await (values.country ? saveCountry.mutateAsync({ body: { country: values.country } }) : clearCountry.mutateAsync(undefined))
+      if (changed.bannerUrl) await (values.bannerUrl ? saveBanner.mutateAsync({ body: { bannerUrl: values.bannerUrl } }) : clearBanner.mutateAsync(undefined))
       toast.success(t('editProfile.saved'))
       close()
     } catch (error) {

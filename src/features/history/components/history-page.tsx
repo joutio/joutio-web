@@ -1,33 +1,33 @@
 import { ClockCounterClockwiseIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import {
-  DEFAULT_HISTORY_FILTERS,
-  useHistory,
-  usePlayerProfile,
-  type HistoryFilterState,
-  type HistoryOpponentType,
-  type HistoryOutcome,
-  type HistorySort,
-} from '@joutio/client/profile'
-import { useTopic } from '@joutio/client/topics'
+import { contentOfPages } from '@joutio/client/core'
+import { useHistoryScreen, type HistoryFilters } from '@joutio/client/player'
 import { TabNav } from '@/features/shell'
-import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { useT, type MessageKey } from '@/lib/i18n'
+import { finishedMatches } from '@/shared/match'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { topicName } from '@/shared/topics'
 import { Button, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { GameGroups } from './game-groups'
-import { finishedGames } from '../lib/outcomes'
+
+type HistoryOpponentType = NonNullable<HistoryFilters['opponentType']>
+/** Les issues que la feuille propose : une partie terminée (`undefined` : toutes). */
+type HistoryOutcome = Extract<NonNullable<HistoryFilters['outcome']>, 'WIN' | 'LOSS' | 'DRAW'>
+type HistorySort = Extract<NonNullable<HistoryFilters['sort']>, 'RECENT' | 'OLDEST'>
+
+/** Les filtres de la feuille ; `undefined` : sans filtre. */
+type HistoryFilterState = { opponentType?: HistoryOpponentType; outcome?: HistoryOutcome; sort: HistorySort }
+
+const DEFAULT_HISTORY_FILTERS: HistoryFilterState = { sort: 'RECENT' }
 
 const TYPES: readonly { value: HistoryOpponentType | undefined; label: MessageKey }[] = [
   { value: undefined, label: 'history.typeAll' },
   { value: 'HUMAN', label: 'history.typeDuels' },
   { value: 'BOT', label: 'history.typeTraining' },
 ]
-const RESULTS: readonly { value: HistoryOutcome; label: MessageKey }[] = [
-  { value: 'ALL', label: 'history.resultAll' },
+const RESULTS: readonly { value: HistoryOutcome | undefined; label: MessageKey }[] = [
+  { value: undefined, label: 'history.resultAll' },
   { value: 'WIN', label: 'history.resultWins' },
   { value: 'LOSS', label: 'history.resultLosses' },
   { value: 'DRAW', label: 'history.resultDraws' },
@@ -65,29 +65,23 @@ function Loading() {
 /**
  * Toutes les parties (`design/specs/screens/historique.md`, lab `/screens/historique?view=compact`) : filtres Type,
  * Résultat et Tri en feuille, 20 parties par page groupées par jour. `?topicId=` depuis une Fiche sujet,
- * `?opponentId=` depuis une Fiche joueur (sans filtre Type : un entraînement se joue contre un robot).
+ * `?opponentId=` depuis une Fiche joueur (sans filtre Type : un entraînement se joue contre un robot). L'écran
+ * (`useHistoryScreen`) porte le sujet ou l'adversaire du sous-titre.
  */
 export function HistoryPage() {
   const t = useT()
-  const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const topicId = params.get('topicId') ?? undefined
   const opponentId = params.get('opponentId') ?? undefined
-  const userId = useSessionStore(selectUserId) ?? undefined
-  const topic = useTopic(topicId).data
-  const opponent = usePlayerProfile(opponentId, useSessionStore(selectUserId) ?? undefined).data
   const [filters, setFilters] = useState<HistoryFilterState>(DEFAULT_HISTORY_FILTERS)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const query = useMemo(
-    () => ({ ...filters, topicId, opponentId, opponentType: opponentId ? 'HUMAN' as const : filters.opponentType }),
-    [filters, topicId, opponentId],
-  )
-  const list = useHistory(userId, query)
-  const items = (list.data?.pages.flatMap((page) => page.content) ?? [])
-  const games = finishedGames(items)
-  const total = list.data?.pages[0]?.totalElements ?? 0
-  const filterActive = (!opponentId && filters.opponentType !== undefined) || filters.outcome !== 'ALL' || filters.sort !== 'RECENT'
+  const query = useMemo(() => ({ ...filters, topicId, opponentId }), [filters, topicId, opponentId])
+  const list = useHistoryScreen(query)
+  const games = finishedMatches(contentOfPages(list.data?.pages, (page) => page.matches))
+  const first = list.data?.pages[0]
+  const total = first?.matches.totalElements ?? 0
+  const filterActive = filters.opponentType !== undefined || filters.outcome !== undefined || filters.sort !== 'RECENT'
   const count = t(total > 1 ? 'history.countMany' : 'history.countOne', { count: total })
   const reset = () => setFilters(DEFAULT_HISTORY_FILTERS)
   const set = <K extends keyof HistoryFilterState>(key: K) => (value: HistoryFilterState[K]) => setFilters((current) => ({ ...current, [key]: value }))
@@ -100,7 +94,7 @@ export function HistoryPage() {
           variant="inline"
           back={t(topicId ? 'history.backTopic' : opponentId ? 'history.backPlayer' : 'nav.profile')}
           title={t('history.title')}
-          subtitle={topic ? topicName(topic.names, language) : opponent ? t('history.against', { name: opponent.pseudonym }) : undefined}
+          subtitle={first?.topic ? first.topic.name : first?.opponent ? t('history.against', { name: first.opponent.pseudonym }) : undefined}
           onBack={back}
           right={
             <IconButton

@@ -1,23 +1,20 @@
-import type { BadgeView, MasteryTier } from '@joutio/client/profile'
-import { Arena, isBonusRound, ROUNDS, useGame, useGameResult, type GameResultView, type GameRoundState, type GameState } from '@joutio/client/game'
-import { useUpdateEquippedTitle } from '@joutio/client/me'
-import { usePlayerProfile, useTitles } from '@joutio/client/profile'
-import { titleLabel } from '@joutio/client/topics'
+import { isBonusRound, ROUNDS, useResultScreen, type ResultScreen, type ReviewRound } from '@joutio/client/game'
+import { nextStreakMilestone, type BadgeItem } from '@joutio/client/player'
+import { titleLabel, type MasteryTier } from '@joutio/client/topics'
 import { FlagIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
-import { useMe } from '@joutio/client/me'
 import { usePlayerIdentity } from '@/features/me'
+import { useBotDifficulty, useStartMatchmaking, useStartTraining } from '@/features/play'
 import { badgeUnlockOf } from '@/features/profile'
 import { useShare } from '@/features/share'
-import { useBotDifficulty, useStartMatchmaking, useStartTraining, type PlayTopic } from '@/features/play'
-import { formatNumber, MASTERY_TIERS, MASTERY_XP } from '@/features/topic'
+import { formatNumber, useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { topicName } from '@/shared/topics'
+import { useCompactHeight } from '@/shared/use-compact-height'
 import {
   BadgeUnlock,
   Button,
@@ -29,10 +26,10 @@ import {
   MasteryRing,
   Notice,
   RankPromotion,
-  StreakUnlock,
   ResultHeader,
   ResultPages,
   Screen,
+  StreakUnlock,
   SwipeHint,
   TitleUnlock,
   tokens,
@@ -42,62 +39,46 @@ import {
   type RoundResult,
   type TierCode,
 } from '@/ui'
-import { toast } from '@/shared/toast'
-import { useSendRematch, useStreakUnlock } from '../hooks/use-result'
-import { nextStreakMilestone } from '@joutio/client/profile'
+import { useRematchRequest } from '../hooks/use-result'
 import { celebrated } from '../lib/celebrated'
-import { reviewRoundsOf } from '../lib/review'
 import { DuelReview } from './duel-review'
 import { ReportPlayerSheet, ReportQuestionSheet } from './report-sheets'
-import { useCompactHeight } from '@/shared/use-compact-height'
-import { selectUserId, useSessionStore } from '@/lib/session'
 
 /** Hauteur des pages sous laquelle le résultat passe en compact (`resultat.md` § 4 bis) : l'iPhone Duo plié y passe. */
 const COMPACT_RESULT_HEIGHT = 640
 
 const ORDER = Object.keys(tokens.tier) as TierCode[]
-const masteryOf = (xp: number): MasteryTier => MASTERY_TIERS.reduce<MasteryTier>((best, tier) => (xp >= MASTERY_XP[tier] ? tier : best), MASTERY_TIERS[0] as MasteryTier)
 
 type Unlock =
   | { kind: 'streak'; days: number }
   | { kind: 'rank'; from: TierCode; tier: TierCode }
-  | { kind: 'title'; tier: MasteryTier }
-  | { kind: 'badge'; badge: BadgeView }
+  | { kind: 'title'; tier: MasteryTier; title: string | null }
+  | { kind: 'badge'; badge: BadgeItem }
 
 /**
- * Déblocages de la partie, dans l'ordre de la spec (série, rang, titres, puis badges), comme sur le mobile : nouveau
- * jour de série (première partie classée du jour, 2026-11-13), palier d'Elo avant / après, chaque palier de maîtrise
- * franchi, puis les badges que le BFF rattache à la partie (`GameResultView.badges`).
+ * Déblocages de la partie, dans l'ordre de la spec (série, rang, titres, puis badges), tous décidés par le serveur,
+ * comme sur le mobile : le jour de série ouvert (`streakDay`), le palier d'Elo avant / après, les titres des paliers
+ * atteints (`mastery.reachedTitles`) et les badges du duel. Un entraînement contre le bot ne débloque rien.
  */
-function unlocksOf(result: GameResultView, streakDays: number | null): Unlock[] {
-  if (result.botGame) return []
-  const unlocks: Unlock[] = streakDays ? [{ kind: 'streak', days: streakDays }] : []
-  const delta = result.eloDelta ?? 0
-  if (result.rated && delta > 0) {
-    const from = tierOf(result.progression.rating - delta)
-    const tier = tierOf(result.progression.rating)
+function unlocksOf(result: ResultScreen): Unlock[] {
+  const unlocks: Unlock[] = result.streakDay ? [{ kind: 'streak', days: result.streakDay }] : []
+  const elo = result.elo
+  if (elo?.rated && elo.ratingChange > 0) {
+    const from = tierOf(elo.rating - elo.ratingChange)
+    const tier = tierOf(elo.rating)
     if (from !== tier) unlocks.push({ kind: 'rank', from, tier })
   }
-  const { xp, xpGained } = result.topicMastery
-  if (xpGained > 0) {
-    const before = xp - xpGained
-    const reachedBefore = before > 0 ? MASTERY_TIERS.indexOf(masteryOf(before)) : -1
-    const reachedNow = MASTERY_TIERS.indexOf(masteryOf(xp))
-    for (let index = reachedBefore + 1; index <= reachedNow; index += 1) {
-      const tier = MASTERY_TIERS[index]
-      if (tier) unlocks.push({ kind: 'title', tier })
-    }
-  }
-  for (const badge of result.badges ?? []) unlocks.push({ kind: 'badge', badge })
+  for (const reached of result.mastery?.reachedTitles ?? []) unlocks.push({ kind: 'title', tier: reached.tier, title: reached.title })
+  for (const badge of result.badges) unlocks.push({ kind: 'badge', badge })
   return unlocks
 }
 
-function streakOf(game: GameState, playerId: string | null): RoundResult[] {
-  const rounds = new Arena(game).sortedRounds()
+/** Pastilles des manches d'un joueur, d'après la revue (manches closes). */
+function streakOf(rounds: readonly ReviewRound[], side: 'myAnswer' | 'opponentAnswer'): RoundResult[] {
   return Array.from({ length: ROUNDS }, (_, index) => {
-    const round = rounds[index]
-    if (!round || round.phase !== 'CLOSED') return 'unplayed'
-    const correct = (playerId ? round.playerAnswers[playerId]?.correct : false) === true
+    const round = rounds.find((item) => item.round === index + 1)
+    if (!round) return 'unplayed'
+    const correct = round[side]?.correct === true
     if (isBonusRound(index)) return correct ? 'bonusCorrect' : 'bonusWrong'
     return correct ? 'correct' : 'wrong'
   })
@@ -122,7 +103,7 @@ export function ResultPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const t = useT()
-  const passed = location.state as { topic?: PlayTopic; celebrate?: boolean } | null
+  const passed = location.state as { celebrate?: boolean } | null
   // Lu une seule fois : la séquence ne se rejoue ni au rechargement, ni au retour arrière, ni depuis l'historique.
   const [celebrate] = useState(() => passed?.celebrate === true && !celebrated.has(gameId))
   useEffect(() => {
@@ -130,13 +111,12 @@ export function ResultPage() {
     celebrated.add(gameId)
     void navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...passed, celebrate: false } })
   }, [gameId, location.pathname, location.search, navigate, passed])
-  // La partie (`game`) : manches et forfait pour l'arène, le résultat vu par le lecteur, récompense poussée par profile.
-  const sessionUserId = useSessionStore(selectUserId) ?? undefined
-  const game = useGame(gameId || undefined).data
-  const result = useGameResult(gameId || undefined, sessionUserId)
+  // L'écran vient du BFF, relu à chaque part comptée de la récompense.
+  const result = useResultScreen(gameId)
 
-  if (result.isPending) return <Loading />
-  if (result.isError || !game || !result.data) {
+  // Une partie pas encore close côté lecture (`IN_PROGRESS`) se relit sur le signal de la partie.
+  if (result.data && result.data.outcome !== 'IN_PROGRESS') return <ResultContent gameId={gameId} data={result.data} celebrate={celebrate} />
+  if (result.isError) {
     return (
       <div className="grid h-full place-items-center bg-jo-bg px-4">
         <EmptyState
@@ -144,10 +124,7 @@ export function ResultPage() {
           title={t('result.loadError')}
           description={t('home.errorText')}
           action={
-            <Button
-              loading={result.isRefetching}
-              onClick={() => void result.refetch()}
-            >
+            <Button loading={result.isRefetching} onClick={() => void result.refetch()}>
               {t('common.retry')}
             </Button>
           }
@@ -155,36 +132,34 @@ export function ResultPage() {
       </div>
     )
   }
-  return <ResultContent gameId={gameId} game={game} data={result.data} passed={passed?.topic} celebrate={celebrate} />
+  return <Loading />
 }
 
-type ContentProps = { gameId: string; game: GameState; data: GameResultView; passed?: PlayTopic; celebrate: boolean }
+type ContentProps = { gameId: string; data: ResultScreen; celebrate: boolean }
 
-function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) {
+function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const t = useT()
   const navigate = useNavigate()
   const language = useLanguageStore((state) => state.language)
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
   const shareLink = useShare()
   const identity = usePlayerIdentity()
-  const userId = me?.userId ?? ''
-  const myName = me?.pseudonym ?? ''
-  const bot = data.botGame
-  const cancelled = game.status === 'CANCELED'
-  const opponentId = data.opponentId ?? (game.player1Id === userId ? game.player2Id : game.player1Id)
-  const opponentName = data.opponent?.pseudonym ?? (game.player1Id === userId ? game.player2Name : game.player1Name) ?? (bot ? t('duel.bot') : t('topic.opponent'))
-  const topic: PlayTopic = { topicId: data.topic.topicId, name: passed?.name ?? topicName(data.topic.names, language), category: passed?.category ?? data.topic.category }
-  const outcome: MatchOutcome = game.forfeiterId === userId ? 'forfeit' : data.winnerId === null ? 'draw' : data.winnerId === userId ? 'win' : 'loss'
-  const myAvatar = useUserAvatar(me)
-  const opponentProfile = usePlayerProfile(opponentId && !bot ? opponentId : undefined, useSessionStore(selectUserId) ?? undefined)
-  const opponentAvatar = useUserAvatar(bot ? null : (data.opponent ?? opponentProfile.data))
-  const titles = useTitles(userId || undefined)
-  const wear = useUpdateEquippedTitle(userId)
+  const { topic, me, opponent } = data
+  const myId = me.player.playerId
+  const opponentId = opponent?.player.playerId ?? null
+  const myName = me.player.pseudonym
+  const bot = data.botDifficulty !== null
+  const cancelled = data.outcome === 'CANCELLED'
+  const opponentName = bot ? t('duel.bot') : (opponent?.player.pseudonym ?? t('topic.opponent'))
+  const outcome: MatchOutcome = data.forfeiterId === myId ? 'forfeit' : data.outcome === 'WIN' ? 'win' : data.outcome === 'LOSS' ? 'loss' : 'draw'
+  const myAvatar = usePlayerAvatar(me.player)
+  const opponentAvatar = usePlayerAvatar(opponent?.player)
+  const wear = useWearTitle()
+  const [wornTier, setWornTier] = useState<MasteryTier | null>(null)
   const training = useStartTraining({ replace: true })
   const matchmaking = useStartMatchmaking({ replace: true })
   const difficulty = useBotDifficulty((state) => state.difficulty)
-  const rematch = useSendRematch({ opponentId, topic, gameId })
-  const block = useBlockPlayer({ userId: opponentId ?? '', pseudonym: opponentName })
+  const rematch = useRematchRequest({ opponentId, topicId: topic.topicId, gameId })
+  const block = useBlockPlayer({ playerId: opponentId ?? '', pseudonym: opponentName })
   const confirmBlock = useConfirmBlock()
   const [step, setStep] = useState(0)
   const [sequenceDone, setSequenceDone] = useState(!celebrate)
@@ -194,23 +169,20 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
   const [pagesRef, compact] = useCompactHeight(COMPACT_RESULT_HEIGHT)
   const regular = useRegular()
   const [reportOpen, setReportOpen] = useState(false)
-  const [questionReport, setQuestionReport] = useState<{ round: GameRoundState; index: number; count: number } | null>(null)
+  const [questionReport, setQuestionReport] = useState<{ round: ReviewRound; index: number; count: number } | null>(null)
   const [reportedRounds, setReportedRounds] = useState<readonly number[]>([])
 
-  // Elo à l'instant de la partie (le bilan), jamais celui du profil courant.
-  const rating = data.progression.rating
-  const myTier = tierOf(rating)
-  const opponentTier = data.opponentRated && data.opponentRating != null ? tierOf(data.opponentRating) : undefined
-  // La série est lue avant d'ouvrir la séquence : son écran vient en premier et ne doit pas s'insérer en cours de route.
-  const streak = useStreakUnlock(userId, celebrate && !bot)
-  const streakPending = celebrate && !sequenceDone && !bot && !streak.isFetched
-  const unlocks = celebrate && !sequenceDone && !streakPending ? unlocksOf(data, streak.data ?? null) : []
+  // Elo du bilan de la partie, à défaut l'Elo courant (le serveur choisit) ; le cadre de rang s'en déduit.
+  const rating = data.elo?.rating ?? me.rating ?? 0
+  const myTier = data.elo || me.rating !== null ? tierOf(rating) : undefined
+  const opponentRating = data.elo?.opponentRated ? data.elo.opponentRating : null
+  const opponentTier = opponentRating === null ? undefined : tierOf(opponentRating)
+  const unlocks = celebrate && !sequenceDone ? unlocksOf(data) : []
+  const mastery = data.mastery
 
   const quit = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.topic(topic.topicId), { replace: true }))
 
   // ─── Séquence de déblocages : un plein écran par déblocage, à balayer ───
-  // Lecture de la série (une requête courte) : fond seul, sans montrer le résultat avant la séquence.
-  if (streakPending) return <div className="h-full bg-jo-bg" aria-busy="true" />
   if (unlocks.length > 0) {
     const index = Math.min(step, unlocks.length - 1)
     const current = unlocks[index]
@@ -245,21 +217,21 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
       }
       if (unlock.kind === 'badge') {
         const shown = badgeUnlockOf(unlock.badge, t)
-        return <BadgeUnlock tier={unlock.badge.tier as TierCode} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} />
+        return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} />
       }
-      const key = `${topic.topicId}:${unlock.tier}`
-      const next = MASTERY_TIERS[MASTERY_TIERS.indexOf(unlock.tier) + 1]
-      const name = titleLabel(data.topic, unlock.tier as MasteryTier, language)
+      // Le dernier palier atteint est celui de la maîtrise : son suivant et l'XP qui y mène viennent du serveur.
+      const reached = mastery?.tier === unlock.tier
+      const next = reached ? (mastery?.nextTier ?? undefined) : undefined
       return (
         <TitleUnlock
-          tier={unlock.tier as TierCode}
-          title={name}
+          tier={unlock.tier}
+          title={titleLabel({ tier: unlock.tier, topicName: topic.name, custom: unlock.title }, language)}
           topic={topic.name}
           text={t('result.titleText')}
-          next={next as TierCode | undefined}
-          nextRule={next ? t('result.titleNext', { xp: formatNumber(MASTERY_XP[next], language) }) : undefined}
-          worn={titles.data?.equippedKey === key}
-          onWear={() => wear.mutate({ titleKey: key }, { onError: () => toast.error(t('topic.wearTitleError'), t('home.errorText')) })}
+          next={next}
+          nextRule={next && mastery ? t('result.titleNext', { xp: formatNumber(mastery.xp + mastery.remainingXp, language) }) : undefined}
+          worn={wornTier === unlock.tier}
+          onWear={() => wear.mutate({ topicId: topic.topicId, tier: unlock.tier }, { onSuccess: () => setWornTier(unlock.tier) })}
         />
       )
     }
@@ -284,9 +256,9 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
       ? t('result.nextEloLeft', { tier: tokens.tier[next].label, elo: formatNumber(tokens.tier[next].minElo, language), left: formatNumber(tokens.tier[next].minElo - rating, language) })
       : t('result.nextElo', { tier: tokens.tier[next].label, elo: formatNumber(tokens.tier[next].minElo, language) })
     : undefined
-  const mastery = data.topicMastery
-  const hasReview = !cancelled && reviewRoundsOf(game).length > 0
-  const canReport = !bot && !cancelled && Boolean(opponentId) && !data.opponentDeleted
+  const hasReview = !cancelled && data.rounds.length > 0
+  // Un compte supprimé n'a plus de carte : ni fiche, ni signalement, ni revanche.
+  const canReport = !bot && !cancelled && opponentId !== null
   const botLevel = t(data.botDifficulty === 'EASY' ? 'result.botEasy' : data.botDifficulty === 'HARD' ? 'result.botHard' : 'result.botNormal')
 
   // Résultat (en-tête, Elo, maîtrise, actions) : page 1 du pager, ou volet gauche en largeur « regular ».
@@ -300,20 +272,20 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
           src: myAvatar,
           tier: myTier,
           score: data.myScore,
-          streak: streakOf(game, userId),
-          premium: me?.premium === true,
-          onOpen: identity.open(userId),
+          streak: streakOf(data.rounds, 'myAnswer'),
+          premium: me.player.premium,
+          onOpen: () => identity.open(myId),
         }}
         opponent={{
           name: opponentName,
           src: opponentAvatar,
           tier: opponentTier,
           score: data.opponentScore,
-          streak: streakOf(game, opponentId),
+          streak: streakOf(data.rounds, 'opponentAnswer'),
           meta: bot ? botLevel : undefined,
-          premium: !bot && identity.premium(data.opponent ?? opponentProfile.data, opponentId),
+          premium: opponent?.player.premium ?? false,
           // Le robot et un compte supprimé n'ont pas de fiche.
-          onOpen: bot || data.opponentDeleted ? undefined : identity.open(opponentId),
+          onOpen: opponentId ? () => identity.open(opponentId) : undefined,
         }}
       />
       {bot || cancelled ? (
@@ -322,12 +294,12 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
         // Écran court : l'Elo et la maîtrise côte à côte (`resultat.md` § 4 bis), sans jamais passer à la ligne : la page ne défile pas (2026-11-15). Le delta de l'Elo est sous l'Elo pour tenir.
         <div className={compact ? 'flex items-center justify-between gap-3' : 'contents'}>
           {/* Écran court : sans le prochain rang, la place manque (2026-11-14). */}
-          <EloSummary compact={compact} elo={rating} delta={data.rated ? (data.eloDelta ?? 0) : 0} next={compact ? undefined : nextElo} />
+          <EloSummary compact={compact} elo={rating} delta={data.elo?.rated ? data.elo.ratingChange : 0} next={compact ? undefined : nextElo} />
           <MasteryRing
-            tier={tokens.tier[mastery.tier as TierCode]?.label ?? '—'}
-            next={mastery.nextTier ? tokens.tier[mastery.nextTier as TierCode]?.label : undefined}
-            gained={mastery.xpGained}
-            remaining={mastery.tierRemainingXp}
+            tier={mastery ? tokens.tier[mastery.tier].label : '—'}
+            next={mastery?.nextTier ? tokens.tier[mastery.nextTier].label : undefined}
+            gained={mastery?.xpGained ?? 0}
+            remaining={mastery?.remainingXp ?? 0}
             size={compact ? 104 : 150}
             compact={compact}
             state={data.reward === null ? 'pending' : 'done'}
@@ -336,19 +308,19 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
       )}
       <div className="grid grid-cols-2 gap-2">
         {bot ? (
-          <Button full icon={LightningIcon} loading={training.isPending} onClick={() => training.start(topic, difficulty)}>
+          <Button full icon={LightningIcon} loading={training.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
             {t('result.replay')}
           </Button>
         ) : (
-          <Button full icon={LightningIcon} loading={rematch.sending} disabled={rematch.state !== 'idle' || !opponentId || data.opponentDeleted} onClick={rematch.send}>
-            {rematch.state === 'pending' && rematch.seconds > 0
-              ? t('result.rematchWaiting', { seconds: rematch.seconds })
+          <Button full icon={LightningIcon} loading={rematch.sending} disabled={rematch.state !== 'idle' || !opponentId} onClick={rematch.send}>
+            {rematch.state === 'pending' && rematch.countdown
+              ? t('result.rematchWaiting', { countdown: rematch.countdown })
               : rematch.state === 'refused'
                 ? t('result.rematchRefused')
                 : t('result.rematch')}
           </Button>
         )}
-        <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} onClick={() => matchmaking.start(topic)}>
+        <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} onClick={() => matchmaking.start(topic.topicId)}>
           {t('result.newOpponent')}
         </Button>
       </div>
@@ -357,8 +329,7 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
   const review = (
     <DuelReview
       compact={compact}
-      game={game}
-      me={userId}
+      rounds={data.rounds}
       myName={myName}
       opponentName={opponentName}
       reported={reportedRounds}
@@ -375,9 +346,9 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
               key={questionReport ? `question-${questionReport.index}` : 'question'}
               open={questionReport !== null}
               onClose={() => setQuestionReport(null)}
-              questionId={questionReport?.round.questionId ?? null}
+              questionId={questionReport?.round.question.questionId ?? null}
               gameId={gameId}
-              hasImage={Boolean(questionReport?.round.imageUrl)}
+              hasImage={Boolean(questionReport?.round.question.imageUrl)}
               subtitle={questionReport ? t('result.questionOf', { index: questionReport.index + 1, total: questionReport.count }) : ''}
               onSent={() => questionReport && setReportedRounds([...reportedRounds, questionReport.index])}
             />
@@ -387,11 +358,11 @@ function ResultContent({ gameId, game, data, passed, celebrate }: ContentProps) 
               key={String(reportOpen)}
               open={reportOpen}
               onClose={() => setReportOpen(false)}
-              userId={opponentId}
+              playerId={opponentId}
               name={opponentName}
               gameId={gameId}
               subtitle={t('result.reportContext', { topic: topic.name })}
-              onBlock={opponentProfile.data?.blocked ? undefined : () => confirmBlock(opponentName, () => block.block(true))}
+              onBlock={() => confirmBlock(opponentName, () => block.block(true))}
             />
           )}
         </>

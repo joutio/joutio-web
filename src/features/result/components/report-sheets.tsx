@@ -1,12 +1,12 @@
-import type { QuestionReportReason, UserReportReason } from '@joutio/client/authoring'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { MAX_REPORT_COMMENT, questionReportSchema, useReportQuestion, useReportUser, userReportSchema } from '@joutio/client/authoring'
+import { playerReportSchema, useReportPlayer, type PlayerReportReason } from '@joutio/client/player'
+import { MAX_REPORT_COMMENT, questionReportSchema, useReportQuestion, type QuestionReportReason } from '@joutio/client/workshop'
 import { Controller, useForm } from 'react-hook-form'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { toast } from '@/shared/toast'
 import { Button, Field, ListRow, MobileSheet } from '@/ui'
 
-const PLAYER_REASONS: UserReportReason[] = ['HARASSMENT', 'HATE_SPEECH', 'INAPPROPRIATE_CONTENT', 'CHEATING', 'SPAM', 'OTHER']
+const PLAYER_REASONS: PlayerReportReason[] = ['HARASSMENT', 'HATE_SPEECH', 'INAPPROPRIATE_CONTENT', 'CHEATING', 'SPAM', 'OTHER']
 const QUESTION_REASONS: QuestionReportReason[] = ['QUESTION', 'IMAGE', 'ANSWERS']
 
 function Reasons<T extends string>({ items, value, onChange, label, prefix }: { items: readonly T[]; value: readonly T[]; onChange: (next: T[]) => void; label: string; prefix: string }) {
@@ -48,7 +48,7 @@ function CommentField({ value, onChange, placeholder }: { value: string; onChang
 export type ReportPlayerSheetProps = {
   open: boolean
   onClose: () => void
-  userId: string
+  playerId: string
   name: string
   /** Duel en contexte ; absent depuis la Fiche joueur. */
   gameId?: string
@@ -62,12 +62,15 @@ export type ReportPlayerSheetProps = {
  * Signaler un joueur, depuis le résultat (le duel en contexte) ou sa fiche (`resultat.md` § Signalements). Après
  * l'envoi : « Bloquer {pseudo} » ou « Fermer ».
  */
-export function ReportPlayerSheet({ open, onClose, userId, name, gameId, subtitle, onBlock }: ReportPlayerSheetProps) {
+export function ReportPlayerSheet({ open, onClose, playerId, name, gameId, subtitle, onBlock }: ReportPlayerSheetProps) {
   const t = useT()
-  const form = useForm({ resolver: zodResolver(userReportSchema), mode: 'onChange', defaultValues: { reasons: [] as UserReportReason[], comment: '' } })
-  const report = useReportUser()
-  const send = ({ reasons, comment }: { reasons: UserReportReason[]; comment: string }) => {
-    report.mutate({ userId, report: { reasons, comment: comment || undefined, gameId } }, { onError: () => toast.error(t('report.error'), t('home.errorText')) })
+  const form = useForm({ resolver: zodResolver(playerReportSchema), mode: 'onChange', defaultValues: { reasons: [] as PlayerReportReason[], comment: '' } })
+  const report = useReportPlayer()
+  const send = ({ reasons, comment }: { reasons: PlayerReportReason[]; comment: string }) => {
+    report.mutate(
+      { path: { playerId: playerId }, body: { reasons, comment: comment || null, gameId: gameId ?? null } },
+      { onError: () => toast.error(t('report.error'), t('home.errorText')) },
+    )
   }
   const sent = report.isSuccess
   return (
@@ -142,7 +145,10 @@ export function ReportQuestionSheet({ open, onClose, questionId, gameId, hasImag
   const form = useForm({ resolver: zodResolver(questionReportSchema), mode: 'onChange', defaultValues: { reasons: [] as QuestionReportReason[], comment: '' } })
   const report = useReportQuestion()
   const send = (questionId: string, { reasons, comment }: { reasons: QuestionReportReason[]; comment: string }) => {
-    report.mutate({ questionId, report: { gameId, reasons, comment: comment || undefined, language } }, { onSuccess: onSent, onError: () => toast.error(t('report.error'), t('home.errorText')) })
+    report.mutate(
+      { path: { questionId }, body: { gameId, reasons, comment: comment || null, language } },
+      { onSuccess: onSent, onError: () => toast.error(t('report.error'), t('home.errorText')) },
+    )
   }
   const sent = report.isSuccess
   const items = QUESTION_REASONS.filter((reason) => hasImage || reason !== 'IMAGE')

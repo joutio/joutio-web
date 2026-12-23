@@ -8,11 +8,11 @@ import {
   SignOutIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react'
+import { useSessionScreen } from '@joutio/client/account'
 import { useNavigate } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
 import { showPremium } from '@/features/premium'
 import { useT } from '@/lib/i18n'
-import { logout, selectUserId, useSessionStore } from '@/lib/session'
+import { logout } from '@/lib/session'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES, type SettingsPage as Category } from '@/shared/routes'
 import { ListRow, Notice } from '@/ui'
@@ -28,7 +28,7 @@ export function SettingsPage() {
   const t = useT()
   const navigate = useNavigate()
   const from = useSettingsOrigin()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
+  const premium = useSessionScreen().data?.premium != null
   const open = (page: Category) => () => void navigate(ROUTES.settingsPage(page), { state: { from } })
 
   const confirmLogout = () =>
@@ -46,11 +46,11 @@ export function SettingsPage() {
   return (
     <SettingsScreen title={t('profile.settings')} root>
       <Notice
-        tone={me?.premium ? 'success' : 'live'}
+        tone={premium ? 'success' : 'live'}
         icon={CrownSimpleIcon}
-        title={t(me?.premium ? 'settings.premiumCardActive' : 'settings.premiumCard')}
-        message={t(me?.premium ? 'settings.premiumCardActiveText' : 'settings.premiumCardText')}
-        action={{ label: t(me?.premium ? 'settings.premiumManage' : 'settings.premiumDiscover'), onClick: () => showPremium() }}
+        title={t(premium ? 'settings.premiumCardActive' : 'settings.premiumCard')}
+        message={t(premium ? 'settings.premiumCardActiveText' : 'settings.premiumCardText')}
+        action={{ label: t(premium ? 'settings.premiumManage' : 'settings.premiumDiscover'), onClick: () => showPremium() }}
       />
       <Group>
         <ListRow icon={UserCircleIcon} label={t('settings.account')} sub={t('settings.accountSub')} control="chevron" onClick={open('account')} />

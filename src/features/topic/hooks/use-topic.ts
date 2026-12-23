@@ -1,33 +1,35 @@
-import { useUpdateEquippedTitle } from '@joutio/client/me'
-import { useTitles } from '@joutio/client/profile'
-import { useFollowTopic as useFollowCommand, useUnfollowTopic } from '@joutio/client/topics'
+import { useTakeOffTitle, useWearTitle as useWearAction } from '@joutio/client/player'
+import { useFollowTopic as useFollowAction, useUnfollowTopic } from '@joutio/client/topics'
 import { useT } from '@/lib/i18n'
-import { selectUserId, useSessionStore } from '@/lib/session'
 import { toast } from '@/shared/toast'
 
-/** Mes titres, pour savoir lequel est porté. */
-export function useMyTitles() {
-  return useTitles(useSessionStore(selectUserId) ?? undefined)
-}
-
-/** Suivre (`mutate(true)`) ou ne plus suivre un sujet : optimiste dans `@joutio/client`, un refus s'annonce en toast. */
+/** Suivre (`mutate(true)`) ou ne plus suivre un sujet ; l'écran se relit sur son signal, un refus s'annonce en toast. */
 export function useFollowTopic(topicId: string) {
   const t = useT()
-  const userId = useSessionStore(selectUserId) ?? ''
-  const followCommand = useFollowCommand(userId)
-  const unfollowCommand = useUnfollowTopic(userId)
+  const follow = useFollowAction()
+  const unfollow = useUnfollowTopic()
   return {
-    isPending: followCommand.isPending || unfollowCommand.isPending,
-    mutate: (follow: boolean) => (follow ? followCommand : unfollowCommand).mutate({ topicId }, { onError: () => toast.error(t(follow ? 'topic.followError' : 'topic.unfollowError'), t('home.errorText')) }),
+    isPending: follow.isPending || unfollow.isPending,
+    mutate: (next: boolean) =>
+      (next ? follow : unfollow).mutate({ path: { topicId } }, { onError: () => toast.error(t(next ? 'topic.followError' : 'topic.unfollowError'), t('home.errorText')) }),
   }
 }
 
-/** Porter un titre (`topicId:TIER`) ou enlever le titre porté (`null`) : optimiste dans `@joutio/client`, refus en toast. */
+/** Un titre : le palier d'un sujet. */
+export type TitleChoice = { topicId: string; tier: string }
+
+/** Porter un titre (`null` : retirer le titre porté) ; les écrans qui le montrent se relisent sur `LOCKER`. */
 export function useWearTitle() {
   const t = useT()
-  const command = useUpdateEquippedTitle(useSessionStore(selectUserId) ?? '')
+  const wear = useWearAction()
+  const takeOff = useTakeOffTitle()
   return {
-    isPending: command.isPending,
-    mutate: (titleKey: string | null) => command.mutate({ titleKey: titleKey ?? '' }, { onError: () => toast.error(t(titleKey === null ? 'topic.removeTitleError' : 'topic.wearTitleError')) }),
+    isPending: wear.isPending || takeOff.isPending,
+    /** Le titre en cours d'envoi. */
+    wearing: wear.isPending ? (wear.variables?.body ?? null) : null,
+    mutate: (title: TitleChoice | null, then?: { onSuccess?: () => void }) =>
+      title
+        ? wear.mutate({ body: title }, { onSuccess: then?.onSuccess, onError: () => toast.error(t('topic.wearTitleError')) })
+        : takeOff.mutate(undefined, { onSuccess: then?.onSuccess, onError: () => toast.error(t('topic.removeTitleError')) }),
   }
 }

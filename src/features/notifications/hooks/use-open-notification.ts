@@ -1,0 +1,45 @@
+import { notificationTarget, useReadNotification, type NotificationLink } from '@joutio/client/account'
+import { useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useT } from '@/lib/i18n'
+import { readServerNow } from '@/lib/realtime'
+import { endSession } from '@/lib/session'
+import { ROUTES } from '@/shared/routes'
+import { toast } from '@/shared/toast'
+
+/**
+ * Toucher une notification (boîte ou toast) : marquée lue, puis l'écran qui propose l'action s'ouvre
+ * (`notifications.md` § 2). Un contenu disparu s'affiche dans l'écran visé, jamais par une lecture préalable.
+ */
+export function useOpenNotification() {
+  const t = useT()
+  const navigate = useNavigate()
+  const { mutate: markRead } = useReadNotification()
+  return useCallback(
+    (notice: NotificationLink) => {
+      if (!notice.read) markRead({ path: { notificationId: notice.notificationId } }, { onError: () => toast.error(t('notifications.readError'), t('home.errorText')) })
+      const target = notificationTarget(notice, readServerNow())
+      switch (target.kind) {
+        case 'player':
+          return void navigate(ROUTES.player(target.id))
+        case 'challenges':
+          return void navigate(ROUTES.challengesTab(target.tab))
+        case 'room':
+          return void navigate(ROUTES.room(target.id))
+        case 'topic':
+          return void navigate(ROUTES.myTopic(target.topicId))
+        case 'question-report':
+          // Signalements de la question, poussés par-dessus la boîte : le retour revient ici (`notifications.md` § 2).
+          return void navigate(ROUTES.questionReport(target.reportId), { state: { from: 'notifications' } })
+        case 'suspended':
+          return void endSession('suspended')
+        case 'none':
+          return
+        case 'fallback':
+          if (target.challenges) void navigate(ROUTES.challengesTab(target.challenges))
+          toast.info(t(target.expired ? 'notifications.expired' : 'notifications.unavailable'))
+      }
+    },
+    [markRead, navigate, t],
+  )
+}

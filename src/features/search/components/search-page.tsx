@@ -1,15 +1,12 @@
-import { usePlayerRef } from '@joutio/client/profile'
-import { MIN_SEARCH_LENGTH, useSuggestions } from '@joutio/client/search'
-import { useTopic } from '@joutio/client/topics'
+import { MIN_SEARCH_LENGTH, useSearchScreen, type PlayerRowItem } from '@joutio/client/player'
+import type { TopicItem } from '@joutio/client/topics'
 import { ClockCounterClockwiseIcon, MagnifyingGlassIcon, WarningCircleIcon, WifiSlashIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { usePlayerIdentity } from '@/features/me'
-import { useLanguageStore, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import { useConnectionStore } from '@/lib/realtime'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
-import { toCategoryCode, topicName } from '@/shared/topics'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
 import { Button, EmptyState, ListRow, PlayerRow, Screen, SearchField, SectionHeader, Skeleton, TopicRow } from '@/ui'
@@ -34,33 +31,10 @@ const writeRecents = (recents: readonly string[]) => {
   }
 }
 
-/** Un sujet trouvé, composé depuis sa ressource `topic` ; rien s'il a disparu. */
-function TopicResult({ topicId, last, onOpen }: { topicId: string; last: boolean; onOpen: (name: string) => void }) {
-  const language = useLanguageStore((state) => state.language)
-  const topic = useTopic(topicId).data
-  if (topic === undefined) return <Skeleton shape="row" />
-  if (topic === null) return null
-  const name = topicName(topic.names, language)
-  return (
-    <TopicRow
-      title={name}
-      official={topic.official}
-      category={toCategoryCode(topic.category)}
-      pictogram={topic.pictogramUrl ?? undefined}
-      image={topic.imageUrl ?? undefined}
-      onClick={() => onOpen(name)}
-      last={last}
-    />
-  )
-}
-
-/** Un joueur trouvé, composé depuis `profile` et `user-status`. */
-function PlayerResult({ userId, last, onOpen }: { userId: string; last: boolean; onOpen: (name: string) => void }) {
-  const player = usePlayerRef(userId).data
-  const src = useUserAvatar({ userId, avatarOptions: player?.avatarOptions ?? null })
-  const identity = usePlayerIdentity()
-  if (!player) return <Skeleton shape="row" />
-  return <PlayerRow name={player.pseudonym} premium={identity.premium(player, userId)} src={src} chevron onClick={() => onOpen(player.pseudonym)} last={last} />
+/** Un joueur trouvé : l'avatar se calcule par ligne. */
+function PlayerResult({ item, last, onOpen }: { item: PlayerRowItem; last: boolean; onOpen: () => void }) {
+  const src = usePlayerAvatar(item.player)
+  return <PlayerRow name={item.player.pseudonym} premium={item.player.premium} src={src} chevron onClick={onOpen} last={last} />
 }
 
 /**
@@ -78,10 +52,10 @@ export function SearchPage() {
   const [recents, setRecents] = useState(readRecents)
   const term = useDebounced(query.trim(), 250)
   const searching = term.length >= MIN_SEARCH_LENGTH
-  // Hors ligne, rien n'est lu (terme vide : `useSuggestions` ne lance aucune requête).
-  const results = useSuggestions(offline ? '' : term)
-  const topics = results.data?.topicIds ?? []
-  const players = results.data?.playerIds ?? []
+  // Hors ligne, rien n'est lu (terme vide : l'écran n'est pas demandé).
+  const results = useSearchScreen(offline ? '' : term)
+  const topics: TopicItem[] = results.data?.topics ?? []
+  const players: PlayerRowItem[] = results.data?.players ?? []
 
   useEffect(() => field.current?.querySelector('input')?.focus(), [])
 
@@ -151,13 +125,17 @@ export function SearchPage() {
               <section className="grid gap-3">
                 <SectionHeader title={t('nav.topics')} />
                 <div className={CARD}>
-                  {topics.map((topicId, index) => (
-                    <TopicResult
-                      key={topicId}
-                      topicId={topicId}
-                      onOpen={(name) => {
-                        remember(name)
-                        void navigate(ROUTES.topic(topicId))
+                  {topics.map((topic, index) => (
+                    <TopicRow
+                      key={topic.topicId}
+                      title={topic.name}
+                      official={topic.official}
+                      category={topic.category}
+                      pictogram={topic.pictogramUrl ?? undefined}
+                      image={topic.bannerUrl ?? undefined}
+                      onClick={() => {
+                        remember(topic.name)
+                        void navigate(ROUTES.topic(topic.topicId))
                       }}
                       last={index === topics.length - 1}
                     />
@@ -169,13 +147,13 @@ export function SearchPage() {
               <section className="grid gap-3">
                 <SectionHeader title={t('search.players')} />
                 <div className={CARD}>
-                  {players.map((userId, index) => (
+                  {players.map((item, index) => (
                     <PlayerResult
-                      key={userId}
-                      userId={userId}
-                      onOpen={(name) => {
-                        remember(name)
-                        void navigate(ROUTES.player(userId))
+                      key={item.player.playerId}
+                      item={item}
+                      onOpen={() => {
+                        remember(item.player.pseudonym)
+                        void navigate(ROUTES.player(item.player.playerId))
                       }}
                       last={index === players.length - 1}
                     />

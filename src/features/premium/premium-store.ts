@@ -1,11 +1,11 @@
+import type { PremiumOffer } from '@joutio/client/account'
 import { create } from 'zustand'
-import type { PremiumReason as LimitReason } from '@joutio/client/premium'
 
 /**
- * Pourquoi la feuille s'ouvre : une limite atteinte remplace l'accroche par sa raison (`premium.md` § 2) — défis,
- * plafonds de création (`creation.md` § 3 : 2e sujet publié, 31e question, Équipe) ou sujets gelés.
+ * Ce qui ouvre la feuille : `offer` (Réglages, Maîtrise, avatar…), `team` (inviter une équipe) ou l'offre d'un refus
+ * de plafond, qui chiffre l'accroche (`premiumOfferOf`).
  */
-export type PremiumReason = LimitReason | undefined
+export type PremiumContext = 'offer' | 'team' | PremiumOffer
 
 const WAITLIST_KEY = 'joutio.premiumWaitlist'
 const readWaitlist = () => {
@@ -17,21 +17,21 @@ const readWaitlist = () => {
 }
 
 /**
- * Feuille Premium, unique pour l'app (Réglages, éditeur d'avatar, limite de défis). L'offre n'est pas ouverte : état
- * Bientôt, inscription à la liste d'attente mémorisée sur l'appareil (aucun endpoint, comme le mobile).
+ * Feuille Premium, unique pour l'app (`premium.md`). L'offre n'est pas ouverte : état Bientôt, inscription à la liste
+ * d'attente mémorisée sur l'appareil (aucun endpoint, comme le mobile).
  */
 export const usePremiumSheet = create<{
   open: boolean
-  reason: PremiumReason
+  context: PremiumContext
   joined: boolean
-  show: (reason?: PremiumReason) => void
+  show: (context?: PremiumContext) => void
   close: () => void
   join: () => void
 }>((set) => ({
   open: false,
-  reason: undefined,
+  context: 'offer',
   joined: readWaitlist(),
-  show: (reason) => set({ open: true, reason }),
+  show: (context = 'offer') => set({ open: true, context }),
   close: () => set({ open: false }),
   join: () => {
     try {
@@ -43,4 +43,4 @@ export const usePremiumSheet = create<{
   },
 }))
 
-export const showPremium = (reason?: PremiumReason) => usePremiumSheet.getState().show(reason)
+export const showPremium = (context?: PremiumContext) => usePremiumSheet.getState().show(context)

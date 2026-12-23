@@ -4,18 +4,9 @@ import { ENDPOINTS } from './endpoints'
 import { getAccessToken } from './session/session-store'
 
 /**
- * Télémétrie interne, best-effort : événements de la liste autorisée du BFF et erreurs navigateur. Jamais de SaaS ni de
- * contenu saisi ; le BFF connaît le joueur par le JWT. Sans session, rien ne part (les endpoints sont authentifiés).
+ * Télémétrie interne, best-effort : erreurs navigateur. Jamais de SaaS ni de contenu saisi ; le BFF connaît le joueur
+ * par le JWT. Sans session, rien ne part (l'endpoint est authentifié).
  */
-export type ProductEvent =
-  | 'onboarding_started'
-  | 'onboarding_completed'
-  | 'onboarding_skipped'
-  | 'play_mode_opened'
-  | 'duel_start_requested'
-  | 'matchmaking_expired'
-  | 'result_viewed'
-  | 'paywall_viewed'
 
 type ErrorType = 'JS_ERROR' | 'UNHANDLED_REJECTION' | 'REACT_RENDER' | 'API_ERROR'
 
@@ -26,10 +17,6 @@ const truncate = (value: string | undefined, max: number) => (value && value.len
 function send(path: string, body: unknown): void {
   if (!getAccessToken()) return
   api.post<void>(path, body).catch(() => undefined)
-}
-
-export function trackEvent(event: ProductEvent, properties?: Record<string, string | number | boolean>): void {
-  send(ENDPOINTS.telemetry.events, { event, properties: properties ?? {} })
 }
 
 export function reportClientError(error: unknown, type: ErrorType = 'JS_ERROR', source = ''): void {

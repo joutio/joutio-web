@@ -1,11 +1,10 @@
 import type { Language } from '@joutio/client/core/types'
-import type { TitleView } from '@joutio/client/profile'
-import { titleLabel as topicTitleLabel } from '@joutio/client/topics'
+import { titleLabel as topicTitleLabel, type TopicItem } from '@joutio/client/topics'
 import { formatNumber } from '@/features/topic'
-import type { MessageKey } from '@/lib/i18n'
+import type { Translator } from '@/lib/i18n'
 import { tokens, type TierCode } from '@/ui'
 
-type T = (key: MessageKey, values?: Record<string, string | number>) => string
+type T = Translator
 
 export const RANKS = Object.keys(tokens.tier) as TierCode[]
 
@@ -31,5 +30,6 @@ export function rankProgress(tier: TierCode, rating: number, t: T, language: str
   }
 }
 
-/** Libellé d'un titre : titre saisi du sujet, sinon « Palier · Sujet » traduit (règle partagée avec le mobile). */
-export const titleLabel = (title: TitleView, language: Language) => topicTitleLabel(title.topic, title.tier, language)
+/** Libellé d'un titre du joueur (`TitleItem`, `EquippedTitleItem`) : « Palier · Sujet », le palier seul sans sujet. */
+export const titleLabel = (title: { tier: string; topic: TopicItem | null }, language: Language) =>
+  topicTitleLabel({ tier: title.tier, topicName: title.topic?.name }, language)

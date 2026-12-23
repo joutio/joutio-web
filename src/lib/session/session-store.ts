@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { PendingSignIn } from './sign-in'
 
 /** Jetons OIDC de la session (client public `web`, Authorization Code + PKCE). */
 export type TokenSet = {
@@ -11,7 +12,7 @@ export type TokenSet = {
 
 export type SessionStatus = 'loading' | 'anonymous' | 'authenticated'
 
-/** Raison de la dernière fin de session, montrée par l'onboarding (état Session expirée), effacée à la reconnexion. */
+/** Raison de la dernière fin de session, montrée par le parcours d'entrée (état Session expirée), effacée à la reconnexion. */
 export type SessionEndReason = 'expired' | 'unknownUser' | 'suspended'
 
 export type SessionClaims = { userId: string | null; email: string | null; roles: string[] }
@@ -25,10 +26,20 @@ type SessionState = {
   suspendedUntil: string | null
   /** Suspension : code du motif annoncé par le serveur. */
   suspensionReason: string | null
+  /** Connexion en attente : actions qu'identity demande avant d'ouvrir la session (date de naissance, CGU). */
+  pendingSignIn: PendingSignIn | null
 }
 
 /** Source unique et réactive de la session : lisible dans React (sélecteurs) comme hors React (`getState()`). */
-export const useSessionStore = create<SessionState>(() => ({ status: 'loading', tokens: null, claims: null, endReason: null, suspendedUntil: null, suspensionReason: null }))
+export const useSessionStore = create<SessionState>(() => ({
+  status: 'loading',
+  tokens: null,
+  claims: null,
+  endReason: null,
+  suspendedUntil: null,
+  suspensionReason: null,
+  pendingSignIn: null,
+}))
 
 /** Charge utile d'un JWT, sans vérification de signature (le BFF vérifie ; le client ne fait que lire). */
 export function decodeJwt(token: string): Record<string, unknown> | null {
@@ -56,5 +67,5 @@ export function claimsOf(tokens: TokenSet): SessionClaims {
 export const selectStatus = (state: SessionState) => state.status
 export const selectUserId = (state: SessionState) => state.claims?.userId ?? null
 export const selectEndReason = (state: SessionState) => state.endReason
+export const selectPendingSignIn = (state: SessionState) => state.pendingSignIn
 export const getAccessToken = () => useSessionStore.getState().tokens?.accessToken ?? null
-export const getSessionUserId = () => selectUserId(useSessionStore.getState())

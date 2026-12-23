@@ -43,7 +43,6 @@ const brokerSubscriptions = new Map<string, StompSubscription>()
 let wanted = false
 let hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
 let everConnected = false
-let retained = 0
 let deactivating: Promise<void> | null = null
 let idleTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -111,10 +110,10 @@ function start() {
 const IDLE_GRACE_MS = 3000
 
 function stopIfIdle() {
-  if (destinations.size > 0 || retained > 0 || !wanted || idleTimer) return
+  if (destinations.size > 0 || !wanted || idleTimer) return
   idleTimer = setTimeout(() => {
     idleTimer = null
-    if (destinations.size > 0 || retained > 0) return
+    if (destinations.size > 0) return
     wanted = false
     everConnected = false
     setStatus('idle')
@@ -181,19 +180,6 @@ export function subscribeStomp(destination: string, handler: Handler, onConnect?
       set?.delete(onConnect)
       if (set?.size === 0) connectHandlers.delete(destination)
     }
-    stopIfIdle()
-  }
-}
-
-/** Garde la connexion ouverte sans abonnement (présence en ligne). Renvoie la libération. */
-export function retainStompConnection(): () => void {
-  retained += 1
-  start()
-  let released = false
-  return () => {
-    if (released) return
-    released = true
-    retained = Math.max(0, retained - 1)
     stopIfIdle()
   }
 }

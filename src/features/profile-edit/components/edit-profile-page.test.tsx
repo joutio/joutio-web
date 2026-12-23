@@ -4,23 +4,30 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EditProfilePage } from './edit-profile-page'
 
 // Pseudonyme antérieur aux règles (commence par un chiffre) : il ne doit pas bloquer l'enregistrement du reste.
-const me = { userId: 'u1', pseudonym: '4me', bio: '', country: null, bannerUrl: null }
+const me = { pseudonym: '4me', bio: '', country: null, bannerUrl: null, avatar: null }
 
-vi.mock('@joutio/client/me', async (original) => ({
-  ...(await original<typeof import('@joutio/client/me')>()),
-  useMe: () => ({ data: me }),
-  useUpdatePseudonym: () => ({ mutateAsync: vi.fn() }),
-  useUpdateBio: () => ({ mutateAsync: vi.fn() }),
-  useUpdateCountry: () => ({ mutateAsync: vi.fn() }),
-  useUpdateBanner: () => ({ mutateAsync: vi.fn() }),
-}))
+vi.mock('@joutio/client/player', async (original) => {
+  const command = () => ({ mutateAsync: vi.fn() })
+  return {
+    ...(await original<typeof import('@joutio/client/player')>()),
+    useProfileEditScreen: () => ({ data: me }),
+    useUpdatePseudonym: command,
+    useUpdateBio: command,
+    useClearBio: command,
+    useUpdateCountry: command,
+    useClearCountry: command,
+    useUpdateBanner: command,
+    useClearBanner: command,
+  }
+})
+vi.mock('@joutio/client/account', () => ({ useSessionScreen: () => ({ data: undefined }) }))
 vi.mock('@/features/settings', () => ({
   usePseudonymCheck: (value: string, current: string | undefined) => (value.trim() === current ? { state: 'unchanged' } : { state: 'available' }),
   useProfileSaveError: () => () => undefined,
   pseudonymError: () => undefined,
   pseudonymHint: () => '',
 }))
-vi.mock('@/shared/avatar', () => ({ useUserAvatar: () => undefined }))
+vi.mock('@/shared/avatar', () => ({ usePlayerAvatar: () => undefined }))
 vi.mock('@/lib/i18n', () => ({ useT: () => (key: string) => key, useLanguageStore: () => 'fr' }))
 
 function renderPage() {

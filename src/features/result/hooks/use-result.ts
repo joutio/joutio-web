@@ -1,79 +1,69 @@
-import { activityDate, streakDayUnlocked, useActivity } from '@joutio/client/profile'
-import { useCreateChallenge, useRoom } from '@joutio/client/rooms'
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import type { PlayTopic } from '@/features/play'
+import { countdownOf, useAcceptedChallenge, useIssueChallenge, useSentChallenge, type ChallengeItem } from '@joutio/client/game'
+import { useEffect, useState } from 'react'
+import { useAcceptedChallengeStore } from '@/features/challenges'
+import { useQuotaDialog } from '@/features/play'
 import { useT } from '@/lib/i18n'
-import { readServerNow } from '@/lib/realtime'
-import { ROUTES } from '@/shared/routes'
+import { useServerNow } from '@/lib/realtime'
 import { toast } from '@/shared/toast'
-
-/** Secondes avant une échéance serveur (affichage seulement). */
-function useSecondsUntil(at: string | null) {
-  const [now, setNow] = useState(readServerNow)
-  useEffect(() => {
-    if (!at) return
-    const timer = window.setInterval(() => setNow(readServerNow()), 250)
-    return () => window.clearInterval(timer)
-  }, [at])
-  return at ? Math.max(0, Math.ceil((Date.parse(at) - now) / 1000)) : 0
-}
 
 export type RematchState = 'idle' | 'pending' | 'refused'
 
-/**
- * Proposer une revanche : `useCreateChallenge` avec la partie d'origine, puis la salle (`useRoom`) dit la réponse —
- * `WAITING_PLAYERS` ouvre le salon, `DECLINED` l'annonce, `EXPIRED` (échéance du serveur) rend le bouton. Aucune
- * minuterie locale ni GET de confirmation.
- */
-export function useSendRematch({ opponentId, topic, gameId }: { opponentId: string | null; topic: PlayTopic; gameId: string }) {
-  const t = useT()
-  const navigate = useNavigate()
-  const challenge = useCreateChallenge()
-  const [roomId, setRoomId] = useState<string | null>(null)
-  // Salle connue : `null` tant que matchmaking ne l'a pas projetée.
-  const room = useRoom(roomId ?? undefined).data
-  const roomStatus = room?.status
-  const seconds = useSecondsUntil(roomStatus === 'INVITED' ? (room?.expiresAt ?? null) : null)
-  const settled = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!roomId || settled.current === roomId || !roomStatus || roomStatus === 'INVITED') return
-    settled.current = roomId
-    if (roomStatus === 'WAITING_PLAYERS') void navigate(ROUTES.room(roomId), { replace: true, state: { topic } })
-    else if (roomStatus === 'DECLINED') toast.error(t('result.rematchDeclined'))
-    else toast.error(t('result.rematchNoAnswer'), t('result.rematchNoAnswerText'))
-  }, [roomId, roomStatus, navigate, topic, t])
-
-  // Refusée : le bouton le dit ; expirée ou annulée : il revient, une nouvelle revanche repart d'une nouvelle salle.
-  const answered = roomStatus !== undefined && roomStatus !== 'INVITED' && roomStatus !== 'WAITING_PLAYERS'
-  const state: RematchState =
-    roomStatus === 'DECLINED' ? 'refused' : challenge.isPending || (roomId !== null && !answered) ? 'pending' : 'idle'
-
-  const send = () => {
-    if (state !== 'idle' || !opponentId || !topic.topicId) return
-    challenge.mutate(
-      { topicId: topic.topicId, opponentId, gameId },
-      {
-        onSuccess: ({ id }) => setRoomId(id),
-        onError: () => toast.error(t('result.rematchError'), t('home.errorText')),
-      },
-    )
-  }
-
-  return { state, seconds, sending: challenge.isPending, send }
+/** Fin d'une revanche sans salon, à annoncer une fois ; `seq` distingue deux fins de même nature. */
+interface RematchEnd {
+  kind: 'refused' | 'expired'
+  seq: number
 }
 
 /**
- * Nouveau jour de série ouvert par cette partie (2026-11-13, `resultat.md` § 1) : la fin de partie marque le profil
- * périmé (`@joutio/client`), l'activité est donc relue à l'ouverture du résultat ; seule une lecture faite après le
- * montage compte, puis la règle partagée tranche. Jamais pour un entraînement contre le bot.
+ * Revanche depuis le résultat ([défis](docs/api/parties.md#défis)), comme le mobile : un défi lancé avec la partie
+ * d'origine, suivi dans l'écran Défis. Il attend dans `sent` (son échéance vient du serveur) ; accepté, il passe dans
+ * `accepted` et `AcceptedChallengeRuntime` ouvre le salon dès `ROOM_OPENED` (ou annonce `FAILED`). Sorti de `sent` sans
+ * être accepté, il a été refusé, ou il a expiré si son échéance est passée.
  */
-export function useStreakUnlock(userId: string | undefined, enabled: boolean) {
-  const activity = useActivity(enabled ? userId : undefined)
-  const fresh = activity.isFetchedAfterMount && activity.data !== undefined
-  return {
-    isFetched: !enabled || fresh || activity.isError,
-    data: fresh && activity.data ? streakDayUnlocked(activity.data, activityDate(readServerNow())) : null,
+export function useRematchRequest({ opponentId, topicId, gameId }: { opponentId: string | null; topicId: string; gameId: string }) {
+  const t = useT()
+  const quota = useQuotaDialog()
+  const follow = useAcceptedChallengeStore((state) => state.follow)
+  const issue = useIssueChallenge()
+  const [challengeId, setChallengeId] = useState<string | null>(null)
+  // Le défi tel qu'il attendait, gardé pour juger de sa fin quand il quitte `sent`.
+  const [waiting, setWaiting] = useState<ChallengeItem | null>(null)
+  const [end, setEnd] = useState<RematchEnd | null>(null)
+  const sent = useSentChallenge(challengeId)
+  const accepted = useAcceptedChallenge(challengeId)
+  const now = useServerNow()
+
+  // Transitions dérivées des listes de défis, ajustées pendant le rendu (aucun effet en cascade).
+  if (challengeId !== null) {
+    if (sent && sent !== waiting) setWaiting(sent)
+    else if (accepted?.status === 'FAILED') {
+      setChallengeId(null)
+      setWaiting(null)
+    } else if (!sent && !accepted && waiting) {
+      setEnd({ kind: Date.parse(waiting.expiresAt) <= now ? 'expired' : 'refused', seq: (end?.seq ?? 0) + 1 })
+      setChallengeId(null)
+      setWaiting(null)
+    }
   }
+
+  useEffect(() => {
+    if (end?.kind === 'expired') toast.info(t('result.rematchNoAnswer'), t('result.rematchNoAnswerText'))
+    else if (end?.kind === 'refused') toast.info(t('result.rematchRefused'))
+  }, [end, t])
+
+  const state: RematchState = end?.kind === 'refused' ? 'refused' : challengeId || issue.isPending ? 'pending' : 'idle'
+  const send = () => {
+    if (state !== 'idle' || !opponentId) return
+    issue.mutate(
+      { body: { topicId, opponentId, gameId } },
+      {
+        onSuccess: ({ challengeId: issued }) => {
+          setChallengeId(issued)
+          follow(issued)
+        },
+        onError: (error) => quota(error) || toast.error(t('result.rematchError'), t('home.errorText')),
+      },
+    )
+  }
+  return { state, countdown: countdownOf(sent?.expiresAt, now, t), send, sending: issue.isPending }
 }

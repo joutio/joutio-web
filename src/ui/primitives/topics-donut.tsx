@@ -33,6 +33,8 @@ export type TopicsDonutProps = {
   /** Parts au plus, « Autres » comprise. */
   maxSegments?: number
   otherLabel?: string
+  /** Valeur déjà réunie hors de `data` (sujets au-delà des plus joués) : elle rejoint « Autres ». */
+  otherValue?: number
   /** Dessine l'anneau à son entrée dans la vue. */
   animated?: boolean
   className?: string
@@ -49,13 +51,13 @@ const zoneOf = (angle: number): Zone => (angle <= 40 || angle >= 320 ? 'top' : a
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 
-function plan(data: readonly TopicsDonutDatum[], maxSegments: number, otherLabel: string) {
+function plan(data: readonly TopicsDonutDatum[], maxSegments: number, otherLabel: string, otherValue: number) {
   const played = data.filter((datum) => datum.value > 0).sort((a, b) => b.value - a.value)
-  const total = played.reduce((sum, datum) => sum + datum.value, 0)
+  const total = played.reduce((sum, datum) => sum + datum.value, otherValue)
   if (total === 0) return []
   const overflow = played.length > maxSegments
   const kept = overflow ? played.slice(0, maxSegments - 1) : played
-  const rest = overflow ? played.slice(maxSegments - 1).reduce((sum, datum) => sum + datum.value, 0) : 0
+  const rest = (overflow ? played.slice(maxSegments - 1).reduce((sum, datum) => sum + datum.value, 0) : 0) + otherValue
   const parts = rest > 0 ? [...kept, { key: OTHER_KEY, label: otherLabel, value: rest, color: 'var(--jo-border)' }] : kept
 
   let start = 0
@@ -143,8 +145,8 @@ function useReveal(animated: boolean) {
 }
 
 /** Répartition par sujet : parts colorées, compteur dans chaque part, libellés reliés à l'anneau. */
-export function TopicsDonut({ data, label, maxSegments = 6, otherLabel = 'Autres', animated = true, className }: TopicsDonutProps) {
-  const segments = useMemo(() => plan(data, maxSegments, otherLabel), [data, maxSegments, otherLabel])
+export function TopicsDonut({ data, label, maxSegments = 6, otherLabel = 'Autres', otherValue = 0, animated = true, className }: TopicsDonutProps) {
+  const segments = useMemo(() => plan(data, maxSegments, otherLabel, otherValue), [data, maxSegments, otherLabel, otherValue])
   const { ref, progress } = useReveal(animated)
   const reveal = clamp((progress - 0.6) / 0.4, 0, 1)
   const summary = `${label} : ${segments.map((segment) => `${segment.label} ${segment.value}`).join(', ')}`

@@ -1,46 +1,34 @@
-import { calendarOf, streakHint, weekOf } from '@joutio/client/profile'
+import { useSessionScreen } from '@joutio/client/account'
+import { calendarOf, streakHint, useStreakScreen, weekOf } from '@joutio/client/player'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
-import { rewardEntriesOf, useMe } from '@joutio/client/me'
+import { micahEntry, withStyle } from '@/features/settings'
 import { TabNav } from '@/features/shell'
 import { formatNumber } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
+import { avatarOptionsOf, useAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, MobileTopBar, RewardCard, Screen, Skeleton, Stat, Streak, StreakCalendar, type RewardCardProps } from '@/ui'
-import { useMyActivity, useMyBadges, useMyRewards } from '../hooks/use-profile'
-import { selectUserId, useSessionStore } from '@/lib/session'
-
-const MICAH = 'MICAH_AVATAR'
+import { Button, EmptyState, MobileTopBar, RewardCard, Screen, Skeleton, Stat, Streak, StreakCalendar } from '@/ui'
 
 /**
  * Série (`profil.md` § 2) : compteur et semaine, En cours / Record / Jours actifs, calendrier du mois et récompense
- * Micah en lecture seule. Un jour compte dès qu'un duel entre joueurs est terminé ; un jour manqué remet à zéro.
+ * Micah en lecture seule (`StreakScreen`). Un jour compte dès qu'un duel entre joueurs est terminé ; un jour manqué
+ * remet à zéro.
  */
 export function StreakPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
-  const activity = useMyActivity()
-  const rewards = useMyRewards(useSessionStore(selectUserId) ?? undefined)
-  const badges = useMyBadges()
-  const preview = useUserAvatar(me ? { userId: me.userId, avatarOptions: JSON.stringify({ style: 'micah' }) } : undefined)
+  const activity = useStreakScreen()
+  const session = useSessionScreen().data
   const data = activity.data
+  // Aperçu de Micah à partir de mon avatar, comme les cartes de l'éditeur.
+  const player = session?.player ?? null
+  const preview = useAvatar(avatarOptionsOf(withStyle(player?.avatar ?? null, 'MICAH')), player?.playerId ?? '')
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.me, { replace: true }))
-
-  // Micah : récompense du badge d'assiduité, ou Premium (`AvatarEntitlementPolicy`, comme le mobile).
-  const reward = rewardEntriesOf(rewards.data).find((item) => item.code === MICAH)
-  const premium = me?.premium ?? false
-  const unlocked = premium || reward?.unlocked === true || (me?.rewards ?? []).includes(MICAH)
-  const condition = reward && { badgeCode: reward.badgeCode, badgeLabel: reward.badgeLabel, target: reward.target }
-  const badge = condition ? badges.data?.families.flatMap((family) => family.badges).find((item) => item.code === condition.badgeCode) : undefined
-  const target = badge?.target ?? condition?.target ?? 7
-  const done = Math.min(badge?.progress ?? 0, target)
-  const rule = t('streak.micahRule', { badge: condition?.badgeLabel ?? t('streak.micahBadge'), count: formatNumber(condition?.target ?? 7, language) })
-  const micah: RewardCardProps = unlocked
-    ? { title: 'Micah', state: 'unlocked', rule }
-    : { title: 'Micah', state: 'locked', rule, progress: Math.round((done / Math.max(1, target)) * 100), progressLabel: t('streak.progress', { done, target }) }
+  // Micah se porte débloqué par le badge, ou avec Premium.
+  const premium = session?.premium != null
+  const micah = data ? micahEntry(data.micah, { usable: data.micah.unlocked || premium, active: data.micah.worn }, t, language) : undefined
 
   return (
     <Screen header={<MobileTopBar variant="inline" back={t('nav.profile')} title={t('profile.streak')} onBack={back} />} bottomNav={<TabNav active="profile" />}>
@@ -74,7 +62,7 @@ export function StreakPage() {
             <div className="rounded-jo-lg bg-jo-surface p-4">
               <StreakCalendar {...calendarOf(data, t, language, new Date())} />
             </div>
-            {rewards.isPending || badges.isPending ? <Skeleton shape="card" /> : <RewardCard {...micah} image={preview} />}
+            {micah && <RewardCard title={micah.title} state={micah.state} rule={micah.rule} progress={micah.progress} progressLabel={micah.progressLabel} image={preview} />}
           </>
         )}
       </div>

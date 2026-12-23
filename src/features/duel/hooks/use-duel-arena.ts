@@ -1,49 +1,59 @@
-import { answerDeadlineMs, Arena, firstAnswerPct, isGameChoice, LATE_JOIN_MS, localizedQuestion, PENDING_ECHO_GRACE_MS, ROUND_SECONDS, useAnswerQuestion, type ArenaScene, type GameChoice, type GameState } from '@joutio/client/game'
+import {
+  answerDeadlineMs,
+  Arena,
+  firstAnswerPct,
+  isQuestionChoice,
+  LATE_JOIN_MS,
+  PENDING_ECHO_GRACE_MS,
+  ROUND_SECONDS,
+  useAnswerRound,
+  type ArenaScene,
+  type DuelState,
+  type QuestionChoice,
+} from '@joutio/client/game'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 /* Repris de joutio-mobile (features/duel/hooks/use-duel-arena.ts) : garder aligné. */
 
 type GaugeState = 'idle' | 'correct' | 'wrong'
 
-/** Option de réponse affichée (`A`→`D`, libellé localisé). */
+/** Option de réponse affichée (`A`→`D`, libellé dans la langue du joueur). */
 export interface AnswerOption {
   choice: string
   label: string
 }
 
-function toAnswerList(record: Record<string, string> | null | undefined): AnswerOption[] {
+function toAnswerList(record: Partial<Record<QuestionChoice, string>> | undefined): AnswerOption[] {
   if (!record) return []
-  return Object.keys(record)
-    .sort()
-    .map((choice) => ({ choice, label: record[choice] ?? '' }))
+  return (Object.keys(record) as QuestionChoice[]).sort().map((choice) => ({ choice, label: record[choice] ?? '' }))
 }
 
 export interface UseDuelArenaParams {
   gameId: string
-  /** Read model de la partie (fold REST + STOMP). */
-  game: GameState
+  /** État du duel vu par le joueur (écran, puis canal de la partie). */
+  game: DuelState
   /** Horloge serveur corrigée (ms epoch), rafraîchie par le tick de l'arène. */
   now: number
   serverNow: () => number
-  userId: string
-  language: string
+  /** Relit l'écran de l'arène (rattrapage, réconciliation d'une réponse optimiste). */
+  refresh: () => void
 }
 
 /**
- * View model de l'arène : dérive du fold + de la scène serveur tout ce que l'écran affiche
+ * View model de l'arène : dérive de l'état du duel (masqué selon le joueur) et de la scène serveur tout ce que l'écran affiche
  * (round courant, réponses, jauges, saisie) et porte la **sélection optimiste** de réponse.
  *
  * <p>La saisie suit la phase serveur (`ANSWERABLE`) : l'horloge cliente n'a pas le pouvoir de
  * verrouiller le joueur.</p>
  */
-export function useDuelArena({ gameId, game, now, serverNow, userId, language }: UseDuelArenaParams) {
-  // Réponse renvoyée par la lib tant que la manche est ouverte (le serveur est idempotent par manche).
-  const answer = useAnswerQuestion(gameId)
+export function useDuelArena({ gameId, game, now, serverNow, refresh }: UseDuelArenaParams) {
+  // Renvoi de la réponse par la lib (idempotent par manche, tentatives de 2,5 s, jamais sur une 4xx).
+  const answer = useAnswerRound()
   // Sélection locale optimiste : affichée dès le clic, remplacée par l'écho serveur
   // (`PLAYER_ANSWERED`). `sentAt` sert au rattrapage REST si l'écho tarde.
   const [pending, setPending] = useState<{
     round: number
-    choice: GameChoice
+    choice: QuestionChoice
     sentAt: number
   } | null>(null)
 
@@ -52,16 +62,13 @@ export function useDuelArena({ gameId, game, now, serverNow, userId, language }:
   const roundIndex = scene.kind === 'question' || scene.kind === 'reveal' ? scene.round : scene.kind === 'roundIntro' ? scene.round : 0
   const currentRound = scene.kind === 'question' || scene.kind === 'reveal' ? scene.roundState : null
 
-  const isPlayer1 = game.player1Id === userId
-  const myScore = isPlayer1 ? game.player1Score : game.player2Score
-  const theirScore = isPlayer1 ? game.player2Score : game.player1Score
-  const opponentId = isPlayer1 ? game.player2Id : game.player1Id
+  const { myScore, opponentScore: theirScore } = game
 
-  const localized = useMemo(() => localizedQuestion(currentRound, language), [currentRound, language])
-  const answers = useMemo(() => toAnswerList(localized.answers), [localized])
-  const questionText = localized.questionText
-  const imageUrl = currentRound?.imageUrl ?? null
-  const imageAlt = localized.imageAlt
+  const question = currentRound?.question ?? null
+  const answers = useMemo(() => toAnswerList(question?.answers), [question])
+  const questionText = question?.text ?? ''
+  const imageUrl = question?.imageUrl ?? null
+  const imageAlt = question?.imageAlt ?? null
   // Client arrivé après le début de la question (reprise/rechargement) : on saute le délai de
   // lecture et les animations d'entrée pour rendre la question immédiatement. **Décidé une fois par manche, au premier
   // regard** (intro ou question) : recalculé à chaque rendu, `elapsedMs` dépassait `LATE_JOIN_MS` en pleine question
@@ -75,8 +82,9 @@ export function useDuelArena({ gameId, game, now, serverNow, userId, language }:
   const joinedLate = lateRounds[roundIndex] ?? firstLook ?? false
   const correctAnswer = currentRound?.correctAnswer ?? null
 
-  const yourAnswer = currentRound?.playerAnswers[userId] ?? null
-  const opponentAnswer = opponentId ? (currentRound?.playerAnswers[opponentId] ?? null) : null
+  // Chaque réponse comptée (justesse, points) arrive dès qu'elle est donnée ; le choix de l'adversaire, à la clôture.
+  const yourAnswer = currentRound?.myAnswer ?? null
+  const opponentAnswer = currentRound?.opponentAnswer ?? null
   const yourPick = yourAnswer?.choice ?? null
   const theirPick = opponentAnswer?.choice ?? null
   const yourCorrect = yourAnswer?.correct ?? null
@@ -127,15 +135,19 @@ export function useDuelArena({ gameId, game, now, serverNow, userId, language }:
   }
 
   const handleAnswer = (choice: string) => {
-    if (!isAnswerable || !isGameChoice(choice)) return
+    if (!isAnswerable || !isQuestionChoice(choice)) return
     const round = roundIndex
     const clientElapsedMs = Math.max(0, Date.now() - (answersShownAt.current[round] ?? Date.now()))
     setPending({ round, choice, sentAt: serverNow() })
     answer.mutate(
-      { round: round + 1, choice, clientElapsedMs },
+      { path: { gameId, round: round + 1 }, body: { choice, clientElapsedMs } },
       {
-        // Refus ou renvois épuisés : la sélection est levée, le joueur peut retenter tant que la manche est ouverte.
-        onError: () => setPending((current) => (current?.round === round ? null : current)),
+        // Refus ou tentatives épuisées : la sélection est levée (le joueur peut retenter tant que la manche est
+        // ouverte) et la partie relue dit si la réponse a tout de même été enregistrée.
+        onError: () => {
+          setPending((current) => (current?.round === round ? null : current))
+          refresh()
+        },
       },
     )
   }
@@ -143,10 +155,8 @@ export function useDuelArena({ gameId, game, now, serverNow, userId, language }:
   return {
     scene,
     roundIndex,
-    isPlayer1,
     myScore,
     theirScore,
-    opponentId,
     answers,
     questionText,
     imageUrl,

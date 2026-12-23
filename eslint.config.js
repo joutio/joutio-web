@@ -24,6 +24,7 @@ const EXCLUDED = [
 ]
 
 const RESTRICTED = {
+  paths: [{ name: '@tanstack/react-query', message: "Les données passent par les hooks de @joutio/client : l'app ne touche jamais au cache." }],
   patterns: [
     { group: EXCLUDED, message: 'Dépendance exclue par le kit web : porter le composant du lab dans src/ui/.' },
     { group: ['**/design/**', '**/design-system/**'], message: "Aucun import du lab : le composant se porte dans src/ui/." },
@@ -63,6 +64,11 @@ export default defineConfig([
     // Copies identiques du lab : `TopicsDonut` y remet son avancement dans un effet ; la copie ne diverge pas.
     files: ['src/ui/**/*.{ts,tsx}'],
     rules: { 'react-hooks/set-state-in-effect': 'off' },
+  },
+  {
+    // Seul le pont de premier plan lit le `focusManager` de TanStack Query (visibilité des écrans de la lib).
+    files: ['src/lib/visibility/index.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: RESTRICTED.patterns }] },
   },
   {
     files: ['scripts/**/*.mjs', 'vite.config.ts'],

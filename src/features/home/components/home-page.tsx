@@ -1,20 +1,17 @@
-import type { TopicCardView } from '@joutio/client/topics'
-import { CompassIcon, FireIcon, GearSixIcon, HeartIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { contentOfPages } from '@joutio/client/core'
+import { useFollowedTopicsScreen, useHomeScreen } from '@joutio/client/home'
+import type { TopicCategory, TopicItem } from '@joutio/client/topics'
+import { CompassIcon, FireIcon, GearSixIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
 import { NotificationBell } from '@/features/notifications'
-import { useMyActivity } from '@/features/profile'
 import { TabNav } from '@/features/shell'
 import { MyTopicsList } from '@/features/workshop'
-import { useHome } from '@joutio/client/home'
-import { PAGE_SIZE, useCatalogue, useFacets, type CatalogueFilters } from '@joutio/client/topics'
 import { useT } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
 import { tierOf } from '@/shared/tier'
-import { toCategoryCode, topicName } from '@/shared/topics'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
 import {
   Badge,
@@ -37,64 +34,37 @@ import {
   TopTen,
   TOP_TEN_CARD_WIDTH,
   tokens,
-  type CategoryCode,
 } from '@/ui'
 import { useAppBanner } from './app-banner'
-import { selectUserId, useSessionStore } from '@/lib/session'
 
 const LANDSCAPE_WIDTH = 240
 
 type Tab = 'for-you' | 'followed' | 'creation'
 const TABS: readonly Tab[] = ['for-you', 'followed', 'creation']
 
-const imageOf = (topic: TopicCardView) => topic.imageUrl ?? undefined
+const imageOf = (topic: TopicItem) => topic.bannerUrl ?? undefined
 
 function useOpenTopic() {
   const navigate = useNavigate()
-  return (topic: TopicCardView) => void navigate(ROUTES.topic(topic.topicId))
+  return (topic: TopicItem) => void navigate(ROUTES.topic(topic.topicId))
 }
 
 /** Rail de cartes paysage, sans « Tout voir » (2026-11-13 : la sélection est courte, le catalogue est dans Sujets). */
-function TopicRail({ title, topics }: { title: string; topics: TopicCardView[] }) {
+function TopicRail({ title, topics }: { title: string; topics: TopicItem[] }) {
   const open = useOpenTopic()
   return (
     <section className="grid gap-3">
       <SectionHeader className="px-4" title={title} />
       <Rail itemWidth={LANDSCAPE_WIDTH} label={title}>
         {topics.map((topic) => (
-          <TopicCard key={topic.topicId} title={topicName(topic.names)} official={topic.official ?? false} category={toCategoryCode(topic.category)} image={imageOf(topic)} onClick={() => open(topic)} />
+          <TopicCard key={topic.topicId} title={topic.name} official={topic.official} category={topic.category} image={imageOf(topic)} onClick={() => open(topic)} />
         ))}
       </Rail>
     </section>
   )
 }
 
-/** Sans centre d'intérêt, la sélection « Pour toi » est vide : invitation à les choisir (Réglages › Jeu). */
-function InterestsInvite() {
-  const t = useT()
-  const navigate = useNavigate()
-  return (
-    <section className="mx-4 grid gap-2 rounded-jo-lg bg-jo-surface p-4">
-      <h2 className="jo-type-headline m-0">{t('home.interestsTitle')}</h2>
-      <p className="jo-type-callout m-0 text-pretty text-jo-muted">{t('home.interestsText')}</p>
-      <Button className="justify-self-start" icon={HeartIcon} onClick={() => void navigate(ROUTES.settingsPage('game'), { state: { from: 'home' } })}>
-        {t('home.interestsAction')}
-      </Button>
-    </section>
-  )
-}
-
-function ForYou({
-  trending,
-  fresh,
-  recommended,
-  hasInterests,
-}: {
-  trending: TopicCardView[]
-  fresh: TopicCardView[]
-  recommended: TopicCardView[]
-  hasInterests: boolean
-}) {
+function ForYou({ trending, fresh }: { trending: TopicItem[]; fresh: TopicItem[] }) {
   const t = useT()
   const navigate = useNavigate()
   const open = useOpenTopic()
@@ -104,7 +74,7 @@ function ForYou({
       {trending.length > 0 && (
         <TopTen
           title={t('home.topTen')}
-          topics={trending.map((topic) => ({ title: topicName(topic.names), category: toCategoryCode(topic.category), image: imageOf(topic), official: topic.official ?? false }))}
+          topics={trending.map((topic) => ({ title: topic.name, category: topic.category, image: imageOf(topic), official: topic.official }))}
           onSelect={(_, rank) => {
             const topic = trending[rank - 1]
             if (topic) open(topic)
@@ -113,32 +83,42 @@ function ForYou({
         />
       )}
       {fresh.length > 0 && <TopicRail title={t('home.newTopics')} topics={fresh} />}
-      {/* « Pour toi » (`recommendedTopics` : intérêts enregistrés, sujets suivis exclus) ; rien si elle est vide. */}
-      {hasInterests ? recommended.length > 0 && <TopicRail title={t('home.recommended')} topics={recommended} /> : <InterestsInvite />}
     </>
   )
 }
 
-/** Sujets suivis : 20 par page côté serveur (lecture `topics?followed=true`), puces d'univers des facettes. */
-const followedFilters = (categories: readonly CategoryCode[]): CatalogueFilters => ({ query: '', categories, sort: 'ALPHA', hideFollowed: false, followed: true })
-
+/**
+ * Sujets suivis (`useFollowedTopicsScreen`), en pages, filtrés par les puces des univers suivis. Sans aucun suivi
+ * (`total` à 0), l'invitation à explorer remplace la liste.
+ */
 function Followed() {
   const t = useT()
+  const navigate = useNavigate()
   const open = useOpenTopic()
-  const [selected, setSelected] = useState<CategoryCode[]>([])
-  const list = useCatalogue(followedFilters(selected), useSessionStore(selectUserId) ?? undefined)
-  const facets = useFacets('', 'FOLLOWED')
-  const universes = (facets.data?.categories ?? []).filter((facet) => facet.count > 0).map((facet) => toCategoryCode(facet.category))
-  const topics = list.data?.pages.flatMap((page) => page.topics) ?? []
-  const toggle = (category: CategoryCode) => setSelected(selected.includes(category) ? selected.filter((item) => item !== category) : [...selected, category])
+  const [selected, setSelected] = useState<TopicCategory[]>([])
+  const list = useFollowedTopicsScreen({ categories: selected })
+  const first = list.data?.pages[0]
+  const topics = contentOfPages(list.data?.pages, (page) => page.topics)
+  const toggle = (category: TopicCategory) => setSelected(selected.includes(category) ? selected.filter((item) => item !== category) : [...selected, category])
 
+  if (list.isError && !list.isFetchNextPageError) return <HomeError retrying={list.isRefetching} onRetry={() => void list.refetch()} />
+  if (first?.total === 0)
+    return (
+      <EmptyState
+        className="flex-1"
+        icon={CompassIcon}
+        title={t('home.followedEmptyTitle')}
+        description={t('home.followedEmptyText')}
+        action={<Button onClick={() => void navigate(ROUTES.topics)}>{t('home.explore')}</Button>}
+      />
+    )
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-3 pt-4 pb-8">
       <div className="jo-no-scrollbar flex gap-2 overflow-x-auto px-4">
         <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
           {t('home.all')}
         </Chip>
-        {universes.map((category) => (
+        {(first?.universes ?? []).map(({ category }) => (
           <Chip key={category} selected={selected.includes(category)} className="flex-none" onClick={() => toggle(category)}>
             {tokens.category[category].label}
           </Chip>
@@ -156,8 +136,9 @@ function Followed() {
             {topics.map((topic, index) => (
               <TopicRow
                 key={topic.topicId}
-                title={topicName(topic.names)} official={topic.official ?? false}
-                category={toCategoryCode(topic.category)}
+                title={topic.name}
+                official={topic.official}
+                category={topic.category}
                 pictogram={topic.pictogramUrl ?? undefined}
                 image={imageOf(topic)}
                 last={index === topics.length - 1}
@@ -165,11 +146,48 @@ function Followed() {
               />
             ))}
           </div>
-          {topics.length >= PAGE_SIZE && <FeedFooter className="mx-4" {...feedFooterProps(list)} endLabel={t('home.followedEnd')} />}
+          <FeedFooter className="mx-4" {...feedFooterProps(list)} endLabel={t('home.followedEnd')} />
         </>
       )}
     </div>
   )
+}
+
+/** Échec de lecture d'un onglet : il remplace la vue, jamais au-dessus d'anciennes sections. */
+function HomeError({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
+  const t = useT()
+  return (
+    <EmptyState
+      className="flex-1"
+      icon={WarningCircleIcon}
+      title={t('home.errorTitle')}
+      description={t('home.errorText')}
+      action={
+        <Button loading={retrying} onClick={onRetry}>
+          {t('common.retry')}
+        </Button>
+      }
+    />
+  )
+}
+
+/** Onglet Pour toi : Top 10 des tendances et nouveaux sujets (`HomeScreen`). */
+function ForYouTab({ home }: { home: ReturnType<typeof useHomeScreen> }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const data = home.data
+  if (home.isError) return <HomeError retrying={home.isRefetching} onRetry={() => void home.refetch()} />
+  if (data && data.trending.length === 0 && data.fresh.length === 0)
+    return (
+      <EmptyState
+        className="flex-1"
+        icon={CompassIcon}
+        title={t('home.emptyTitle')}
+        description={t('home.emptyText')}
+        action={<Button onClick={() => void navigate(ROUTES.topics)}>{t('home.explore')}</Button>}
+      />
+    )
+  return <div className="grid gap-8 pt-4 pb-8">{data ? <ForYou trending={data.trending} fresh={data.fresh} /> : <Loading />}</div>
 }
 
 const SKELETON_SECTIONS = [
@@ -203,13 +221,8 @@ export function HomePage() {
   const appBanner = useAppBanner()
   const t = useT()
   const navigate = useNavigate()
-  const userId = useSessionStore(selectUserId) ?? undefined
-  const me = useMe(userId)
-  const home = useHome(userId)
-  const streak = useMyActivity().data?.currentStreak ?? 0
+  const home = useHomeScreen()
   const [tab, setTab] = useTabParam(TABS, 'for-you')
-  const followed = tab === 'followed'
-  const creation = tab === 'creation'
   const [stuck, setStuck] = useState(false)
   const { anchor, toThreshold, toTop } = useStickyAnchor()
   const changeTab = (next: Tab) => {
@@ -218,15 +231,12 @@ export function HomePage() {
     toThreshold()
   }
 
-  const pseudonym = me.data?.pseudonym
+  const pseudonym = home.data?.pseudonym
+  const premium = home.data?.premium === true
   const greeting = pseudonym ? t('home.hello', { name: pseudonym }) : t('home.helloAnonymous')
-  const rating = me.data?.progression?.rating
-  const tier = rating !== undefined ? tierOf(rating) : undefined
-  const data = home.data
-  const failed = home.isError
-  const empty = !creation && !failed && data && (followed ? data.followedTopics.length === 0 : data.trendingTopics.length === 0 && data.newTopics.length === 0)
-  const hasInterests = (me.data?.interests ?? []).length > 0
-  const explore = () => void navigate(ROUTES.topics)
+  const rating = home.data?.rating ?? null
+  const tier = rating !== null ? tierOf(rating) : undefined
+  const streak = home.data?.streak ?? 0
 
   return (
     <Screen
@@ -239,7 +249,7 @@ export function HomePage() {
               <Logo variant="lockup" size={28} />
             </span>
             <span aria-hidden={!stuck} className={`jo-transition col-start-1 row-start-1 min-w-0 ${stuck ? 'opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}`}>
-              <PlayerName name={greeting} premium={me.data?.premium === true} className="jo-type-headline" />
+              <PlayerName name={greeting} premium={premium} className="jo-type-headline" />
             </span>
           </div>
           <div className="flex items-center gap-2 justify-self-end">
@@ -253,14 +263,15 @@ export function HomePage() {
     >
       <div className="flex min-h-full flex-col">
         <div className="grid gap-2 px-4 pt-3 pb-2">
-          <PlayerName as="h1" name={greeting} premium={me.data?.premium === true} badgeSize={22} className="jo-type-title-2" />
+          <PlayerName as="h1" name={greeting} premium={premium} badgeSize={22} className="jo-type-title-2" />
           {(tier || streak > 0) && (
             <div className="flex flex-wrap items-center gap-2">
-              {tier && rating !== undefined && (
+              {tier && rating !== null && (
                 <Badge variant="tier" tier={tier}>
-                  {`${tokens.tier[tier].label} · ${rating}`}
+                  {t('common.dotPair', { a: tokens.tier[tier].label, b: rating })}
                 </Badge>
               )}
+              {/* Série de jours actifs en cours (`HomeScreen.streak`). */}
               {streak > 0 && <Pill icon={FireIcon}>{t(streak > 1 ? 'home.streakMany' : 'home.streakOne', { count: streak })}</Pill>}
             </div>
           )}
@@ -278,45 +289,13 @@ export function HomePage() {
             onChange={changeTab}
           />
         </StickyBar>
-        {empty && (
-          <EmptyState
-            className="flex-1"
-            icon={CompassIcon}
-            title={t(followed ? 'home.followedEmptyTitle' : 'home.emptyTitle')}
-            description={t(followed ? 'home.followedEmptyText' : 'home.emptyText')}
-            action={<Button onClick={explore}>{t('home.explore')}</Button>}
-          />
-        )}
-        {creation && (
+        {tab === 'creation' && (
           <div className="pt-4 pb-8">
             <MyTopicsList />
           </div>
         )}
-        {!creation && failed && (
-          <EmptyState
-            className="flex-1"
-            icon={WarningCircleIcon}
-            title={t('home.errorTitle')}
-            description={t('home.errorText')}
-            action={
-              <Button loading={home.isRefetching} onClick={() => void home.refetch()}>
-                {t('common.retry')}
-              </Button>
-            }
-          />
-        )}
-        {!creation && !failed && (home.isPending || (data && !empty)) && (
-          <div className="grid gap-8 pt-4 pb-8">
-            {home.isPending && <Loading />}
-            {data &&
-              !empty &&
-              (followed ? (
-                <Followed />
-              ) : (
-                <ForYou trending={data.trendingTopics} fresh={data.newTopics} recommended={data.recommendedTopics ?? []} hasInterests={hasInterests} />
-              ))}
-          </div>
-        )}
+        {tab === 'followed' && <Followed />}
+        {tab === 'for-you' && <ForYouTab home={home} />}
       </div>
     </Screen>
   )

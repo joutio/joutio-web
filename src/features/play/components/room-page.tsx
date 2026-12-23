@@ -1,34 +1,44 @@
-import { useMe } from '@joutio/client/me'
-import { usePlayerProfile } from '@joutio/client/profile'
-import { useTopic } from '@joutio/client/topics'
-import { initiatorOf, isBotRoom, opponentIdOf, participantIn, preparationComplete, preparationStep, reminderState, roomFailureKind, secondOf, useCancelRooms, useRemindRoom, useRoom, type JoinRefusal, type RoomFailureKind, type RoomStatus, countdownOf } from '@joutio/client/rooms'
+import { useSessionScreen } from '@joutio/client/account'
+import {
+  countdownOf,
+  isInitiator,
+  opponentPlaceOf,
+  placeOf,
+  PREPARATION_STEPS,
+  preparationComplete,
+  preparationStep,
+  reminderState,
+  roomFailureKind,
+  roomRefusalOf,
+  roomRefusalText,
+  useCancelRoom,
+  useRemindRoom,
+  useRoomRefusal,
+  useRoomScreen,
+  waitingDetail,
+  type DuelPlayerCard,
+  type RoomFailureKind,
+  type RoomRefusal,
+  type RoomScreen,
+} from '@joutio/client/game'
 import { LightningIcon, LinkIcon, RobotIcon, ShareNetworkIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useEffect, useRef, type ReactNode } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { usePlayerIdentity } from '@/features/me'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useShare } from '@/features/share'
-import { useT, useLanguageStore, type MessageKey } from '@/lib/i18n'
+import { useT, type MessageKey } from '@/lib/i18n'
 import { useServerClock, useServerNow } from '@/lib/realtime'
-import { useUserAvatar } from '@/shared/avatar'
+import { selectUserId, useSessionStore } from '@/lib/session'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
 import { toast } from '@/shared/toast'
-import { topicName } from '@/shared/topics'
-import { Button, EmptyState, MobileTopBar, Pill, PreparationSteps, RoomPlayers, Screen, type RoomPlayer } from '@/ui'
-import { useRoomPresence, type PlayTopic } from '../hooks/use-play'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { Button, EmptyState, MobileTopBar, Pill, PreparationSteps, RoomPlayers, Screen, Skeleton, type RoomPlayer } from '@/ui'
+
+type RoomStatus = RoomScreen['state']['status']
 
 const TERMINAL: Partial<Record<RoomStatus, { title: MessageKey; text: MessageKey }>> = {
   CANCELLED: { title: 'room.cancelledTitle', text: 'room.cancelledText' },
   EXPIRED: { title: 'room.expiredTitle', text: 'room.expiredText' },
-  DECLINED: { title: 'room.cancelledTitle', text: 'room.cancelledText' },
-}
-
-/** Refus d'entrée poussé par le serveur (`useJoinRefusal`) ; une salle disparue a son écran de fin. */
-const REFUSAL_TEXT: Record<Exclude<JoinRefusal, 'GONE'>, MessageKey> = {
-  FULL: 'join.unavailableText',
-  NOT_INVITED: 'room.presenceError',
-  UNAVAILABLE: 'room.presenceError',
 }
 
 /** Explication d'un échec selon le motif serveur (`ROOM_FAILED.reason`) ; repli générique. */
@@ -39,159 +49,176 @@ const FAILURE_TEXT: Record<RoomFailureKind, MessageKey> = {
   unknown: 'room.failedText',
 }
 
-const STEPS: readonly { id: string; label: MessageKey }[] = [
-  { id: 'players', label: 'room.stepPlayers' },
-  { id: 'profiles', label: 'room.stepProfiles' },
-  { id: 'questions', label: 'room.stepQuestions' },
-  { id: 'launch', label: 'room.stepLaunch' },
-]
+/** Retour du salon : l'écran d'avant, sinon les Défis. */
+function useBack() {
+  const navigate = useNavigate()
+  return () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.challenges, { replace: true }))
+}
 
-function Page({ onBack, bottomBar, children }: { onBack: () => void; bottomBar?: ReactNode; children: ReactNode }) {
+function Page({ bottomBar, children }: { bottomBar?: ReactNode; children: ReactNode }) {
   const t = useT()
+  const back = useBack()
   return (
-    <Screen header={<MobileTopBar variant="inline" title={t('room.title')} back={t('topic.back')} onBack={onBack} />} bottomBar={bottomBar}>
+    <Screen header={<MobileTopBar variant="inline" title={t('room.title')} back={t('topic.back')} onBack={back} />} bottomBar={bottomBar}>
       {children}
     </Screen>
   )
 }
 
+/** Fin du salon sans duel : fermé, expiré, échec ou introuvable. */
+function Ended({ title, description }: { title: string; description: string }) {
+  const t = useT()
+  const back = useBack()
+  return (
+    <Page>
+      <EmptyState className="pt-24" icon={WarningCircleIcon} title={title} description={description} action={<Button onClick={back}>{t('topic.back')}</Button>} />
+    </Page>
+  )
+}
+
 /**
- * Salon de préparation (`defis.md` § 2, lab `defis.tsx` `RoomBody`) : un seul écran pour toute salle — partagée, défi
- * nominatif, bot ou issue d'un appariement. Présence de chacun, étapes de préparation, décompte ; « Copier le lien »
- * pour un salon partagé (`web.md`) ; relance de l'adversaire nommé absent ; annulation par l'initiateur. Le retour
- * pendant l'attente quitte le salon sans le fermer. Actions fixées en bas, hors du défilement (comme joutio-mobile). La
- * partie créée ouvre l'arène.
+ * Salon de préparation (`defis.md` § 2, lab `defis.tsx` `RoomBody`) : un seul écran pour toute salle — partagée, défi,
+ * revanche, appariement, bot. L'écran vient du BFF (`useRoomScreen`) et son état du canal du salon, dont l'abonnement
+ * vaut présence : le joueur est dans le salon tant que la page est ouverte. « Réessayer » après un refus d'entrée
+ * remonte le salon, ce qui rouvre son canal, donc une nouvelle entrée.
  */
 export function RoomPage() {
-  const t = useT()
-  const language = useLanguageStore((state) => state.language)
-  const navigate = useNavigate()
-  const location = useLocation()
   const { roomId = '' } = useParams()
-  const passed = (location.state as { topic?: PlayTopic } | null)?.topic
+  const [attempt, setAttempt] = useState(0)
+  return <Room key={`${roomId}:${attempt}`} roomId={roomId} onRetry={() => setAttempt((count) => count + 1)} />
+}
+
+function Room({ roomId, onRetry }: { roomId: string; onRetry: () => void }) {
+  const t = useT()
+  const screen = useRoomScreen(roomId)
+  const [refusal, setRefusal] = useState<RoomRefusal | null>(null)
+  useRoomRefusal(roomId, setRefusal)
   useServerClock()
+
+  const gone = refusal === 'GONE' || (screen.error !== null && roomRefusalOf(screen.error.type ?? null) === 'GONE')
+  if (gone) return <Ended title={t('room.notFoundTitle')} description={t('room.notFoundText')} />
+  if (screen.data) {
+    const { state } = screen.data
+    if (state.status === 'FAILED') return <Ended title={t('room.failedTitle')} description={t(FAILURE_TEXT[roomFailureKind(state.failureReason)])} />
+    const terminal = TERMINAL[state.status]
+    if (terminal) return <Ended title={t(terminal.title)} description={t(terminal.text)} />
+    return <Salon room={screen.data} refusal={refusal} onRetry={onRetry} />
+  }
+  return (
+    <Page>
+      {screen.isError ? (
+        <EmptyState
+          className="pt-24"
+          icon={WarningCircleIcon}
+          title={t('room.presenceError')}
+          action={
+            <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-6 px-4 pt-2 pb-6" aria-label={t('common.loading')}>
+          <Skeleton width={160} className="justify-self-center" />
+          <Skeleton shape="card" className="h-40" />
+          <Skeleton shape="card" className="h-48" />
+        </div>
+      )}
+    </Page>
+  )
+}
+
+/** Le siège d'un joueur : pseudonyme, avatar, palier de son Elo, Premium. */
+function useSeat(card: DuelPlayerCard | undefined): RoomPlayer {
+  const src = usePlayerAvatar(card?.player)
+  if (!card) return { name: '' }
+  return { name: card.player.pseudonym, src, tier: card.rating === null ? undefined : tierOf(card.rating), premium: card.player.premium }
+}
+
+/** Le salon ouvert : face-à-face, étapes de préparation, puis l'arène dès que la partie existe. */
+function Salon({ room, refusal, onRetry }: { room: RoomScreen; refusal: RoomRefusal | null; onRetry: () => void }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const back = useBack()
+  const playerId = useSessionStore(selectUserId) ?? ''
+  const self = useSessionScreen().data?.player
   const now = useServerNow()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined)
-  const identity = usePlayerIdentity()
-  const userId = me.data?.userId ?? ''
-  const myAvatar = useUserAvatar(me.data)
-  const view = useRoom(roomId || undefined)
-  const room = view.data ?? null
-  const presence = useRoomPresence(roomId)
+  const share = useShare()
+  const cancel = useCancelRoom()
   const remind = useRemindRoom()
-  const closing = useCancelRooms()
-  const topicResource = useTopic(room?.topicId).data
-
-  const topic = topicResource ? topicName(topicResource.names, language) : (passed?.name ?? '')
-  const gameId = room?.gameId ?? null
-  const roomStatus: RoomStatus = room?.status ?? 'WAITING_PLAYERS'
-  const vsBot = room ? isBotRoom(room) : false
-  const isInitiator = room ? initiatorOf(room)?.playerId === userId : false
-  // Salle nominative : l'adversaire est connu dès la création (défi, appariement) ; partagée : il arrive par le lien.
-  const nominative = room ? secondOf(room)?.role === 'INVITEE' : false
-  const shared = !vsBot && !nominative
-  // Défi pas encore accepté (`INVITED`) : l'attente commence déjà.
-  const waiting = roomStatus === 'WAITING_PLAYERS' || roomStatus === 'INVITED'
-  const terminal =
-    roomStatus === 'FAILED'
-      ? { title: 'room.failedTitle' as const, text: FAILURE_TEXT[roomFailureKind(room?.failureReason)] }
-      : TERMINAL[roomStatus]
-  const engaged = !waiting && !terminal
-
-  const opponentId = room && !vsBot ? opponentIdOf(room, userId) : null
-  // Fiche de l'adversaire : pseudonyme, avatar, Elo et Premium de son siège.
-  const fetched = usePlayerProfile(opponentId ?? undefined, useSessionStore(selectUserId) ?? undefined)
-  const opponentProfile = fetched.data ?? null
-  const opponentAvatar = useUserAvatar(opponentProfile)
-  const opponentName = vsBot ? t('topic.bot') : opponentProfile?.pseudonym
-  const myPresent = room ? (participantIn(room, userId)?.present ?? false) : false
-  const opponentPresent = vsBot || (room ? (participantIn(room, opponentId)?.present ?? false) : false)
-  const countdown = waiting ? countdownOf(room?.expiresAt ?? null, now, t) : null
-
-  // Relance de l'adversaire absent : disponibilité et cadence lues sur la salle (`presenceRemindableAt`).
-  const reminder = room ? reminderState(room, userId || null, now) : { available: false, cooldownEndsAt: null }
-  const wizzSeconds = reminder.cooldownEndsAt ? Math.max(0, Math.ceil((reminder.cooldownEndsAt - now) / 1000)) : 0
-  const wizzVisible = nominative && waiting && (reminder.available || remind.isPending || wizzSeconds > 0)
-  const wizz = () => remind.mutate({ roomId }, { onError: () => toast.error(t('play.wizzError')) })
+  const { roomId, origin, topic, players, state } = room
 
   // La partie est créée : l'arène remplace le salon (le retour ramène à l'écran d'avant).
-  const done = useRef(false)
+  const opened = useRef(false)
   useEffect(() => {
-    if (!gameId || done.current) return
-    done.current = true
-    void navigate(ROUTES.game(gameId), { replace: true, state: { topic: passed ?? (topicResource ? { topicId: topicResource.topicId, name: topic, category: topicResource.category } : undefined) } })
-  }, [gameId, navigate, passed, topic, topicResource])
+    if (!state.gameId || opened.current) return
+    opened.current = true
+    void navigate(ROUTES.game(state.gameId), { replace: true })
+  }, [navigate, state.gameId])
 
-  // Quitter l'écran, fermer l'onglet ou perdre la connexion : le serveur le constate (canal de présence).
+  const bot = origin === 'BOT'
+  const waiting = state.status === 'WAITING_PLAYERS'
+  const cardOf = (id: string | undefined) => players.find((card) => card.player.playerId === id)
+  const mine = placeOf(state, playerId)
+  const opponentPlace = opponentPlaceOf(state, playerId)
+  const opponentCard = cardOf(opponentPlace?.playerId)
+  const opponentName = bot ? t('topic.bot') : (opponentCard?.player.pseudonym ?? null)
+  // Avant d'être assis (lien partagé), le joueur se voit sous la carte de sa session.
+  const meBase = useSeat(cardOf(playerId) ?? (self ? { player: self, rating: null, country: null } : undefined))
+  const opponentBase = useSeat(opponentCard)
+  const meSeat: RoomPlayer = { ...meBase, away: !mine?.present, status: t(mine?.present ? 'room.inRoom' : 'room.connecting') }
+  const opponentSeat: RoomPlayer | undefined = bot
+    ? { name: t('topic.bot'), status: t('room.ready') }
+    : opponentPlace
+      ? { ...opponentBase, name: opponentName ?? t('topic.opponent'), away: !opponentPlace.present }
+      : undefined
 
-  const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.challenges, { replace: true }))
-  // L'initiateur ferme le salon : l'écran se quitte dès l'appel, un refus s'annonce en toast.
-  const cancel = () => {
-    closing.mutate([roomId], { onError: () => toast.error(t('play.closeError'), t('home.errorText')) })
+  // Relance de l'adversaire absent : disponibilité et cadence lues sur le salon.
+  const reminder = reminderState(room, playerId, now)
+  const reminderSeconds = reminder.cooldownEndsAt ? Math.max(0, Math.ceil((reminder.cooldownEndsAt - now) / 1000)) : 0
+  const countdown = waiting ? countdownOf(state.expiresAt, now, t) : null
+  const kind = bot
+    ? { icon: RobotIcon, label: t('room.training'), cancel: t('room.cancelDuel') }
+    : origin === 'SHARED'
+      ? { icon: LinkIcon, label: t('room.private'), cancel: t('room.closeRoom') }
+      : { icon: SwordIcon, label: t('room.challenge'), cancel: t('room.cancelChallenge') }
+  // Annuler est une intention : la commande part et l'écran se ferme aussitôt.
+  const close = () => {
+    cancel.mutate({ path: { roomId } }, { onError: () => toast.error(t('play.closeError'), t('home.errorText')) })
     back()
   }
-  const share = useShare()
-  const shareRoom = () => share({ kind: 'room', id: roomId, title: t('share.roomTitle'), text: t('share.roomText') })
-
-  if (terminal || presence.refusal === 'GONE') {
-    const copy = terminal ?? { title: 'room.notFoundTitle' as const, text: 'room.notFoundText' as const }
-    return (
-      <Page onBack={back}>
-        <EmptyState className="pt-24" icon={WarningCircleIcon} title={t(copy.title)} description={t(copy.text)} action={<Button onClick={back}>{t('topic.back')}</Button>} />
-      </Page>
-    )
-  }
-
-  const myTier = me.data?.progression ? tierOf(me.data.progression.rating) : undefined
-  const meSeat: RoomPlayer = { name: me.data?.pseudonym ?? '', src: myAvatar, tier: myTier, premium: identity.myPremium, away: !myPresent, status: t(myPresent ? 'room.inRoom' : 'room.connecting') }
-  const opponentRating = fetched.data?.progression?.rating ?? null
-  const opponentSeat: RoomPlayer | undefined = vsBot
-    ? { name: t('topic.bot'), status: t('room.ready') }
-    : opponentId
-      ? {
-          name: opponentName ?? t('topic.opponent'),
-          premium: identity.premium(opponentProfile, opponentId),
-          src: opponentAvatar,
-          tier: opponentRating != null ? tierOf(opponentRating) : undefined,
-          away: !opponentPresent,
-        }
-      : undefined
-  const detail = waiting
-    ? myPresent && opponentPresent && opponentSeat
-      ? t('room.bothHere')
-      : opponentName && !vsBot
-        ? t('room.waitingFor', { name: opponentName })
-        : t('room.waitingOpponent')
-    : undefined
-  const kind = vsBot ? { icon: RobotIcon, label: t('room.training') } : nominative ? { icon: SwordIcon, label: t('room.challenge') } : { icon: LinkIcon, label: t('room.private') }
-  const cancelLabel = t(vsBot ? 'room.cancelDuel' : nominative ? 'room.cancelChallenge' : 'room.closeRoom')
 
   return (
     <Page
-      onBack={back}
       bottomBar={
         <div className="grid gap-2 p-4">
-          {presence.refusal && (
+          {refusal && (
             <div className="grid gap-2">
-              <p className="jo-type-caption m-0 text-center text-jo-muted">{t(REFUSAL_TEXT[presence.refusal])}</p>
-              <Button full variant="gray" tone="neutral" onClick={presence.retry}>
+              <p className="jo-type-caption m-0 text-center text-jo-muted">{roomRefusalText(refusal, t)}</p>
+              <Button full variant="gray" tone="neutral" onClick={onRetry}>
                 {t('common.retry')}
               </Button>
             </div>
           )}
-          {wizzVisible && (
-            <Button full icon={LightningIcon} loading={remind.isPending} disabled={!reminder.available} onClick={wizz}>
-              {wizzSeconds > 0 ? t('room.wizzIn', { seconds: wizzSeconds }) : t('room.wizz', { name: opponentName ?? t('topic.opponent') })}
+          {(reminder.available || remind.isPending || reminderSeconds > 0) && (
+            <Button
+              full
+              icon={LightningIcon}
+              loading={remind.isPending}
+              disabled={!reminder.available}
+              onClick={() => remind.mutate({ path: { roomId } }, { onError: () => toast.error(t('play.wizzError')) })}
+            >
+              {reminderSeconds > 0 ? t('room.wizzIn', { seconds: reminderSeconds }) : t('room.wizz', { name: opponentName ?? t('topic.opponent') })}
             </Button>
           )}
-          {shared && waiting && (
-            <Button full icon={ShareNetworkIcon} onClick={shareRoom}>
+          {origin === 'SHARED' && waiting && (
+            <Button full icon={ShareNetworkIcon} onClick={() => share({ kind: 'room', id: roomId, title: t('share.roomTitle'), text: t('share.roomText') })}>
               {t('share.roomButton')}
             </Button>
           )}
-          {isInitiator && (
-            <Button full variant="tinted" tone="destructive" loading={closing.isPending} onClick={cancel}>
-              {cancelLabel}
+          {isInitiator(state, playerId) && (
+            <Button full variant="tinted" tone="destructive" loading={cancel.isPending} onClick={close}>
+              {kind.cancel}
             </Button>
           )}
         </div>
@@ -200,7 +227,7 @@ export function RoomPage() {
       <div className="grid gap-6 px-4 pt-2 pb-6">
         <div className="grid justify-items-center gap-2 text-center">
           <Pill icon={kind.icon}>{kind.label}</Pill>
-          <h1 className="jo-type-title-1">{topic}</h1>
+          <h1 className="jo-type-title-1">{topic.name}</h1>
           {countdown && (
             <span className="jo-type-callout text-jo-muted">
               {t('room.expiresIn')} <span className="font-mono">{countdown}</span>
@@ -209,11 +236,11 @@ export function RoomPage() {
         </div>
         <RoomPlayers me={meSeat} opponent={opponentSeat} />
         <PreparationSteps
-          steps={STEPS.map((step) => ({ id: step.id, label: t(step.label) }))}
-          current={preparationStep(roomStatus)}
-          detail={detail}
-          engaged={engaged}
-          complete={preparationComplete(roomStatus)}
+          steps={PREPARATION_STEPS.map((key) => ({ id: key, label: t(key) }))}
+          current={preparationStep(state.status)}
+          detail={waiting ? waitingDetail(state, playerId, opponentName, t) : undefined}
+          engaged={!waiting}
+          complete={preparationComplete(state.status)}
         />
       </div>
     </Page>

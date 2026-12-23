@@ -1,29 +1,34 @@
-import { usePlayerRef } from '@joutio/client/profile'
-import { invitationReminderDelay, opponentIdOf, useAcceptInvitation, useCancelRooms, useDeclineInvitations, useDefis, useRemindRoom, type RoomResponse } from '@joutio/client/rooms'
-import { useTopic } from '@joutio/client/topics'
+import { type ChallengesTab } from '@joutio/client/account'
+import { contentOfPages } from '@joutio/client/core'
+import {
+  useAcceptChallenge,
+  useCancelChallenge,
+  useChallengesScreen,
+  useDeclineChallenge,
+  useRemindChallenge,
+  type ChallengeItem,
+  type RoomItem,
+} from '@joutio/client/game'
 import { DoorOpenIcon, LightningIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
 import { NotificationBell } from '@/features/notifications'
-import { SettingsButton } from '@/features/settings'
 import { useCreatePrivateRoom } from '@/features/play'
-import { ChallengeTopicSheet } from '@/features/player'
+import { SettingsButton } from '@/features/settings'
 import { TabNav } from '@/features/shell'
-import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
+import { TopicPickerSheet } from '@/features/topics'
+import { useT, type MessageKey } from '@/lib/i18n'
 import { readServerNow } from '@/lib/realtime'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { showDialog } from '@/shared/dialog'
 import { useDuration } from '@/shared/duration'
-import { CHALLENGES_TABS, ROUTES, type ChallengesTab } from '@/shared/routes'
-import { useTabParam } from '@/shared/use-tab-param'
-import { topicName } from '@/shared/topics'
+import { feedFooterProps } from '@/shared/paging'
+import { CHALLENGES_TABS, ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
+import { useTabParam } from '@/shared/use-tab-param'
 import { Button, ChallengeListRow, EmptyState, FeedFooter, JoutioTabs, ListRow, MobileTopBar, Screen, SectionHeader, Skeleton } from '@/ui'
-import { selectUserId, useSessionStore } from '@/lib/session'
-
-/** Défis reçus par page de l'onglet Reçus. */
-const RECEIVED_PAGE = 10
+import { useAcceptedChallengeStore } from '../accepted-challenge-store'
 
 const TAB_LABELS: Record<ChallengesTab, MessageKey> = {
   received: 'challenges.received',
@@ -44,22 +49,10 @@ function Loading() {
   )
 }
 
-/** Sujet passé au salon ouvert : il s'affiche avant la lecture du sujet. */
-type PlayTopicState = { topicId: string; name: string; category: string | null }
+/** Délai avant la prochaine relance d'un défi envoyé (`remindableAt` du serveur), 0 si elle est possible. */
+const remindDelay = (challenge: ChallengeItem, now: number) => (challenge.remindableAt ? Math.max(0, Date.parse(challenge.remindableAt) - now) : 0)
 
-type RowProps = {
-  room: RoomResponse
-  me: string | undefined
-  kind: 'received' | 'sent'
-  last: boolean
-  accept: (room: RoomResponse, topic: PlayTopicState | undefined) => void
-  accepting: string | null
-  decline: ReturnType<typeof useDeclineInvitations>
-  cancel: ReturnType<typeof useCancelRooms>
-  remind: ReturnType<typeof useRemindRoom>
-}
-
-/** Re-rend la ligne toutes les 15 s tant que `active` : le décompte de la relance avance sans relire le serveur. */
+/** Re-rend l'écran toutes les 15 s tant que `active` : le décompte de la relance avance sans relire le serveur. */
 function useTicking(active: boolean) {
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -69,98 +62,90 @@ function useTicking(active: boolean) {
   }, [active])
 }
 
-/** Un défi (salle `INVITED`) : le joueur, le sujet et le délai, puis deux actions (Refuser / Accepter, Annuler / Relancer). */
-/** Le sujet d'une salle, lu par sa ressource, et l'état passé au salon. */
-function useRoomTopic(topicId: string) {
-  const language = useLanguageStore((state) => state.language)
-  const topic = useTopic(topicId).data
-  const name = topic ? topicName(topic.names, language) : ''
-  return { name, state: topic ? { topicId, name, category: topic.category } : undefined }
+type ChallengeActions = {
+  accept: ReturnType<typeof useAcceptChallenge>
+  decline: ReturnType<typeof useDeclineChallenge>
+  cancel: ReturnType<typeof useCancelChallenge>
+  remind: ReturnType<typeof useRemindChallenge>
 }
 
-function ChallengeRow({ room, me, kind, last, accept, accepting, decline, cancel, remind }: RowProps) {
+/** Une action en cours sur ce défi. */
+const pendingFor = (mutation: { isPending: boolean; variables?: { path: { challengeId: string } } }, challengeId: string) =>
+  mutation.isPending && mutation.variables?.path.challengeId === challengeId
+
+/** Un défi : le joueur, le sujet et le délai, puis deux actions (Refuser / Accepter, Annuler / Relancer). */
+function ChallengeRow({ challenge, kind, last, now, actions: { accept, decline, cancel, remind } }: { challenge: ChallengeItem; kind: 'received' | 'sent'; last: boolean; now: number; actions: ChallengeActions }) {
   const t = useT()
   const duration = useDuration()
-  const player = usePlayerRef(opponentIdOf(room, me)).data
-  const topic = useRoomTopic(room.topicId)
-  const src = useUserAvatar(player)
   const identity = usePlayerIdentity()
-  const now = readServerNow()
-  const remindIn = kind === 'sent' ? invitationReminderDelay(room, now) : 0
-  useTicking(remindIn > 0)
+  const follow = useAcceptedChallengeStore((state) => state.follow)
+  const { challengeId, opponent, topic } = challenge
+  const src = usePlayerAvatar(opponent)
+  const path = { challengeId }
   const status =
     kind === 'received'
-      ? t('challenges.expiresIn', { duration: duration(Date.parse(room.expiresAt) - now) })
-      : t('challenges.waiting', { duration: duration(now - Date.parse(room.createdAt)) })
-  const sub = `${topic.name} · ${status}`
-  const id = room.roomId
-  const name = player?.pseudonym ?? t('topic.opponent')
+      ? t('challenges.expiresIn', { duration: duration(Date.parse(challenge.expiresAt) - now) })
+      : t('challenges.waiting', { duration: duration(now - Date.parse(challenge.issuedAt)) })
+  const common = { name: opponent.pseudonym, premium: opponent.premium, src, sub: t('common.dotPair', { a: topic.name, b: status }), onClick: identity.open(opponent.playerId), last }
   if (kind === 'received')
     return (
       <ChallengeListRow
-        name={name}
-        premium={identity.premium(player)}
-        src={src}
-        sub={sub}
-        onClick={identity.open(player?.userId)}
-        last={last}
-        primary={{ label: t('challenges.accept'), loading: accepting === id, disabled: accepting !== null, onClick: () => accept(room, topic.state) }}
+        {...common}
+        primary={{
+          label: t('challenges.accept'),
+          loading: pendingFor(accept, challengeId),
+          disabled: accept.isPending,
+          // Accepter : le salon naît ensuite chez matchmaking ; il s'ouvre dès qu'il existe (`AcceptedChallengeRuntime`).
+          onClick: () => accept.mutate({ path }, { onSuccess: () => follow(challengeId), onError: () => toast.error(t('challenges.acceptError')) }),
+        }}
         secondary={{
           label: t('challenges.decline'),
-          loading: decline.isPending && Boolean(decline.variables?.includes(id)),
+          loading: pendingFor(decline, challengeId),
           disabled: decline.isPending,
-          onClick: () => decline.mutate([id], { onError: () => toast.error(t('challenges.declineError'), t('challenges.retryText')) }),
+          onClick: () => decline.mutate({ path }, { onError: () => toast.error(t('challenges.declineError'), t('challenges.retryText')) }),
         }}
       />
     )
+  const remindIn = remindDelay(challenge, now)
   return (
     <ChallengeListRow
-      name={name}
-      premium={identity.premium(player)}
-      src={src}
-      sub={sub}
-      onClick={identity.open(player?.userId)}
-      last={last}
+      {...common}
       primaryVariant="tinted"
       // Relance au plus toutes les 10 min (`defis.md` § 5) : le décompte s'affiche dans le bouton.
       primary={{
         label: remindIn > 0 ? t('challenges.remindIn', { duration: duration(remindIn) }) : t('challenges.remind'),
-        loading: remind.isPending && remind.variables?.roomId === id,
+        loading: pendingFor(remind, challengeId),
         disabled: remindIn > 0 || remind.isPending,
         onClick: () =>
-          remind.mutate({ roomId: id }, {
-            onSuccess: () => toast.success(t('challenges.reminded')),
-            onError: () => toast.error(t('challenges.remindError'), t('challenges.retryText')),
-          }),
+          remind.mutate(
+            { path },
+            { onSuccess: () => toast.success(t('challenges.reminded')), onError: () => toast.error(t('challenges.remindError'), t('challenges.retryText')) },
+          ),
       }}
       secondary={{
         label: t('challenges.cancel'),
-        loading: cancel.isPending && Boolean(cancel.variables?.includes(id)),
+        loading: pendingFor(cancel, challengeId),
         disabled: cancel.isPending,
-        onClick: () => cancel.mutate([id], { onError: () => toast.error(t('challenges.cancelError'), t('challenges.retryText')) }),
+        onClick: () => cancel.mutate({ path }, { onError: () => toast.error(t('challenges.cancelError'), t('challenges.retryText')) }),
       }}
     />
   )
 }
 
-/** Une salle qui attend les joueurs : ouvre le salon. */
-function RoomRow({ room, me, last }: { room: RoomResponse; me: string | undefined; last: boolean }) {
+/** Un salon qui attend les joueurs : ouvre le salon. */
+function RoomRow({ room, last, now }: { room: RoomItem; last: boolean; now: number }) {
   const t = useT()
   const navigate = useNavigate()
   const duration = useDuration()
-  const topic = useRoomTopic(room.topicId)
-  const name = topic.name
-  const player = usePlayerRef(opponentIdOf(room, me)).data
-  const opponent = player ? t('challenges.roomWith', { name: player.pseudonym }) : t('challenges.roomWaiting')
-  const who = room.origin === 'REMATCH' ? `${t('result.rematch')} · ${opponent}` : opponent
-  const sub = room.expiresAt ? `${who} · ${t('challenges.expiresIn', { duration: duration(Date.parse(room.expiresAt) - readServerNow()) })}` : who
+  const opponent = room.opponent ? t('challenges.roomWith', { name: room.opponent.pseudonym }) : t('challenges.roomWaiting')
+  const who = room.origin === 'REMATCH' ? t('common.dotPair', { a: t('result.rematch'), b: opponent }) : opponent
   return (
     <ListRow
       icon={room.origin === 'SHARED' ? DoorOpenIcon : SwordIcon}
-      label={name}
-      sub={sub}
+      label={room.topic.name}
+      sub={t('challenges.roomSub', { who, duration: duration(Date.parse(room.expiresAt) - now) })}
       control="chevron"
-      onClick={() => void navigate(ROUTES.room(room.roomId), { state: { topic: topic.state } })}
+      onClick={() => void navigate(ROUTES.room(room.roomId))}
       last={last}
     />
   )
@@ -170,84 +155,65 @@ function RoomRow({ room, me, last }: { room: RoomResponse; me: string | undefine
  * Défis (`design/specs/screens/defis.md`, lab `/screens/defis?view=compact`) : barre « Défis » (cloche, Réglages), puis
  * onglets Reçus / Envoyés / Salons comme l'Accueil (2026-11-14), leur nombre dans le libellé. Reçus (par défaut) :
  * liste paginée et « Tout refuser » confirmé. L'onglet est dans l'URL (`?tab=sent`) : les notifications y mènent.
- * Un défi est une salle `INVITED` : `useDefis` range les salles du joueur (`rooms-by-player`, chacune tenue par son
- * flux `room`) ; chaque ligne compose l'adversaire (`useProfile`) et le sujet (`useTopic`).
+ * L'écran vient du BFF (`useChallengesScreen`), relu sur ses signaux.
  */
 export function ChallengesPage() {
   const t = useT()
   const navigate = useNavigate()
-  const language = useLanguageStore((state) => state.language)
-  const me = useSessionStore(selectUserId) ?? undefined
-  const defis = useDefis(me)
-  const acceptInvitation = useAcceptInvitation()
-  const decline = useDeclineInvitations()
-  const cancel = useCancelRooms()
-  const remind = useRemindRoom()
+  const screen = useChallengesScreen()
+  const actions: ChallengeActions = { accept: useAcceptChallenge(), decline: useDeclineChallenge(), cancel: useCancelChallenge(), remind: useRemindChallenge() }
   const createRoom = useCreatePrivateRoom()
   const [tab, setTab] = useTabParam(CHALLENGES_TABS, 'received')
-  const [receivedPages, setReceivedPages] = useState(1)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [pickerKey, setPickerKey] = useState(0)
 
-  const received = defis.data?.received ?? []
-  const sent = defis.data?.sent ?? []
-  const salons = defis.data?.waiting ?? []
-  const loading = defis.isPending
-  const failed = defis.isError
-  const empty = !loading && !failed && received.length + sent.length + salons.length === 0
-  const receivedRows = received.slice(0, receivedPages * RECEIVED_PAGE)
-  const counts: Record<ChallengesTab, number> = { received: received.length, sent: sent.length, rooms: salons.length }
+  const first = screen.data?.pages[0]
+  const received = contentOfPages(screen.data?.pages, (page) => page.received)
+  const sent = first?.sent ?? []
+  const counts: Record<ChallengesTab, number> = first?.counts ?? { received: 0, sent: 0, rooms: 0 }
+  const now = readServerNow()
+  useTicking(sent.some((challenge) => remindDelay(challenge, now) > 0))
+  const loading = screen.isPending
+  const failed = screen.isError
+  const empty = !loading && !failed && counts.received + counts.sent + counts.rooms === 0
   // Le nombre suit le libellé (« Reçus · 5 ») ; sans élément, le libellé seul.
-  const tabs = CHALLENGES_TABS.map((value) => ({ value, label: counts[value] > 0 ? `${t(TAB_LABELS[value])} · ${counts[value]}` : t(TAB_LABELS[value]) }))
-  const changeTab = (next: ChallengesTab) => {
-    setTab(next)
-    setReceivedPages(1)
-  }
-  const openPicker = () => {
-    setPickerKey((key) => key + 1)
-    setPickerOpen(true)
-  }
+  const tabs = CHALLENGES_TABS.map((value) => ({ value, label: counts[value] > 0 ? t('common.dotPair', { a: t(TAB_LABELS[value]), b: counts[value] }) : t(TAB_LABELS[value]) }))
 
+  // Tout refuser : un refus par défi reçu chargé, envoyés ensemble ; l'écran se relit sur `CHALLENGES`.
+  const [decliningAll, setDecliningAll] = useState(false)
+  const declineAll = () => {
+    setDecliningAll(true)
+    void Promise.all(received.map(({ challengeId }) => actions.decline.mutateAsync({ path: { challengeId } })))
+      .catch(() => toast.error(t('challenges.declineError'), t('challenges.retryText')))
+      .finally(() => setDecliningAll(false))
+  }
   const refuseAll = () =>
     showDialog({
-      title: t('challenges.refuseAllTitle', { count: received.length }),
+      title: t('challenges.refuseAllTitle', { count: counts.received }),
       message: t('challenges.refuseAllText'),
       icon: LightningIcon,
       tone: 'danger',
       actions: [
-        {
-          label: t('challenges.refuseAll'),
-          variant: 'filled',
-          tone: 'destructive',
-          onClick: () =>
-            decline.mutate(
-              received.map((room) => room.roomId),
-              { onError: () => toast.error(t('challenges.declineError'), t('challenges.retryText')) },
-            ),
-        },
+        { label: t('challenges.refuseAll'), variant: 'filled', tone: 'destructive', onClick: declineAll },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
     })
 
-  // Accepter : la salle (même `roomId` que le défi) s'ouvre une fois l'acceptation validée.
-  const accept = (room: RoomResponse, topic: PlayTopicState | undefined) =>
-    acceptInvitation.mutate({ roomId: room.roomId }, {
-      onSuccess: () => void navigate(ROUTES.room(room.roomId), { state: { topic } }),
-      onError: () => toast.error(t('challenges.acceptError')),
-    })
-  const accepting = acceptInvitation.isPending ? (acceptInvitation.variables?.roomId ?? null) : null
-  const rowProps = { me, accept, accepting, decline, cancel, remind }
-  // Onglet Salons, selon l'origine (`defis.md` § 1) : défis acceptés (défi, revanche, appariement), puis salons privés.
+  const row = (challenge: ChallengeItem, kind: 'received' | 'sent', index: number, total: number) => (
+    <ChallengeRow key={challenge.challengeId} challenge={challenge} kind={kind} last={index === total - 1} now={now} actions={actions} />
+  )
+  // Onglet Salons (`defis.md` § 1) : défis acceptés (défi, revanche, appariement), puis salons privés.
   const roomSections = [
-    ['challenges.acceptedChallenges', salons.filter((room) => room.origin !== 'SHARED')],
-    ['challenges.privateRooms', salons.filter((room) => room.origin === 'SHARED')],
+    ['challenges.acceptedChallenges', first?.challengeRooms ?? []],
+    ['challenges.privateRooms', first?.sharedRooms ?? []],
   ] as const
 
   return (
     <Screen
       header={
         <>
-          <MobileTopBar title={t('nav.challenges')} right={
+          <MobileTopBar
+            title={t('nav.challenges')}
+            right={
               <>
                 <NotificationBell />
                 <SettingsButton from="challenges" />
@@ -256,20 +222,19 @@ export function ChallengesPage() {
           />
           {!empty && !failed && !loading && (
             <div className="px-4 pt-1 pb-3">
-              <JoutioTabs label={t('nav.challenges')} options={tabs} value={tab} onChange={changeTab} />
+              <JoutioTabs label={t('nav.challenges')} options={tabs} value={tab} onChange={setTab} />
             </div>
           )}
         </>
       }
       bottomNav={<TabNav active="challenges" />}
       overlay={
-        <ChallengeTopicSheet
-          key={pickerKey}
-          player=""
-          title={t('challenges.createRoom')}
+        <TopicPickerSheet
           open={pickerOpen}
           onClose={() => setPickerOpen(false)}
-          onPick={(topic) => createRoom.start({ topicId: topic.topicId, name: topicName(topic.names, language), category: topic.category })}
+          title={t('challenges.createRoom')}
+          busy={createRoom.isPending}
+          onPick={(topic) => createRoom.start(topic.topicId, { onSuccess: () => setPickerOpen(false) })}
         />
       }
     >
@@ -281,7 +246,7 @@ export function ChallengesPage() {
           title={t('challenges.errorTitle')}
           description={t('home.errorText')}
           action={
-            <Button loading={defis.isFetching} onClick={() => void defis.refetch()}>
+            <Button loading={screen.isFetching} onClick={() => void screen.refetch()}>
               {t('common.retry')}
             </Button>
           }
@@ -295,7 +260,7 @@ export function ChallengesPage() {
           description={t('challenges.emptyText')}
           action={
             <div className="grid gap-2">
-              <Button full loading={createRoom.isPending} onClick={openPicker}>
+              <Button full onClick={() => setPickerOpen(true)}>
                 {t('challenges.createRoom')}
               </Button>
               <Button full variant="tinted" onClick={() => void navigate(ROUTES.social)}>
@@ -307,68 +272,55 @@ export function ChallengesPage() {
       )}
       {!loading && !failed && !empty && (
         <div className="grid gap-6 px-4 pt-1 pb-8">
-          {tab === 'received' && received.length === 0 && <EmptyState icon={LightningIcon} title={t('challenges.noReceived')} description={t('challenges.noReceivedText')} />}
-          {tab === 'received' && received.length > 0 && (
-            <section className="grid gap-3">
-              <SectionHeader
-                title={t('challenges.received')}
-                action={
-                  <Button variant="plain" tone="destructive" size="S" disabled={decline.isPending} onClick={refuseAll}>
-                    {t('challenges.refuseAll')}
-                  </Button>
-                }
-              />
-              <div className={CARD}>
-                {receivedRows.map((room, index) => (
-                  <ChallengeRow key={room.roomId} room={room} kind="received" last={index === receivedRows.length - 1} {...rowProps} />
-                ))}
-              </div>
-              <FeedFooter
-                state={receivedRows.length < received.length ? 'more' : 'end'}
-                pages={receivedPages}
-                onLoadMore={() => setReceivedPages((pages) => pages + 1)}
-                onRetry={() => setReceivedPages((pages) => pages + 1)}
-                endLabel={t('challenges.receivedEnd')}
-              />
-            </section>
-          )}
-          {tab === 'sent' && sent.length > 0 && (
-            <section className="grid gap-3">
-              <SectionHeader title={t('challenges.sent')} />
-              <div className={CARD}>
-                {sent.map((room, index) => (
-                  <ChallengeRow key={room.roomId} room={room} kind="sent" last={index === sent.length - 1} {...rowProps} />
-                ))}
-              </div>
-            </section>
-          )}
-          {tab === 'sent' && sent.length === 0 && <EmptyState icon={LightningIcon} title={t('challenges.noSent')} description={t('challenges.noSentText')} />}
+          {tab === 'received' &&
+            (received.length === 0 ? (
+              <EmptyState icon={LightningIcon} title={t('challenges.noReceived')} description={t('challenges.noReceivedText')} />
+            ) : (
+              <section className="grid gap-3">
+                <SectionHeader
+                  title={t('challenges.received')}
+                  action={
+                    <Button variant="plain" tone="destructive" size="S" loading={decliningAll} onClick={refuseAll}>
+                      {t('challenges.refuseAll')}
+                    </Button>
+                  }
+                />
+                <div className={CARD}>{received.map((challenge, index) => row(challenge, 'received', index, received.length))}</div>
+                <FeedFooter {...feedFooterProps(screen)} endLabel={t('challenges.receivedEnd')} />
+              </section>
+            ))}
+          {tab === 'sent' &&
+            (sent.length === 0 ? (
+              <EmptyState icon={LightningIcon} title={t('challenges.noSent')} description={t('challenges.noSentText')} />
+            ) : (
+              <section className="grid gap-3">
+                <SectionHeader title={t('challenges.sent')} />
+                <div className={CARD}>{sent.map((challenge, index) => row(challenge, 'sent', index, sent.length))}</div>
+              </section>
+            ))}
           {tab === 'rooms' &&
-            roomSections.map(
-              ([title, list]) =>
-                list.length > 0 && (
-                  <section key={title} className="grid gap-3">
-                    <SectionHeader title={t(title)} />
-                    <div className={CARD}>
-                      {list.map((room, index) => (
-                        <RoomRow key={room.roomId} room={room} me={me} last={index === list.length - 1} />
-                      ))}
-                    </div>
-                  </section>
-                ),
-            )}
-          {tab === 'rooms' && salons.length === 0 && (
-            <EmptyState
-              icon={DoorOpenIcon}
-              title={t('challenges.noRoom')}
-              description={t('challenges.noRoomText')}
-              action={
-                <Button loading={createRoom.isPending} onClick={openPicker}>
-                  {t('challenges.createRoom')}
-                </Button>
-              }
-            />
-          )}
+            (counts.rooms === 0 ? (
+              <EmptyState
+                icon={DoorOpenIcon}
+                title={t('challenges.noRoom')}
+                description={t('challenges.noRoomText')}
+                action={<Button onClick={() => setPickerOpen(true)}>{t('challenges.createRoom')}</Button>}
+              />
+            ) : (
+              roomSections.map(
+                ([title, list]) =>
+                  list.length > 0 && (
+                    <section key={title} className="grid gap-3">
+                      <SectionHeader title={t(title)} />
+                      <div className={CARD}>
+                        {list.map((room, index) => (
+                          <RoomRow key={room.roomId} room={room} last={index === list.length - 1} now={now} />
+                        ))}
+                      </div>
+                    </section>
+                  ),
+              )
+            ))}
         </div>
       )}
     </Screen>

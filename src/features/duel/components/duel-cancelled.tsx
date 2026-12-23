@@ -23,7 +23,7 @@ export function DuelCancelled({ started, topic }: { started: boolean; topic?: Pl
         action={
           <div className="grid gap-2">
             {topic && (
-              <Button full loading={search.isPending} onClick={() => topic && search.start(topic)}>
+              <Button full loading={search.isPending} onClick={() => topic && search.start(topic.topicId)}>
                 {t('duel.searchAgain')}
               </Button>
             )}

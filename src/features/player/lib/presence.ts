@@ -1,10 +1,8 @@
-import type { PresenceView } from '@joutio/client/profile'
-import type { MessageKey } from '@/lib/i18n'
-
-type T = (key: MessageKey, values?: Record<string, string | number>) => string
+import type { Presence } from '@joutio/client/player'
+import type { Translator } from '@/lib/i18n'
 
 /** Dernière présence relative, comme le lab et le mobile : « il y a 2 h », « hier », « il y a 3 j »… */
-export function relativeSeen(lastSeenAt: string, t: T, now = Date.now()): string {
+export function relativeSeen(lastSeenAt: string, t: Translator, now = Date.now()): string {
   const minutes = Math.max(1, Math.round((now - Date.parse(lastSeenAt)) / 60_000))
   if (minutes < 60) return t('presence.minutes', { count: minutes })
   const hours = Math.round(minutes / 60)
@@ -18,16 +16,16 @@ export function relativeSeen(lastSeenAt: string, t: T, now = Date.now()): string
 }
 
 /** Point de présence d'un avatar : en ligne, en partie, hors ligne. */
-export function presenceDot(presence: PresenceView | null | undefined): 'online' | 'ingame' | 'offline' {
-  if (presence?.status === 'ONLINE') return 'online'
-  if (presence?.status === 'IN_GAME') return 'ingame'
+export function presenceDot(presence: Presence): 'online' | 'ingame' | 'offline' {
+  if (presence === 'ONLINE') return 'online'
+  if (presence === 'IN_GAME') return 'ingame'
   return 'offline'
 }
 
 /** Ligne de présence de la fiche joueur : « En ligne », « En partie » ou « Dernière présence il y a 2 h ». */
-export function presenceLine(presence: PresenceView | null | undefined, t: T): string {
-  if (presence?.status === 'ONLINE') return t('presence.online')
-  if (presence?.status === 'IN_GAME') return t('presence.inGame')
-  if (presence?.lastSeenAt) return t('presence.seen', { when: relativeSeen(presence.lastSeenAt, t) })
+export function presenceLine(presence: Presence, lastSeenAt: string | null, t: Translator): string {
+  if (presence === 'ONLINE') return t('presence.online')
+  if (presence === 'IN_GAME') return t('presence.inGame')
+  if (lastSeenAt) return t('presence.seen', { when: relativeSeen(lastSeenAt, t) })
   return t('presence.offline')
 }

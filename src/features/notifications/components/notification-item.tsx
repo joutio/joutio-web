@@ -1,21 +1,13 @@
-import { useRemoveNotification, opensScreen } from '@joutio/client/notifications'
-import { usePlayerProfile } from '@joutio/client/profile'
-import { useMyRooms } from '@joutio/client/rooms'
-import { useTopic } from '@joutio/client/topics'
-import { BellIcon } from '@phosphor-icons/react'
+import { opensScreen, useDeleteNotification, type NotificationItem as Notification } from '@joutio/client/account'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import type { NotificationResponse } from '@joutio/client/notifications'
 import { readServerNow } from '@/lib/realtime'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { useDuration } from '@/shared/duration'
-import { tierOf } from '@/shared/tier'
-import { topicName } from '@/shared/topics'
-import { NotificationRow } from '@/ui'
 import { toast } from '@/shared/toast'
-import { useOpenNotification } from '../hooks/use-notifications'
-import { NOTIFICATION_ICONS, notificationActorId, notificationTitleKey } from '../lib/notification-presentation'
-import { isExpired, isUnread } from '../lib/inbox'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { NotificationRow } from '@/ui'
+import { useOpenNotification } from '../hooks/use-open-notification'
+import { awaitingAnswer } from '../lib/inbox'
+import { NOTIFICATION_ICONS, notificationTitleKey } from '../lib/notification-presentation'
 
 /** Délai écoulé : « à l'instant », « il y a 12 min », « il y a 3 h », « il y a 2 j », puis la date. */
 function useRelativeTime() {
@@ -34,44 +26,40 @@ function useRelativeTime() {
 }
 
 /**
- * Une notification : joueur à l'origine (fiche en cache) ou pictogramme, titre et contexte. Toucher marque comme lue
- * puis ouvre l'écran de l'action ; balayer supprime. Un signalement reste anonyme : jamais le nom ni l'avatar.
+ * Une notification (`NotificationItem` du BFF) : joueur à l'origine ou pictogramme, titre et contexte (sujet, échéance
+ * d'un défi reçu). Toucher marque comme lue puis ouvre l'écran de l'action ; balayer supprime. Un signalement reste
+ * anonyme : le BFF n'en donne jamais l'auteur.
  */
-export function NotificationItem({ notification, last }: { notification: NotificationResponse; last: boolean }) {
+export function NotificationItem({ notification, last }: { notification: Notification; last: boolean }) {
   const t = useT()
-  const language = useLanguageStore((state) => state.language)
   const open = useOpenNotification()
-  const userId = useSessionStore(selectUserId)
-  const remove = useRemoveNotification(userId)
+  const remove = useDeleteNotification()
   const relative = useRelativeTime()
   const duration = useDuration()
-  const actorId = notificationActorId(notification)
-  const actor = usePlayerProfile(actorId ?? undefined, userId ?? undefined).data
-  const src = useUserAvatar(actor)
-  // Défi reçu : sa salle (`sourceId`), parmi les salles du joueur (`rooms-by-player`), et son sujet.
-  const rooms = useMyRooms(useSessionStore(selectUserId) ?? undefined).data
-  const challenge = notification.type === 'CHALLENGE_RECEIVED' ? rooms?.find((room) => room.roomId === notification.sourceId) : undefined
-  const challengeTopic = useTopic(challenge?.topicId).data
-
+  const { actor, topic } = notification
+  const src = usePlayerAvatar(actor)
   const name = actor?.pseudonym ?? t('notifications.somePlayer')
-  const title = t(notificationTitleKey(notification), { name })
   const now = readServerNow()
-  const pending = challenge?.status === 'INVITED' && !isExpired(notification, now)
-  const when = relative(notification.createdAt, now)
-  const sub = challenge
-    ? `${topicName(challengeTopic?.names, language)} · ${pending ? t('challenges.expiresIn', { duration: duration(Date.parse(challenge.expiresAt) - now) }) : when}`
-    : when
+  const when =
+    awaitingAnswer(notification, now) && notification.expiresAt
+      ? t('challenges.expiresIn', { duration: duration(Date.parse(notification.expiresAt) - now) })
+      : relative(notification.createdAt, now)
 
   return (
     <NotificationRow
-      title={title}
-      sub={sub}
-      icon={actorId ? undefined : (NOTIFICATION_ICONS[notification.type] ?? BellIcon)}
-      player={actorId ? { name, src, tier: actor?.progression ? tierOf(actor.progression.rating) : undefined } : undefined}
-      unread={isUnread(notification)}
+      title={t(notificationTitleKey(notification), { name })}
+      sub={topic ? t('common.dotPair', { a: topic.name, b: when }) : when}
+      icon={actor ? undefined : NOTIFICATION_ICONS[notification.type]}
+      player={actor ? { name, src } : undefined}
+      unread={!notification.read}
       chevron={opensScreen(notification.type)}
       onClick={() => open(notification)}
-      onDelete={() => remove.mutate({ notificationId: notification.notificationId }, { onError: () => toast.error(t('notifications.deleteError'), t('home.errorText')) })}
+      onDelete={() =>
+        remove.mutate(
+          { path: { notificationId: notification.notificationId } },
+          { onError: () => toast.error(t('notifications.deleteError'), t('home.errorText')) },
+        )
+      }
       last={last}
     />
   )

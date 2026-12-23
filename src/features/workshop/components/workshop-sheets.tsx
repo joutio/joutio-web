@@ -1,15 +1,28 @@
-import type { Language } from '@joutio/client/core/types'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { topicDescriptionsSchema, topicNamesSchema, topicTitlesSchema } from '@joutio/client/authoring'
+import { tierKey } from '@joutio/client/core/i18n'
+import type { Language } from '@joutio/client/core/types'
+import { titleLabel } from '@joutio/client/topics'
+import {
+  changedTitleLanguages,
+  MAX_DESCRIPTION,
+  MAX_NAME,
+  TITLE_MAX_LENGTH,
+  titlesDraft,
+  topicDescriptionsSchema,
+  topicNamesSchema,
+  topicTitlesSchema,
+  type Localized,
+  type TitleLanguage,
+  type TitlesDraft,
+  type TopicTitles,
+  type WorkshopTopicScreen,
+} from '@joutio/client/workshop'
 import { useState } from 'react'
 import { Controller, useForm, useFormState, useWatch } from 'react-hook-form'
-import { tierKey } from '@joutio/client/core/i18n'
-import { useT } from '@/lib/i18n'
-import { useImageUpload } from '../hooks/use-image-upload'
-import { normalizeTitles, TITLE_MAX_LENGTH, titlesChanged, titlesDraft, type TitleLanguage, MAX_DESCRIPTION, MAX_NAME } from '@joutio/client/authoring'
-import { MASTERY_TIERS, titleLabel, type TopicTitles } from '@joutio/client/topics'
-import { formatNumber, MASTERY_XP } from '@/features/topic'
+import { formatNumber } from '@/features/topic'
+import { useLanguageStore, useT } from '@/lib/i18n'
 import { Badge, Button, Field, ImagePicker, ListRow, MobileSheet, RadioGroup, Segmented, tokens, type CategoryCode } from '@/ui'
+import { useImageUpload } from '../hooks/use-image-upload'
 
 const UNIVERSES = Object.keys(tokens.category) as CategoryCode[]
 
@@ -36,8 +49,6 @@ export function UniverseSheet({ open, value, onClose, onChange }: { open: boolea
     </MobileSheet>
   )
 }
-
-export type Localized = Record<Language, string>
 
 /**
  * Nom du sujet dans sa feuille (`creation.md` § 2) : onglets Français / English, et dessous le champ de la langue
@@ -183,24 +194,25 @@ export function TopicImageSheet({ open, title, subtitle, hint, image, png = fals
 }
 
 /**
- * Titres par palier (`creation.md` § 1, Titres, 2026-11-13) : le créateur nomme librement chacun des 7 paliers, en
- * français et en anglais. Un champ vide garde le repli « Or · Sujet », affiché en indication. Un seul Enregistrer.
- * Monter avec une `key` à chaque ouverture : le brouillon repart des titres enregistrés.
+ * Titres par palier (`creation.md` § 4, Titres, 2026-11-13) : le créateur nomme librement chacun des 7 paliers, en
+ * français et en anglais. Un champ vide garde le repli « Or · Sujet », affiché en indication. Un seul Enregistrer,
+ * actif quand le brouillon change ; chaque palier montre son seuil d'XP (`tiers` de Mon sujet). Monter avec une `key` à
+ * chaque ouverture : le brouillon repart des titres enregistrés.
  */
-export function TopicTitlesSheet({ open, topicName, titles, saving, onClose, onSave }: {
+export function TopicTitlesSheet({ open, topicName, titles, tiers, saving, onClose, onSave }: {
   open: boolean
   topicName: string
-  titles: TopicTitles | null
+  titles: TopicTitles
+  tiers: WorkshopTopicScreen['tiers']
   saving?: boolean
   onClose: () => void
-  onSave: (titles: TopicTitles | null) => void
+  onSave: (draft: TitlesDraft) => void
 }) {
   const t = useT()
-  const [language, setLanguage] = useState<TitleLanguage>('fr')
-  const [initial] = useState(() => titlesDraft(titles))
-  const form = useForm({ resolver: zodResolver(topicTitlesSchema), mode: 'onChange', defaultValues: initial })
-  const [french, englishTitles] = useWatch({ control: form.control, name: ['fr', 'en'] })
-  const draft = { fr: french, en: englishTitles }
+  const language = useLanguageStore((state) => state.language)
+  const [tab, setTab] = useState<TitleLanguage>('fr')
+  const form = useForm<TitlesDraft>({ resolver: zodResolver(topicTitlesSchema), mode: 'onChange', defaultValues: titlesDraft(titles) })
+  const [french, english] = useWatch({ control: form.control, name: ['fr', 'en'] })
   return (
     <MobileSheet
       open={open}
@@ -209,7 +221,7 @@ export function TopicTitlesSheet({ open, topicName, titles, saving, onClose, onS
       subtitle={topicName}
       tall
       footer={
-        <Button full loading={saving} disabled={!form.formState.isValid || !titlesChanged(titles, draft)} onClick={() => void form.handleSubmit((values) => onSave(normalizeTitles(values)))()}>
+        <Button full loading={saving} disabled={!form.formState.isValid || changedTitleLanguages(titles, { fr: french, en: english }).length === 0} onClick={() => void form.handleSubmit(onSave)()}>
           {t('settings.save')}
         </Button>
       }
@@ -222,39 +234,33 @@ export function TopicTitlesSheet({ open, topicName, titles, saving, onClose, onS
             { value: 'fr', label: 'Français' },
             { value: 'en', label: 'English' },
           ]}
-          value={language}
-          onChange={setLanguage}
+          value={tab}
+          onChange={setTab}
         />
-        {MASTERY_TIERS.map((tier) => {
-          return (
-            <div key={`${language}-${tier}`} className="grid gap-2">
-              <div className="flex items-center gap-2">
-                <Badge variant="tier" tier={tier}>
-                  {t(tierKey(tier))}
-                </Badge>
-                <span className="jo-type-caption text-jo-muted">{`${formatNumber(MASTERY_XP[tier])} XP`}</span>
-              </div>
-              <Controller
-                control={form.control}
-                name={`${language}.${tier}`}
-                render={({ field }) => (
-                  <Field
-                    label={language === 'fr' ? t('workshop.titleLabel', { tier: t(tierKey(tier)) }) : t('workshop.inEnglish', { label: t('workshop.titleLabel', { tier: t(tierKey(tier)) }) })}
-                    placeholder={
-                      language === 'en'
-                        ? titleLabel({ names: { fr: topicName }, titles: normalizeTitles(draft) }, tier, 'fr')
-                        : t('workshop.tierTitle', { tier: t(tierKey(tier)), topic: topicName })
-                    }
-                    value={field.value}
-                    maxLength={TITLE_MAX_LENGTH}
-                    counter={`${field.value.length} / ${TITLE_MAX_LENGTH}`}
-                    onChange={(event) => field.onChange(event.target.value)}
-                  />
-                )}
-              />
+        {tiers.map(({ tier, xpThreshold }) => (
+          <div key={`${tab}-${tier}`} className="grid gap-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="tier" tier={tier}>
+                {t(tierKey(tier))}
+              </Badge>
+              <span className="jo-type-caption text-jo-muted">{t('common.xp', { xp: formatNumber(xpThreshold, language) })}</span>
             </div>
-          )
-        })}
+            <Controller
+              control={form.control}
+              name={`${tab}.${tier}`}
+              render={({ field }) => (
+                <Field
+                  label={t(tab === 'en' ? 'workshop.titleLabelEn' : 'workshop.titleLabel', { tier: t(tierKey(tier)) })}
+                  placeholder={tab === 'en' ? titleLabel({ tier, topicName, custom: french[tier] }, 'fr') : t('workshop.tierTitle', { tier: t(tierKey(tier)), topic: topicName })}
+                  value={field.value}
+                  maxLength={TITLE_MAX_LENGTH}
+                  counter={`${field.value.length} / ${TITLE_MAX_LENGTH}`}
+                  onChange={(event) => field.onChange(event.target.value)}
+                />
+              )}
+            />
+          </div>
+        ))}
       </div>
     </MobileSheet>
   )

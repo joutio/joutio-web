@@ -1,8 +1,7 @@
-import { usePseudonymAvailability } from '@joutio/client/me'
-import { PSEUDONYM_PROBLEMS, pseudonymIssue, type PseudonymIssue } from '@joutio/client/profile'
+import { PSEUDONYM_PROBLEMS, pseudonymIssue, usePseudonymAvailability, type PseudonymIssue } from '@joutio/client/player'
 import { useEffect, useState } from 'react'
 import { isApiError } from '@/lib/api'
-import { useT } from '@/lib/i18n'
+import { useT, type Translator } from '@/lib/i18n'
 import { toast } from '@/shared/toast'
 
 /** État de saisie du pseudonyme : règles locales immédiates, unicité vérifiée par le BFF après une courte pause. */
@@ -42,8 +41,6 @@ export function useProfileSaveError() {
   }
 }
 
-type Translate = ReturnType<typeof useT>
-
 const ISSUE_KEYS = {
   tooShort: 'settings.pseudonymTooShort',
   tooLong: 'settings.pseudonymTooLong',
@@ -51,13 +48,13 @@ const ISSUE_KEYS = {
   characters: 'settings.pseudonymCharacters',
 } as const
 
-export function pseudonymError(check: PseudonymCheck, t: Translate): string | undefined {
+export function pseudonymError(check: PseudonymCheck, t: Translator): string | undefined {
   if (check.state === 'invalid') return t(ISSUE_KEYS[check.issue])
   if (check.state === 'taken') return t('settings.pseudonymTaken')
   return undefined
 }
 
-export function pseudonymHint(check: PseudonymCheck, t: Translate): string {
+export function pseudonymHint(check: PseudonymCheck, t: Translator): string {
   if (check.state === 'checking') return t('settings.pseudonymChecking')
   if (check.state === 'available') return t('settings.pseudonymAvailable')
   return t('settings.pseudonymRules')

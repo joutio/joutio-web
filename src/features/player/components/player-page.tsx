@@ -3,21 +3,21 @@ import { CheckIcon, DotsThreeIcon, FlagIcon, LightningIcon, ProhibitIcon, SwordI
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
-import { finishedGames, GameGroups } from '@/features/history'
-import { useEquippedTitle, useHeadToHead, useHistory, usePlayerProfile } from '@joutio/client/profile'
-import { useFollowPlayer, useUnfollowPlayer } from '@joutio/client/social'
+import { useFollowPlayer, usePlayerScreen, useUnfollowPlayer } from '@joutio/client/player'
+import { GameGroups } from '@/features/history'
 import { usePlayerIdentity } from '@/features/me'
 import { useChallengePlayer } from '@/features/play'
+import { titleLabel } from '@/features/profile'
 import { ReportPlayerSheet } from '@/features/result'
 import { TabNav } from '@/features/shell'
 import { formatNumber } from '@/features/topic'
+import { TopicPickerSheet } from '@/features/topics'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { selectUserId, useSessionStore } from '@/lib/session'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
+import { finishedMatches } from '@/shared/match'
 import { toast } from '@/shared/toast'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { topicName } from '@/shared/topics'
 import {
   Avatar,
   Badge,
@@ -35,7 +35,6 @@ import {
   tokens,
 } from '@/ui'
 import { presenceLine } from '../lib/presence'
-import { ChallengeTopicSheet } from './challenge-topic-sheet'
 
 /** Bannière de 336 px, comme le Profil (`fiche-joueur.md`). */
 const HERO_HEIGHT = 336
@@ -47,40 +46,36 @@ const HERO_HEIGHT = 336
  * un joueur bloqué porte la pastille « Bloqué » et « Débloquer » à la place des actions. Ma propre fiche renvoie au Profil.
  */
 export function PlayerPage() {
-  const { userId = '' } = useParams()
+  const { userId: playerId = '' } = useParams()
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
-  const myId = useSessionStore(selectUserId) ?? undefined
   const identity = usePlayerIdentity()
-  const profile = usePlayerProfile(userId || undefined, useSessionStore(selectUserId) ?? undefined)
-  const head = useHeadToHead(myId, userId)
-  const followPlayer = useFollowPlayer(myId ?? '')
-  const unfollowPlayer = useUnfollowPlayer(myId ?? '')
+  const screen = usePlayerScreen(playerId)
+  const followPlayer = useFollowPlayer()
+  const unfollowPlayer = useUnfollowPlayer()
   const challenge = useChallengePlayer()
-  const block = useBlockPlayer({ userId, pseudonym: profile.data?.pseudonym ?? '' })
+  const data = screen.data
+  const block = useBlockPlayer({ playerId, pseudonym: data?.player.pseudonym ?? '' })
   const confirmBlock = useConfirmBlock()
-  const games = useHistory(myId, { opponentId: userId, outcome: 'ALL', sort: 'RECENT' })
-  const data = profile.data
-  const src = useUserAvatar(data)
+  const src = usePlayerAvatar(data?.player)
   const [challengeOpen, setChallengeOpen] = useState(false)
   const [challengeKey, setChallengeKey] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const [reportKey, setReportKey] = useState(0)
 
-  // Titre porté : clé `topicId:TIER` lue dans le profil, libellé composé par la lib avec le sujet et la langue.
-  const title = useEquippedTitle(data?.equippedTitle, language)
+  const rating = data?.rating ?? null
+  const tier = rating === null ? undefined : tierOf(rating)
+  const blocked = data?.blocked ?? false
+  const suspended = data?.player.suspended ?? false
+  const canAct = Boolean(data && !suspended && !blocked)
+  const name = data?.player.pseudonym ?? t('player.title')
+  const latest = finishedMatches(data?.recentGames ?? []).slice(0, 10)
+  const head = data?.headToHead
+  const played = (head?.played ?? 0) > 0
 
-  const progression = data?.progression
-  const tier = progression ? tierOf(progression.rating) : undefined
-  const blocked = Boolean(data?.blocked)
-  const canAct = Boolean(data && !data.isMe && !data.suspended && !data.bot && !blocked)
-  const name = data?.pseudonym ?? t('player.title')
-  const latest = finishedGames((games.data?.pages.flatMap((page) => page.content) ?? [])).slice(0, 10)
-  const played = (head.data?.played ?? 0) > 0
-
-  if (data?.isMe) return <Navigate to={ROUTES.me} replace />
+  if (playerId === identity.myId) return <Navigate to={ROUTES.me} replace />
 
   const openChallenge = () => {
     setChallengeKey((value) => value + 1)
@@ -90,7 +85,7 @@ export function PlayerPage() {
   const toggleFollow = () => {
     if (!data || followPlayer.isPending || unfollowPlayer.isPending) return
     const next = !data.following
-    ;(next ? followPlayer : unfollowPlayer).mutate({ userId }, { onError: () => toast.error(t(next ? 'player.followError' : 'player.unfollowError'), t('home.errorText')) })
+    ;(next ? followPlayer : unfollowPlayer).mutate({ path: { playerId } }, { onError: () => toast.error(t(next ? 'player.followError' : 'player.unfollowError'), t('home.errorText')) })
   }
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.social, { replace: true }))
 
@@ -102,35 +97,27 @@ export function PlayerPage() {
       onBack={back}
       image={data?.bannerUrl ?? undefined}
       title={name}
-      premium={identity.premium(data)}
+      premium={data?.player.premium ?? false}
       eyebrow={data ? <Avatar name={name} src={src} tier={tier} size="xxl" /> : undefined}
-      right={
-        data && !data.isMe ? (
-          <>
-            {!data.bot && <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} />}
-          </>
-        ) : undefined
-      }
+      right={data ? <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} /> : undefined}
       intro={
         data ? (
           <div className="grid gap-4">
             <div className="grid justify-items-center gap-2">
-              {title && (
+              {data.equippedTitle && (
                 <div className="w-full min-w-0 overflow-x-auto">
                   <div className="flex w-max min-w-full justify-center">
-                    <TitleRibbon tier={title.tier} text={title.label} width="auto" />
+                    <TitleRibbon tier={data.equippedTitle.tier} text={titleLabel(data.equippedTitle, language)} width="auto" />
                   </div>
                 </div>
               )}
               <div className="flex flex-wrap justify-center gap-2">
-                {tier && progression && (
-                  <Badge variant="tier" tier={tier}>{`${tokens.tier[tier].label} · ${formatNumber(progression.rating, language)}`}</Badge>
-                )}
+                {tier && rating !== null && <Badge variant="tier" tier={tier}>{`${tokens.tier[tier].label} · ${formatNumber(rating, language)}`}</Badge>}
                 {data.country && <Pill>{`${countryFlag(data.country)} ${countryName(data.country, language)}`}</Pill>}
-                {data.suspended && <Pill tone="suspended">{t('player.suspended')}</Pill>}
+                {suspended && <Pill tone="suspended">{t('player.suspended')}</Pill>}
                 {blocked && <Pill tone="wrong">{t('player.blockedBadge')}</Pill>}
               </div>
-              {!data.suspended && !data.bot && !blocked && <span className="jo-type-caption text-jo-muted">{presenceLine(data.presence, t)}</span>}
+              {!suspended && !blocked && <span className="jo-type-caption text-jo-muted">{presenceLine(data.presence, data.lastSeenAt, t)}</span>}
             </div>
             {blocked && (
               <Button full variant="gray" tone="neutral" loading={block.isPending} onClick={() => block.block(false)}>
@@ -181,36 +168,33 @@ export function PlayerPage() {
                 />
               </div>
             )}
-            <ChallengeTopicSheet
+            <TopicPickerSheet
               key={challengeKey}
-              player={name}
+              title={t('player.challengeTitle', { name })}
+              subtitle={t('player.pickTopic')}
               open={challengeOpen}
+              busy={challenge.isPending}
               onClose={() => setChallengeOpen(false)}
-              onPick={(topic) =>
-                challenge.start({
-                  topic: { topicId: topic.topicId, name: topicName(topic.names, language), category: topic.category },
-                  opponent: { userId: data.userId, pseudonym: data.pseudonym },
-                })
-              }
+              onPick={(topic) => challenge.start({ topic, opponent: data.player }, { onSuccess: () => setChallengeOpen(false) })}
             />
-            <ReportPlayerSheet key={reportKey} open={reportOpen} onClose={() => setReportOpen(false)} userId={data.userId} name={name} subtitle={t('player.reportSubtitle')} onBlock={blocked ? undefined : askBlock} />
+            <ReportPlayerSheet key={reportKey} open={reportOpen} onClose={() => setReportOpen(false)} playerId={playerId} name={name} subtitle={t('player.reportSubtitle')} onBlock={blocked ? undefined : askBlock} />
           </>
         ) : undefined
       }
     >
-      {profile.isPending ? (
+      {screen.isPending ? (
         <div className="grid gap-6 px-4 pt-1 pb-6" aria-label={t('home.loading')}>
           <Skeleton shape="row" />
           <Skeleton shape="card" />
         </div>
-      ) : profile.isError ? (
+      ) : screen.isError ? (
         <EmptyState
           className="pt-16"
           icon={WarningCircleIcon}
           title={t('player.error')}
           description={t('home.errorText')}
           action={
-            <Button loading={profile.isRefetching} onClick={() => void profile.refetch()}>
+            <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
               {t('common.retry')}
             </Button>
           }
@@ -219,17 +203,15 @@ export function PlayerPage() {
         <div className="grid gap-6 px-4 pt-4 pb-8">
           <section className="grid gap-3">
             <SectionHeader title={t('player.headToHead', { name })} />
-            {head.isPending ? (
-              <Skeleton shape="card" />
-            ) : played && head.data ? (
+            {played && head ? (
               <>
                 <div className="grid grid-cols-3 gap-2">
-                  <Stat label={t('profile.wins')} value={formatNumber(head.data.wins, language)} tone="up" compact />
-                  <Stat label={t(head.data.draws > 1 ? 'profile.draws' : 'profile.draw')} value={formatNumber(head.data.draws, language)} compact />
-                  <Stat label={t('profile.losses')} value={formatNumber(head.data.losses, language)} tone="down" compact />
+                  <Stat label={t('profile.wins')} value={formatNumber(head.wins, language)} tone="up" compact />
+                  <Stat label={t(head.draws > 1 ? 'profile.draws' : 'profile.draw')} value={formatNumber(head.draws, language)} compact />
+                  <Stat label={t('profile.losses')} value={formatNumber(head.losses, language)} tone="down" compact />
                 </div>
                 <div className="rounded-jo-lg bg-jo-surface p-4">
-                  <OutcomeBar wins={head.data.wins} draws={head.data.draws} losses={head.data.losses} />
+                  <OutcomeBar wins={head.wins} draws={head.draws} losses={head.losses} />
                 </div>
               </>
             ) : (
@@ -241,7 +223,7 @@ export function PlayerPage() {
               <SectionHeader
                 title={t('profile.lastGames')}
                 action={
-                  <Button variant="plain" size="S" onClick={() => void navigate(ROUTES.gamesAgainst(userId))}>
+                  <Button variant="plain" size="S" onClick={() => void navigate(ROUTES.gamesAgainst(playerId))}>
                     {t('home.seeAll')}
                   </Button>
                 }

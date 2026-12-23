@@ -5,13 +5,21 @@ import type { TokenSet } from './session-store'
 /** Erreurs OAuth qui rendent le refresh token inutilisable : la session est terminée. */
 const DEFINITIVE = new Set(['invalid_grant', 'invalid_token', 'invalid_client', 'unauthorized_client'])
 
-/** Échec d'un appel au point de jeton. `definitive` : il faut repasser par la connexion ; sinon, on retente plus tard. */
+/** Identity demande des actions avant tout nouveau jeton (CGU changées en cours de session) : la connexion reprend. */
+const INTERACTION_REQUIRED = 'interaction_required'
+
+/**
+ * Échec d'un appel au point de jeton. `definitive` : il faut repasser par la connexion ; `actionsRequired` : la
+ * connexion reprend par ses actions (`resume`) ; sinon, on retente plus tard.
+ */
 export class TokenError extends Error {
   readonly definitive: boolean
-  constructor(message: string, definitive: boolean) {
+  readonly actionsRequired: boolean
+  constructor(message: string, definitive: boolean, actionsRequired = false) {
     super(message)
     this.name = 'TokenError'
     this.definitive = definitive
+    this.actionsRequired = actionsRequired
   }
 }
 
@@ -60,7 +68,7 @@ async function tokenRequest(body: Record<string, string>, previous?: TokenSet): 
       // Pas de corps OAuth : décision sur le statut.
     }
     // Erreur non reconnue = transitoire : purger une session valide est irréversible, attendre ne l'est pas.
-    throw new TokenError(code || `HTTP ${response.status}`, DEFINITIVE.has(code))
+    throw new TokenError(code || `HTTP ${response.status}`, DEFINITIVE.has(code), code === INTERACTION_REQUIRED)
   }
   const json = (await response.json()) as TokenResponse
   return {

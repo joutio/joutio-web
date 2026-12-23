@@ -15,18 +15,20 @@ import {
   ProhibitIcon,
   RobotIcon,
   ShieldCheckIcon,
-  SparkleIcon,
   SpeakerHighIcon,
   TrashIcon,
   UserPlusIcon,
 } from '@phosphor-icons/react'
-import type { NotificationCategory } from '@joutio/client/notifications'
+import {
+  useBlockedPlayersScreen,
+  useDisableNotificationCategory,
+  useEnableNotificationCategory,
+  useSettingsScreen,
+  useUpdateLanguage,
+  type NotificationCategory,
+} from '@joutio/client/account'
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { useBlockedPlayers, useUpdateInterests, useUpdateLanguage } from '@joutio/client/me'
-import { useNotificationPreferences, useSetNotificationPreference } from '@joutio/client/notifications'
-import { selectUserId, useSessionStore } from '@/lib/session'
-import { useMe } from '@joutio/client/me'
 import { useAutoTrain } from '@/features/play'
 import { showPremium } from '@/features/premium'
 import { config } from '@/lib/config'
@@ -35,15 +37,13 @@ import { useThemeStore } from '@/lib/theme'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES, type SettingsPage } from '@/shared/routes'
 import { toast } from '@/shared/toast'
-import { Button, CategoryTile, ListRow, MobileSheet, RadioGroup, tokens, type CategoryCode } from '@/ui'
-import { MAX_INTERESTS } from '../lib/settings-options'
+import { ListRow, MobileSheet, RadioGroup } from '@/ui'
 import { BirthDateSheet } from './birth-date-sheet'
 import { APPEARANCE, LANGUAGES, useSettingsOrigin } from '../lib/settings-options'
 import { Group, SettingsScreen } from './settings-screen'
 
 const PAGES: readonly SettingsPage[] = ['account', 'privacy', 'notifications', 'game', 'display', 'help']
 const SUPPORT = 'mailto:contact@joutio.com'
-const UNIVERSES = Object.keys(tokens.category) as CategoryCode[]
 
 const openSite = (path: string) => () => window.open(`${config.siteUrl}${path}`, '_blank', 'noopener')
 
@@ -72,19 +72,19 @@ function AccountPage() {
   const navigate = useNavigate()
   const from = useSettingsOrigin()
   const language = useLanguageStore((state) => state.language)
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
+  const settings = useSettingsScreen().data
   const [birthOpen, setBirthOpen] = useState(false)
-  const birthDate = me?.birthDate ? new Date(`${me.birthDate}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' }) : t('account.birthDateEmpty')
+  const birthDate = settings?.birthDate ? new Date(`${settings.birthDate}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' }) : t('account.birthDateEmpty')
   return (
-    <SettingsScreen title={t('settings.account')} overlay={<BirthDateSheet open={birthOpen} value={me?.birthDate} onClose={() => setBirthOpen(false)} />}>
+    <SettingsScreen title={t('settings.account')} overlay={<BirthDateSheet open={birthOpen} value={settings?.birthDate ?? undefined} onClose={() => setBirthOpen(false)} />}>
       <Group title={t('account.connection')}>
-        <ListRow icon={EnvelopeSimpleIcon} label={t('account.email')} value={me?.email} control="value" last />
+        <ListRow icon={EnvelopeSimpleIcon} label={t('account.email')} value={settings?.email} control="value" last />
       </Group>
       <Group footer={t('account.birthDateFooter')}>
         <ListRow icon={CakeIcon} label={t('account.birthDate')} value={birthDate} control="chevron" onClick={() => setBirthOpen(true)} last />
       </Group>
       <Group>
-        <ListRow icon={CrownSimpleIcon} label="Premium" value={t(me?.premium ? 'settings.premiumActive' : 'settings.premiumSoon')} control="chevron" onClick={() => showPremium()} last />
+        <ListRow icon={CrownSimpleIcon} label="Premium" value={t(settings?.premium ? 'settings.premiumActive' : 'settings.premiumSoon')} control="chevron" onClick={() => showPremium()} last />
       </Group>
       <Group>
         <ListRow icon={TrashIcon} label={t('settings.deleteAccount')} control="none" destructive onClick={() => void navigate(ROUTES.deleteAccount, { state: { from } })} last />
@@ -97,14 +97,14 @@ function PrivacyPage() {
   const t = useT()
   const navigate = useNavigate()
   const from = useSettingsOrigin()
-  const blocked = useBlockedPlayers()
+  const blocked = useBlockedPlayersScreen().data?.pages[0]?.players.totalElements ?? 0
   return (
     <SettingsScreen title={t('settings.privacyCategory')}>
       <Group title={t('privacy.players')}>
         <ListRow
           icon={ProhibitIcon}
           label={t('privacy.blocked')}
-          value={blocked.data?.length ? String(blocked.data.length) : undefined}
+          value={blocked > 0 ? String(blocked) : undefined}
           control="chevron"
           onClick={() => void navigate(ROUTES.blockedPlayers, { state: { from } })}
           last
@@ -120,11 +120,13 @@ function PrivacyPage() {
 
 function NotificationsPage() {
   const t = useT()
-  const preferences = useNotificationPreferences()
-  const setPreference = useSetNotificationPreference()
-  // Préférences serveur, activées par défaut (`reglages.md` § 5).
-  const enabled = (category: NotificationCategory) => preferences.data?.find((item) => item.category === category)?.enabled ?? true
-  const toggle = (category: NotificationCategory) => (on: boolean) => setPreference.mutate({ category, enabled: on }, { onError: () => toast.error(t('settings.preferenceError')) })
+  const disabled = useSettingsScreen().data?.disabledNotificationCategories ?? []
+  const enable = useEnableNotificationCategory()
+  const disable = useDisableNotificationCategory()
+  // Préférences serveur, activées par défaut (`reglages.md` § 5), communes à tous les appareils.
+  const enabled = (category: NotificationCategory) => !disabled.includes(category)
+  const toggle = (category: NotificationCategory) => (on: boolean) =>
+    (on ? enable : disable).mutate({ path: { category } }, { onError: () => toast.error(t('settings.preferenceError')) })
 
   return (
     <SettingsScreen title={t('home.notifications')}>
@@ -140,43 +142,11 @@ function NotificationsPage() {
 
 function GamePage() {
   const t = useT()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
   const device = useDeviceSettings()
   const autoTrain = useAutoTrain()
-  const saveInterests = useUpdateInterests(useSessionStore(selectUserId) ?? '')
-  const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState<string[]>([])
-  const interests = me?.interests ?? []
-  const toggle = (category: string) => setDraft(draft.includes(category) ? draft.filter((item) => item !== category) : [...draft, category])
 
   return (
-    <SettingsScreen
-      title={t('settings.game')}
-      overlay={
-        <MobileSheet
-          open={open}
-          onClose={() => setOpen(false)}
-          title={t('settings.interests')}
-          subtitle={t('settings.interestsCount', { count: draft.length, max: MAX_INTERESTS })}
-          tall
-          footer={
-            <Button full disabled={draft.join() === interests.join()} loading={saveInterests.isPending} onClick={() => saveInterests.mutate({ interests: draft as CategoryCode[] }, { onSuccess: () => setOpen(false), onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })}>
-              {t('settings.save')}
-            </Button>
-          }
-        >
-          <div className="grid gap-3">
-            <p className="jo-type-callout m-0 text-pretty text-jo-muted">{t('settings.interestsText')}</p>
-            <div className="grid grid-cols-3 gap-2">
-              {UNIVERSES.map((category) => {
-                const on = draft.includes(category)
-                return <CategoryTile key={category} category={category} selected={on} disabled={draft.length === MAX_INTERESTS && !on} onToggle={() => toggle(category)} />
-              })}
-            </div>
-          </div>
-        </MobileSheet>
-      }
-    >
+    <SettingsScreen title={t('settings.game')}>
       <Group title={t('settings.duel')}>
         <ListRow icon={SpeakerHighIcon} label={t('settings.sound')} control="toggle" on={device.sound} onToggle={(on) => device.set('sound', on)} />
         <ListRow icon={CheckCircleIcon} label={t('settings.answerDetails')} sub={t('settings.answerDetailsSub')} control="toggle" on={device.answerDetails} onToggle={(on) => device.set('answerDetails', on)} last />
@@ -184,28 +154,15 @@ function GamePage() {
       <Group title={t('game.matchmaking')}>
         <ListRow icon={RobotIcon} label={t('settings.autoTrain')} sub={t('settings.autoTrainSub')} control="toggle" on={autoTrain.enabled} onToggle={autoTrain.set} last />
       </Group>
-      <Group title={t('nav.home')}>
-        <ListRow
-          icon={SparkleIcon}
-          label={t('settings.interests')}
-          sub={interests.map((category) => tokens.category[category as CategoryCode]?.label ?? category).join(', ') || t('settings.interestsEmpty')}
-          control="chevron"
-          onClick={() => {
-            setDraft(interests)
-            setOpen(true)
-          }}
-          last
-        />
-      </Group>
     </SettingsScreen>
   )
 }
 
 function DisplayPage() {
   const t = useT()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
+  const language = useSettingsScreen().data?.language
   const theme = useThemeStore()
-  const saveLanguage = useUpdateLanguage(useSessionStore(selectUserId) ?? '')
+  const saveLanguage = useUpdateLanguage()
   const [sheet, setSheet] = useState<'language' | 'appearance'>()
   return (
     <SettingsScreen
@@ -219,9 +176,9 @@ function DisplayPage() {
                   key={option.value}
                   label={option.label}
                   control="radio"
-                  on={me?.language === option.value}
+                  on={language === option.value}
                   onToggle={() => {
-                    if (option.value !== me?.language) saveLanguage.mutate({ language: option.value }, { onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })
+                    if (option.value !== language) saveLanguage.mutate({ body: { language: option.value } }, { onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })
                     setSheet(undefined)
                   }}
                   last={index === LANGUAGES.length - 1}
@@ -250,7 +207,7 @@ function DisplayPage() {
       }
     >
       <Group>
-        <ListRow icon={GlobeHemisphereWestIcon} label={t('settings.language')} value={LANGUAGES.find((option) => option.value === me?.language)?.label} control="chevron" onClick={() => setSheet('language')} />
+        <ListRow icon={GlobeHemisphereWestIcon} label={t('settings.language')} value={LANGUAGES.find((option) => option.value === language)?.label} control="chevron" onClick={() => setSheet('language')} />
         <ListRow
           icon={PaletteIcon}
           label={t('settings.appearance')}

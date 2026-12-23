@@ -1,12 +1,10 @@
-import { z } from 'zod'
+import { loginSchema } from '@joutio/client/account'
 import { config } from '@/lib/config'
 import { useT } from '@/lib/i18n'
 import { startSocialLogin } from '@/lib/session'
 import { Button, Field, Logo, Notice, Screen, SocialButton } from '@/ui'
 import { useRequestLoginCode } from '../hooks/use-onboarding'
 import { useOnboardingStore } from '../onboarding-store'
-
-const emailSchema = z.email()
 
 /** Connexion : Google, Facebook, ou code reçu par e-mail. Pas de mot de passe. */
 export function LoginStep() {
@@ -15,7 +13,7 @@ export function LoginStep() {
   const setEmail = useOnboardingStore((state) => state.setEmail)
   const go = useOnboardingStore((state) => state.go)
   const request = useRequestLoginCode()
-  const valid = emailSchema.safeParse(email.trim()).success
+  const valid = loginSchema.safeParse({ email }).success
 
   const submit = () => {
     if (!valid || request.isPending) return

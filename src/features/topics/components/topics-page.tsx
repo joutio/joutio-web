@@ -1,6 +1,7 @@
-import type { TopicSort } from '@joutio/client/topics'
+import { contentOfPages } from '@joutio/client/core'
+import { useTopicsScreen, type TopicCategory, type TopicScope, type TopicSort } from '@joutio/client/topics'
 import { ArrowsDownUpIcon, HeartIcon, MagnifyingGlassIcon, PencilSimpleIcon, SlidersHorizontalIcon, SquaresFourIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react'
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
 import { SettingsButton } from '@/features/settings'
@@ -8,7 +9,6 @@ import { TabNav } from '@/features/shell'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { toCategoryCode, topicName } from '@/shared/topics'
 import { useDebounced } from '@/shared/use-debounced'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
 import {
@@ -27,13 +27,13 @@ import {
   Skeleton,
   TopicTile,
   tokens,
-  type CategoryCode,
 } from '@/ui'
-import { DEFAULT_TOPIC_SORT, useCatalogue, useFacets, type TopicScope } from '@joutio/client/topics'
 import { pageSizeFor } from '../lib/catalogue'
-import { selectUserId, useSessionStore } from '@/lib/session'
 
-const UNIVERSES = Object.keys(tokens.category) as CategoryCode[]
+const UNIVERSES = Object.keys(tokens.category) as TopicCategory[]
+
+/** Tri par défaut du catalogue (`sujets.md` § 5). */
+const DEFAULT_SORT: TopicSort = 'POPULAR'
 
 /** « Les plus suivis » = `POPULAR`, « Les plus joués » = `MOST_PLAYED`, « Nouveautés » = `RECENT` (`sujets.md` § 5). */
 const SORTS: readonly { value: TopicSort; label: MessageKey }[] = [
@@ -49,11 +49,11 @@ const SCOPES: readonly { value: TopicScope; label: MessageKey; icon: Icon }[] = 
   { value: 'MINE', label: 'topics.scopeMine', icon: PencilSimpleIcon },
 ]
 
-const toggle = (list: CategoryCode[], category: CategoryCode) => (list.includes(category) ? list.filter((item) => item !== category) : [...list, category])
+const toggle = (list: TopicCategory[], category: TopicCategory) => (list.includes(category) ? list.filter((item) => item !== category) : [...list, category])
 
 type FiltersProps = {
-  selected: CategoryCode[]
-  onSelected: (selected: CategoryCode[]) => void
+  selected: TopicCategory[]
+  onSelected: (selected: TopicCategory[]) => void
   sort: TopicSort
   onSort: (sort: TopicSort) => void
   scope: TopicScope
@@ -154,8 +154,8 @@ export function TopicsPage() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const search = useDebounced(query.trim())
-  const [selected, setSelected] = useState<CategoryCode[]>([])
-  const [sort, setSort] = useState<TopicSort>(DEFAULT_TOPIC_SORT)
+  const [selected, setSelected] = useState<TopicCategory[]>([])
+  const [sort, setSort] = useState<TopicSort>(DEFAULT_SORT)
   const [scope, setScope] = useState<TopicScope>('ALL')
   const [sheetOpen, setSheetOpen] = useState(false)
   const { anchor, toThreshold, toTop } = useStickyAnchor()
@@ -164,24 +164,24 @@ export function TopicsPage() {
 
   const container = useRef<HTMLDivElement>(null)
   const columns = useGridColumns(container)
-  const userId = useSessionStore(selectUserId) ?? undefined
-  const list = useCatalogue({ query: search, categories: selected, sort, hideFollowed: false, followed: scope === 'FOLLOWED', mine: scope === 'MINE', size: pageSizeFor(columns) }, userId)
-  const facets = useFacets(search, scope, userId)
+  const list = useTopicsScreen({ q: search || undefined, categories: selected, sort, scope, size: pageSizeFor(columns) })
   // Un échec de chargement ou de rafraîchissement remplace la grille ; seul l'échec de la page suivante la garde.
   const failed = list.isError && !list.isFetchNextPageError
-  const topics = failed ? [] : (list.data?.pages.flatMap((page) => page.topics) ?? [])
-  const count = facets.data
-    ? selected.length === 0
-      ? facets.data.total
-      : facets.data.categories.filter((facet) => selected.includes(toCategoryCode(facet.category))).reduce((sum, facet) => sum + facet.count, 0)
-    : 0
-  const quick = [...new Set((facets.data?.categories ?? []).filter((facet) => facet.count > 0).map((facet) => toCategoryCode(facet.category)))]
+  // Un tri à égalité (abonnés, parties) peut renvoyer un même sujet sur deux pages : une seule tuile par sujet.
+  const topics = useMemo(
+    () => (failed ? [] : [...new Map(contentOfPages(list.data?.pages, (page) => page.topics).map((topic) => [topic.topicId, topic])).values()]),
+    [list.data, failed],
+  )
+  // Compteur et univers : portés par l'écran, dans la portée « Mes thèmes » (les univers sans le filtre d'univers).
+  const first = list.data?.pages[0]
+  const count = first?.topics.totalElements ?? 0
+  const quick = (first?.universes ?? []).filter((universe) => universe.count > 0).map((universe) => universe.category)
   const countLabel = (value: number) => t(value > 1 ? 'topics.countMany' : 'topics.countOne', { count: value })
   const sortLabel = t(SORTS.find((option) => option.value === sort)?.label ?? 'topics.sortPopular')
   const empty = list.isSuccess && topics.length === 0
   const reset = () => {
     setSelected([])
-    setSort(DEFAULT_TOPIC_SORT)
+    setSort(DEFAULT_SORT)
     setScope('ALL')
   }
 
@@ -287,10 +287,11 @@ export function TopicsPage() {
             {topics.map((topic) => (
               <TopicTile
                 key={topic.topicId}
-                title={topicName(topic.names)} official={topic.official ?? false}
-                category={toCategoryCode(topic.category)}
+                title={topic.name}
+                official={topic.official}
+                category={topic.category}
                 pictogram={topic.pictogramUrl ?? undefined}
-                image={topic.imageUrl ?? topic.bannerUrl ?? undefined}
+                image={topic.bannerUrl ?? undefined}
                 onClick={() => void navigate(ROUTES.topic(topic.topicId))}
               />
             ))}

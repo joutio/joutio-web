@@ -1,14 +1,14 @@
 import { countryFlag, countryName } from '@joutio/client/core/geo'
+import { streakHint, useProfileScreen, useStreakScreen, weekOf } from '@joutio/client/player'
 import { GearSixIcon, PencilSimpleIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
 import { NotificationBell } from '@/features/notifications'
 import { useShare } from '@/features/share'
 import { TabNav } from '@/features/shell'
-import { formatNumber, useMyTitles } from '@/features/topic'
+import { formatNumber } from '@/features/topic'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
 import { tierOf } from '@/shared/tier'
@@ -30,10 +30,9 @@ import {
   tokens,
   type TierCode,
 } from '@/ui'
-import type { BadgeFamilySummary } from '../lib/badges'
+import { badgesSummary, familiesOf, type BadgeFamilySummary } from '../lib/badges'
 import { RANKS, rankRule, titleLabel } from '../lib/ranks'
 import { BadgesTab, HistoryTab, StatsTab, TitlesTab } from './profile-tabs'
-import { selectUserId, useSessionStore } from '@/lib/session'
 
 type Tab = 'stats' | 'badges' | 'titles' | 'history'
 
@@ -74,33 +73,38 @@ function Ranks({ name, src, tier }: { name: string; src?: string; tier?: TierCod
 /**
  * Profil (`design/specs/screens/profil.md`, lab `/screens/profil?view=compact`) : bannière en parallaxe, avatar et
  * pseudonyme centrés, titre porté, rang, pays et compteurs, puis onglets Statistiques, Badges, Titres et Historique.
- * Éditer le profil et Partager (lien universel, `partage.md`) avant les compteurs.
+ * Éditer le profil et Partager (lien universel, `partage.md`) avant les compteurs. Tout se lit sur `ProfileScreen` ; la
+ * semaine de série vient de l'écran Série, partagé avec le calendrier.
  */
 export function ProfilePage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined)
-  const titles = useMyTitles()
-  const data = me.data
-  const src = useUserAvatar(data)
+  const screen = useProfileScreen()
+  const activity = useStreakScreen()
+  const data = screen.data
+  const player = data?.player ?? null
+  const src = usePlayerAvatar(player)
   const [tab, setTab] = useTabParam<Tab>(['stats', 'badges', 'titles', 'history'], 'stats')
   const [ranksOpen, setRanksOpen] = useState(false)
   const [family, setFamily] = useState<BadgeFamilySummary>()
   const [familyOpen, setFamilyOpen] = useState(false)
 
-  const progression = data?.progression
-  const tier = progression ? tierOf(progression.rating) : undefined
-  const worn = titles.data?.titles.find((title) => title.key === (titles.data?.equippedKey ?? data?.equippedTitle))
-  const name = data?.pseudonym ?? t('nav.profile')
+  // Elo `null` avant le premier duel classé : ni rang ni badge.
+  const rating = data?.rating ?? null
+  const tier = rating === null ? undefined : tierOf(rating)
+  const worn = data?.equippedTitle ?? null
+  const name = player?.pseudonym ?? t('nav.profile')
+  const badges = data?.badges
+  const families = useMemo(() => (badges ? familiesOf(badges, t, language) : []), [badges, t, language])
 
   const share = useShare()
   const shareProfile = () => {
-    if (!data) return
-    share({ kind: 'profile', id: data.userId, title: t('share.profileTitle'), text: t('share.profileText') })
+    if (!player) return
+    share({ kind: 'profile', id: player.playerId, title: t('share.profileTitle'), text: t('share.profileText') })
   }
 
-  if (me.isError) {
+  if (screen.isError) {
     return (
       <ParallaxScreen back={false} title={t('nav.profile')} bottomNav={<TabNav active="profile" />}>
         <EmptyState
@@ -109,7 +113,7 @@ export function ProfilePage() {
           title={t('profile.error')}
           description={t('home.errorText')}
           action={
-            <Button loading={me.isRefetching} onClick={() => void me.refetch()}>
+            <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
               {t('common.retry')}
             </Button>
           }
@@ -119,9 +123,9 @@ export function ProfilePage() {
   }
 
   const counters = [
-    { label: t('profile.games'), value: data?.stats ? formatNumber(data.stats.played, language) : data ? '0' : '—' },
-    { label: t('profile.followers'), value: data ? formatNumber(data.followersCount, language) : '—' },
-    { label: t('profile.following'), value: data ? formatNumber(data.followingCount, language) : '—' },
+    { label: t('profile.games'), value: data ? formatNumber(data.games, language) : '—' },
+    { label: t('profile.followers'), value: data ? formatNumber(data.followers, language) : '—' },
+    { label: t('profile.following'), value: data ? formatNumber(data.following, language) : '—' },
   ]
 
   return (
@@ -131,7 +135,7 @@ export function ProfilePage() {
       centered
       image={data?.bannerUrl ?? undefined}
       title={name}
-      premium={data?.premium === true}
+      premium={player?.premium === true}
       eyebrow={data ? <Avatar name={name} src={src} tier={tier} size="xxl" /> : undefined}
       right={
         <>
@@ -152,8 +156,8 @@ export function ProfilePage() {
             <div className="flex flex-wrap justify-center gap-2">
               {!data ? (
                 <Skeleton className="h-7 w-40" />
-              ) : tier && progression ? (
-                <Badge variant="tier" tier={tier}>{`${tokens.tier[tier].label} · ${formatNumber(progression.rating, language)}`}</Badge>
+              ) : tier && rating !== null ? (
+                <Badge variant="tier" tier={tier}>{`${tokens.tier[tier].label} · ${formatNumber(rating, language)}`}</Badge>
               ) : null}
               {data?.country && <Pill>{`${countryFlag(data.country)} ${countryName(data.country, language)}`}</Pill>}
             </div>
@@ -202,11 +206,24 @@ export function ProfilePage() {
           value={tab}
           onChange={setTab}
           pages={[
-            { value: 'stats', content: <StatsTab me={data} onRanks={() => setRanksOpen(true)} /> },
+            {
+              value: 'stats',
+              content: (
+                <StatsTab
+                  streak={activity.data ? { count: activity.data.currentStreak, hint: streakHint(activity.data, t, new Date()), week: weekOf(activity.data, new Date()) } : undefined}
+                  tier={tier}
+                  rating={rating ?? 0}
+                  statistics={data.statistics}
+                  onRanks={() => setRanksOpen(true)}
+                />
+              ),
+            },
             {
               value: 'badges',
               content: (
                 <BadgesTab
+                  families={families}
+                  summary={badgesSummary(data.badges, t)}
                   onOpen={(next) => {
                     setFamily(next)
                     setFamilyOpen(true)
@@ -214,8 +231,8 @@ export function ProfilePage() {
                 />
               ),
             },
-            { value: 'titles', content: <TitlesTab titles={titles.data} error={titles.isError} retrying={titles.isRefetching} onRetry={() => void titles.refetch()} /> },
-            { value: 'history', content: <HistoryTab /> },
+            { value: 'titles', content: <TitlesTab titles={data.recentTitles} equipped={worn} /> },
+            { value: 'history', content: <HistoryTab games={data.recentGames} /> },
           ]}
         />
       )}

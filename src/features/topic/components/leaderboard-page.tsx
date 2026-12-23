@@ -1,28 +1,21 @@
-import type { LeaderboardEntryView } from '@joutio/client/topics'
+import { contentOfPages } from '@joutio/client/core'
+import { useLeaderboardScreen, type LeaderboardPeriod, type LeaderboardScope } from '@joutio/client/topics'
 import { SlidersHorizontalIcon, TrophyIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
-import { usePlayerIdentity } from '@/features/me'
 import { TabNav } from '@/features/shell'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { tierOf } from '@/shared/tier'
-import { topicName } from '@/shared/topics'
-import { Button, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, MobileTopBar, Podium, RadioGroup, Screen, SectionHeader, Skeleton, tokens } from '@/ui'
-import { useTopicBoard, useTopic } from '@joutio/client/topics'
-import { formatNumber } from '../lib/format'
-import { DEFAULT_BOARD_FILTERS, rankingFilters, type BoardFilters, type BoardPeriod, type BoardScope } from '../lib/board'
-import { BoardRow, MyBoardRow } from './topic-tabs'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { Button, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
+import { DEFAULT_BOARD_FILTERS, type BoardFilters } from '../lib/board'
+import { BoardPodium, BoardRow, MyBoardRow } from './topic-tabs'
 
-const PERIODS: readonly { value: BoardPeriod; label: MessageKey }[] = [
+const PERIODS: readonly { value: LeaderboardPeriod; label: MessageKey }[] = [
   { value: 'ALL_TIME', label: 'board.allTime' },
   { value: 'MONTHLY', label: 'board.month' },
 ]
-const SCOPES: readonly { value: BoardScope; label: MessageKey }[] = [
+const SCOPES: readonly { value: LeaderboardScope; label: MessageKey }[] = [
   { value: 'WORLD', label: 'board.world' },
   { value: 'FOLLOWING', label: 'board.following' },
   { value: 'COUNTRY', label: 'board.country' },
@@ -52,21 +45,15 @@ export function LeaderboardPage() {
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   const { topicId = '' } = useParams()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
-  const topic = useTopic(topicId || undefined).data
   const [filters, setFilters] = useState<BoardFilters>(DEFAULT_BOARD_FILTERS)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const board = useTopicBoard(topicId || undefined, rankingFilters(filters))
-  const entries = board.data?.pages.flatMap((page) => page.entries.content) ?? []
-  const mine = board.data?.pages[0]?.me ?? null
-  const [first, second, third, ...rest] = entries
-  const podium = [first, second, third].filter((entry): entry is LeaderboardEntryView => entry !== undefined)
-  const avatars = [useUserAvatar(first), useUserAvatar(second), useUserAvatar(third)]
-  const identity = usePlayerIdentity()
-  const listed = mine ? entries.some((entry) => entry.userId === mine.userId) : true
+  const board = useLeaderboardScreen(topicId, filters)
+  const first = board.data?.pages[0]
+  const entries = contentOfPages(board.data?.pages, (page) => page.rows)
+  const mine = first?.me ?? null
+  const rest = entries.slice(3)
+  const listed = mine ? entries.some((entry) => entry.player.playerId === mine.player.playerId) : true
   const monthly = filters.period === 'MONTHLY'
-  const value = (entry: LeaderboardEntryView) => formatNumber(entry.xp, language)
-  const sub = (entry: LeaderboardEntryView) => tokens.tier[tierOf(entry.rating)].label
   const now = new Date()
   const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
   const legend = [
@@ -78,7 +65,8 @@ export function LeaderboardPage() {
       : t('board.allTimeLegend'),
     t(SCOPES.find((scope) => scope.value === filters.scope)!.label),
   ].join(' · ')
-  const scopes = SCOPES.filter((scope) => scope.value !== 'COUNTRY' || Boolean(me?.country))
+  // La portée Pays suppose un pays au profil, que l'écran porte.
+  const scopes = SCOPES.filter((scope) => scope.value !== 'COUNTRY' || Boolean(first?.country))
   const filterActive = filters.period !== DEFAULT_BOARD_FILTERS.period || filters.scope !== DEFAULT_BOARD_FILTERS.scope
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.topic(topicId), { replace: true }))
 
@@ -89,7 +77,7 @@ export function LeaderboardPage() {
           variant="inline"
           back={t('history.backTopic')}
           title={t('topic.allRankings')}
-          subtitle={topic ? topicName(topic.names, language) : undefined}
+          subtitle={first?.topic.name}
           onBack={back}
           right={
             <IconButton
@@ -152,25 +140,16 @@ export function LeaderboardPage() {
           <EmptyState icon={TrophyIcon} title={t('board.empty')} />
         ) : (
           <>
-            <Podium
-              players={podium.map((entry, index) => ({
-                name: entry.pseudonym,
-                src: avatars[index],
-                tier: tierOf(entry.rating),
-                value: value(entry),
-                premium: identity.premium(entry),
-                onOpen: identity.open(entry.userId),
-              }))}
-            />
+            <BoardPodium entries={entries} />
             {rest.length > 0 && (
               <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
                 {rest.map((entry, index) => (
-                  <BoardRow key={entry.userId} entry={entry} sub={sub(entry)} trail={value(entry)} highlight={entry.userId === mine?.userId} last={index === rest.length - 1} />
+                  <BoardRow key={entry.player.playerId} entry={entry} highlight={entry.player.playerId === mine?.player.playerId} last={index === rest.length - 1} />
                 ))}
               </div>
             )}
             <FeedFooter
-              {...feedFooterProps({ ...board, hasNextPage: board.hasNextPage ?? false })}
+              {...feedFooterProps(board)}
               endLabel={t('board.end')}
             />
           </>

@@ -1,28 +1,31 @@
-import { usePlayerRef } from '@joutio/client/profile'
+import { useBlockedPlayersScreen } from '@joutio/client/account'
+import { contentOfPages } from '@joutio/client/core'
+import type { PlayerCard } from '@joutio/client/player'
 import { ProhibitIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useBlockedPlayers } from '@joutio/client/me'
+import { useMemo } from 'react'
 import { useBlockPlayer } from '@/features/block'
 import { usePlayerIdentity } from '@/features/me'
 import { useT } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
+import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, PlayerRow, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, PlayerRow, Skeleton } from '@/ui'
 import { Group, SettingsScreen } from './settings-screen'
 
 /**
  * Joueurs bloqués (`reglages.md` § 1, Confidentialité et sécurité ; lab `reglages.tsx`) : un `PlayerRow` par joueur avec
- * « Débloquer », qui retire la ligne une fois accepté ; `EmptyState` quand la liste est vide. La liste (lecture `blocked-players`)
- * donne les ids ; chaque ligne lit la référence du joueur dans ses ressources.
+ * « Débloquer », qui retire la ligne une fois accepté ; `EmptyState` quand la liste est vide. L'écran est paginé par le
+ * serveur.
  */
 export function BlockedPlayersPage() {
   const t = useT()
-  const blocked = useBlockedPlayers()
-  const players = blocked.data ?? []
+  const blocked = useBlockedPlayersScreen()
+  const players = useMemo(() => contentOfPages(blocked.data?.pages, (page) => page.players), [blocked.data])
   return (
     <SettingsScreen title={t('privacy.blocked')} parent={{ path: ROUTES.settingsPage('privacy'), label: t('settings.privacyCategory') }}>
       {blocked.isPending ? (
         <Skeleton shape="row" />
-      ) : blocked.isError ? (
+      ) : blocked.isError && !blocked.isFetchNextPageError ? (
         <EmptyState
           icon={WarningCircleIcon}
           title={t('social.errorTitle')}
@@ -36,28 +39,30 @@ export function BlockedPlayersPage() {
       ) : players.length === 0 ? (
         <EmptyState icon={ProhibitIcon} title={t('privacy.blockedEmpty')} description={t('privacy.blockedEmptyText')} />
       ) : (
-        <Group footer={t('privacy.blockedFooter')}>
-          {players.map((player, index) => (
-            <BlockedRow key={player.blockedId} userId={player.blockedId} last={index === players.length - 1} />
-          ))}
-        </Group>
+        <>
+          <Group footer={t('privacy.blockedFooter')}>
+            {players.map(({ player }, index) => (
+              <BlockedRow key={player.playerId} player={player} last={index === players.length - 1} />
+            ))}
+          </Group>
+          <FeedFooter {...feedFooterProps(blocked)} />
+        </>
       )}
     </SettingsScreen>
   )
 }
 
-function BlockedRow({ userId, last }: { userId: string; last: boolean }) {
+function BlockedRow({ player, last }: { player: PlayerCard; last: boolean }) {
   const t = useT()
   const identity = usePlayerIdentity()
-  const player = usePlayerRef(userId).data ?? { userId, pseudonym: '', avatarOptions: null, suspended: false, premium: false }
-  const src = useUserAvatar(player)
+  const src = usePlayerAvatar(player)
   const unblock = useBlockPlayer(player)
   return (
     <PlayerRow
       name={player.pseudonym}
-      premium={identity.premium(player)}
+      premium={player.premium}
       src={src}
-      onClick={identity.open(player.userId)}
+      onClick={() => identity.open(player.playerId)}
       cta={{ label: t('player.unblock'), onClick: () => unblock.block(false) }}
       last={last}
     />

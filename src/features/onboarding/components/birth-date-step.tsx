@@ -1,34 +1,32 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { birthDateSchema } from '@joutio/client/profile'
-import { BIRTH_DATE_PROBLEMS, isoDay, MIN_AGE } from '@joutio/client/profile'
+import { BIRTH_DATE_PROBLEMS, birthDateSchema, isoDay, MIN_AGE } from '@joutio/client/account'
 import { CakeIcon, ProhibitIcon } from '@phosphor-icons/react'
 import { Controller, useForm } from 'react-hook-form'
-import { useSetBirthDate } from '@joutio/client/me'
 import { isApiError } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { toast } from '@/shared/toast'
 import { Button, Field, Notice, Screen } from '@/ui'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { useCompleteBirthDate } from '../hooks/use-onboarding'
 
 /**
- * Date de naissance (`onboarding.md`, 2026-11-13) : demandée une fois après la connexion à tout compte récent
- * (`MeView.birthDateRequired`), même arrivé par un lien de salon. Une date sous 15 ans affiche la carte « réservé aux 15 ans et plus » sous le champ et
- * garde « Continuer » désactivé (plus d'écran de blocage).
+ * Date de naissance (`onboarding.md`) : action de connexion (`BIRTH_DATE`) qu'identity demande à tout compte récent
+ * sans date, avant d'ouvrir la session, même arrivé par un lien de salon. Une date sous 15 ans affiche la carte
+ * « réservé aux 15 ans et plus » sous le champ et garde « Continuer » désactivé.
  */
-export function BirthDateStep() {
+export function BirthDateStep({ signInId }: { signInId: string }) {
   const t = useT()
-  const save = useSetBirthDate(useSessionStore(selectUserId) ?? '')
+  const save = useCompleteBirthDate(signInId)
   const today = isoDay(new Date())
   const form = useForm({ resolver: zodResolver(birthDateSchema(today)), mode: 'onChange', defaultValues: { birthDate: '' } })
   const error = form.formState.errors.birthDate?.message
-  // Moins de 15 ans, saisi ou refusé par le serveur (`set-birth-date`) : la carte remplace le message du champ.
+  // Moins de 15 ans, saisi ou refusé par identity (`underage`) : la carte remplace le message du champ.
   const tooYoung = error === 'tooYoung.title'
 
   const submit = form.handleSubmit(({ birthDate }) =>
-    save.mutate({ birthDate }, {
+    save.mutate(birthDate, {
       onError: (cause) => {
         if (isApiError(cause) && cause.type === BIRTH_DATE_PROBLEMS.underage) form.setError('birthDate', { message: 'tooYoung.title' })
-        else toast.error(t('settings.saveError'), t('home.errorText'))
+        else toast.error(t('birth.error'), t('home.errorText'))
       },
     }),
   )

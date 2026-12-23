@@ -1,17 +1,16 @@
 import type { Icon } from '@phosphor-icons/react'
 import { ClockCountdownIcon, LightningIcon, LinkBreakIcon, NumberCircleTwoIcon, QuestionIcon, TimerIcon, XIcon } from '@phosphor-icons/react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
-import { usePlayerProfile } from '@joutio/client/profile'
-import { initiatorOf, useRoom, countdownOf } from '@joutio/client/rooms'
-import { useTopic } from '@joutio/client/topics'
+import { countdownOf, useRoomPreview } from '@joutio/client/game'
+import { useProfileScreen } from '@joutio/client/player'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { useServerNow } from '@/lib/realtime'
-import { returnTo, selectStatus, selectUserId, useSessionStore } from '@/lib/session'
-import { useUserAvatar } from '@/shared/avatar'
+import { returnTo, selectStatus, useSessionStore } from '@/lib/session'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { toCategoryCode, topicName } from '@/shared/topics'
+import type { DuelPlayerCard } from '@joutio/client/game'
+import type { TopicItem } from '@joutio/client/topics'
 import { Avatar, Badge, Button, EmptyState, IconButton, ListRow, PlayerName, Screen, Skeleton, TopicCard, tokens, type TierCode } from '@/ui'
 
 /** Conditions du duel, en `ListRow` informatives (`lancer-partie.md` § 2). */
@@ -49,36 +48,63 @@ function Seat({ name, src, rating, premium, guest }: SeatProps) {
   )
 }
 
-/** Ma place du face-à-face, avec une session : le compte n'est lu qu'ici. */
+/** Ma place du face-à-face, avec une session : mon profil (il porte mon Elo) n'est lu qu'ici. */
 function MySeat() {
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
-  const src = useUserAvatar(me)
-  if (!me) return <Skeleton shape="circle" width={88} />
-  return <Seat name={me.pseudonym} src={src} rating={me.progression?.rating} premium={me.premium} />
+  const profile = useProfileScreen().data
+  const src = usePlayerAvatar(profile?.player)
+  if (!profile?.player) return <Skeleton shape="circle" width={88} />
+  return <Seat name={profile.player.pseudonym} src={src} rating={profile.rating} premium={profile.player.premium} />
+}
+
+/** Avatar de l'hôte du salon. */
+function HostSeat({ host }: { host: DuelPlayerCard }) {
+  const src = usePlayerAvatar(host.player)
+  return <Seat name={host.player.pseudonym} src={src} rating={host.rating} premium={host.player.premium} />
+}
+
+/** Ce que la page montre du salon ; sans session, rien n'est lu. */
+type JoinView = { loading: boolean; unavailable: boolean; host?: DuelPlayerCard; topic?: TopicItem; expiresAt?: string }
+
+const GUEST_VIEW: JoinView = { loading: false, unavailable: false }
+
+/** Session ouverte : l'aperçu du salon, lu sans y entrer (aucun canal, donc aucune présence). */
+function SignedInJoin({ roomId }: { roomId: string }) {
+  const preview = useRoomPreview(roomId)
+  const room = preview.data
+  return (
+    <JoinContent
+      roomId={roomId}
+      authenticated
+      view={{
+        loading: preview.isPending,
+        unavailable: preview.isError || (room !== undefined && (room.state.status !== 'WAITING_PLAYERS' || room.state.gameId !== null)),
+        // L'hôte est l'initiateur, premier des joueurs assis.
+        host: room?.players[0],
+        topic: room?.topic,
+        expiresAt: room?.state.expiresAt,
+      }}
+    />
+  )
 }
 
 /**
  * Rejoindre un salon (`lancer-partie.md` § 2, lab `rejoindre.tsx`, refonte face-à-face du 2026-11-14), ouvert par un
  * lien partagé, hors onglets : Fermer et échéance en haut, invitation, face-à-face de l'hôte et du joueur (place à
  * prendre sans session), `TopicCard` du sujet (240 px), conditions en `ListRow`, « Rejoindre le duel » en bas. Sans
- * session, la connexion (et l'onboarding) ramène ici.
+ * session, la connexion ramène ici.
  */
 export function JoinPage() {
-  const t = useT()
-  const language = useLanguageStore((state) => state.language)
-  const navigate = useNavigate()
   const { roomId = '' } = useParams()
   const authenticated = useSessionStore(selectStatus) === 'authenticated'
-  const now = useServerNow()
   // Sans session, rien n'est lu : la page invite à se connecter, le lien est gardé pendant la connexion.
-  const room = useRoom(authenticated && roomId ? roomId : undefined)
-  const view = room.data
-  // L'hôte est l'initiateur du salon ; sa fiche porte l'Elo et le Premium affichés sur son siège.
-  const host = usePlayerProfile(view ? initiatorOf(view)?.playerId : undefined, useSessionStore(selectUserId) ?? undefined).data
-  const hostAvatar = useUserAvatar(host)
-  const topic = useTopic(view?.topicId).data
-  const unavailable = room.isError || view === null || (view && (view.status !== 'WAITING_PLAYERS' || view.gameId != null))
-  const countdown = countdownOf(view?.expiresAt, now, t)
+  return authenticated ? <SignedInJoin roomId={roomId} /> : <JoinContent roomId={roomId} authenticated={false} view={GUEST_VIEW} />
+}
+
+function JoinContent({ roomId, authenticated, view: { loading, unavailable, host, topic, expiresAt } }: { roomId: string; authenticated: boolean; view: JoinView }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const now = useServerNow()
+  const countdown = countdownOf(expiresAt, now, t)
 
   const close = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.home, { replace: true }))
   const closeButton = <IconButton icon={XIcon} label={t('join.close')} variant="plain" tone="neutral" onClick={close} />
@@ -89,8 +115,7 @@ export function JoinPage() {
       void navigate('/welcome')
       return
     }
-    const state = view && topic ? { topicId: view.topicId, name: topicName(topic.names, language), category: topic.category } : undefined
-    void navigate(ROUTES.room(roomId), { replace: true, state: { topic: state } })
+    void navigate(ROUTES.room(roomId), { replace: true })
   }
 
   if (unavailable) {
@@ -111,7 +136,6 @@ export function JoinPage() {
     )
   }
 
-  const loading = authenticated && room.isPending
   return (
     <Screen
       header={
@@ -128,7 +152,7 @@ export function JoinPage() {
       // 370 px de bouton : la colonne plus la gouttière de 16 px de chaque côté.
       bottomBar={
         <div className="mx-auto grid w-full max-w-[402px] gap-2 px-4 pt-2 pb-2">
-          <Button full icon={LightningIcon} disabled={authenticated && room.isPending} onClick={join}>
+          <Button full icon={LightningIcon} disabled={loading} onClick={join}>
             {t(authenticated ? 'join.join' : 'join.signIn')}
           </Button>
           {!authenticated && <p className="jo-type-caption m-0 text-center text-pretty text-jo-muted">{t('join.noAccount')}</p>}
@@ -136,14 +160,14 @@ export function JoinPage() {
       }
     >
       <div className="grid gap-6 px-4 pt-2 pb-6">
-        <h1 className="jo-type-title-1 m-0 text-center text-balance">{host ? t('join.invitedBy', { name: host.pseudonym }) : t('join.invited')}</h1>
+        <h1 className="jo-type-title-1 m-0 text-center text-balance">{host ? t('join.invitedBy', { name: host.player.pseudonym }) : t('join.invited')}</h1>
         <div className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 ${COLUMN}`}>
           {loading || !host ? (
             <div className="grid justify-items-center">
               <Skeleton shape="circle" width={88} />
             </div>
           ) : (
-            <Seat name={host.pseudonym} src={hostAvatar} rating={host.progression?.rating} premium={host.premium} />
+            <HostSeat host={host} />
           )}
           <span className="mt-[30px] grid size-7 place-items-center rounded-jo-full bg-jo-accent text-jo-on-accent" aria-hidden>
             <LightningIcon size={14} weight="fill" />
@@ -153,14 +177,14 @@ export function JoinPage() {
         {topic && (
           // Même largeur que les cartes paysage des rails de l'Accueil (240 px), centrée.
           <TopicCard
-            title={topicName(topic.names, language)}
+            title={topic.name}
             official={topic.official}
-            category={toCategoryCode(topic.category)}
-            image={topic.imageUrl ?? undefined}
+            category={topic.category}
+            image={topic.bannerUrl ?? undefined}
             className="mx-auto max-w-[240px]"
           />
         )}
-        {/* Conditions du duel : lignes informatives, comme les autorisations de l'onboarding. */}
+        {/* Conditions du duel : lignes informatives. */}
         <div className={`overflow-hidden rounded-jo-lg bg-jo-surface ${COLUMN}`}>
           {RULES.map(({ icon, label }, index) => (
             <ListRow key={label} icon={icon} label={t(label)} control="none" last={index === RULES.length - 1} />

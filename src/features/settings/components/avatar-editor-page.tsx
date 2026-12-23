@@ -1,21 +1,17 @@
+import { useSessionScreen } from '@joutio/client/account'
+import { useAvatarScreen, useWearAvatar, type PlayerAvatar } from '@joutio/client/player'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
-import { useUpdateAvatar } from '@joutio/client/me'
-import { useProfileSaveError } from '../hooks/use-settings'
 import { showPremium } from '@/features/premium'
-import { useMyBadges, useMyRewards } from '@/features/profile'
-import { formatNumber } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { useTabParam } from '@/shared/use-tab-param'
-import { loadAvatarStyle, parseAvatarOptions, previewAvatar, type AvatarDraft } from '@/shared/avatar'
+import { avatarImage, loadAvatarStyle } from '@/shared/avatar'
 import { t as avatarLabel } from '@/shared/avatar/i18n'
-import { defaultOptionsFor, getAvatarStyle, humanizeVariant, isAvatarStyleLoaded, NONE_LABEL_KEY, type AvatarStyleSection } from '@/shared/avatar/styles'
-import type { AvatarStyleId } from '@/shared/avatar/styles/types'
+import { getAvatarStyle, humanizeVariant, isAvatarStyleLoaded, NONE_LABEL_KEY, type AvatarStyleSection } from '@/shared/avatar/styles'
 import { ROUTES } from '@/shared/routes'
+import { toast } from '@/shared/toast'
 import { Avatar, ColorSwatch, JoutioTabs, MobileTopBar, OptionTile, RadioGroup, RewardCard, Screen, SectionHeader, TabsScrollView, type TabsScrollPage } from '@/ui'
-import { styleEntries, type StyleEntry } from '../lib/avatar-styles'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { avatarStylesOf, BASE_AVATAR, withStyle } from '../lib/avatar-styles'
 
 const STYLES_TO_LOAD = ['micah', 'lorelei', 'notionists'] as const
 
@@ -36,39 +32,27 @@ function variantLabel(section: AvatarStyleSection, variant: string) {
 }
 
 /**
- * Un autre style part de ses réglages de référence, fond conservé ; l'avatar de base n'a aucun réglage. Tant que le
- * style charge, ses réglages de référence sont inconnus : on ne lit pas sa définition (elle lèverait).
- */
-function withStyle(draft: AvatarDraft, style: string): AvatarDraft {
-  if (style === draft.style) return draft
-  if (style === 'base') return { style: 'base' }
-  if (!isAvatarStyleLoaded(style)) return { style }
-  return { ...(defaultOptionsFor(style as AvatarStyleId) as AvatarDraft), style, ...(draft.backgroundColor ? { backgroundColor: draft.backgroundColor } : {}) }
-}
-
-/**
  * Éditeur d'avatar (`design/specs/screens/avatar.md`), identique à `joutio-mobile` : onglet Style, puis **un onglet par
  * partie** du style choisi (yeux, sourcils, nez…, 2026-11-14), avec ses variantes (« Aucun » si l'élément est
  * facultatif) et sa couleur. La barre défile ; seuls l'onglet ouvert et ses voisins sont rendus.
  * Les vignettes suivent une grille adaptative (largeur minimale, 3 colonnes sur un téléphone). L'avatar de base est
  * celui du Profil, les initiales, sans aucun réglage : avec lui, seul l'onglet Style reste (2026-11-12). Aperçu fixe de
- * 140 px, l'avatar seul sans cadre de rang ; Enregistrer (actif au premier changement) met `me` à jour sur place, restauré si le
- * BFF refuse.
+ * 140 px, l'avatar seul sans cadre de rang ; Enregistrer (actif au premier changement) porte l'avatar, puis ferme.
  */
 export function AvatarEditorPage() {
   const t = useT()
   const navigate = useNavigate()
   const language = useLanguageStore((state) => state.language)
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
-  const rewards = useMyRewards(useSessionStore(selectUserId) ?? undefined)
-  const badges = useMyBadges()
-  const save = useUpdateAvatar(me?.userId ?? '')
-  const saveError = useProfileSaveError()
-  const [initial] = useState(() => parseAvatarOptions(me?.avatarOptions))
-  const [draft, setDraft] = useState<AvatarDraft>(initial)
+  const pseudonym = useSessionScreen().data?.player?.pseudonym ?? ''
+  const screen = useAvatarScreen().data
+  const save = useWearAvatar()
+  const worn = screen?.locker.avatar ?? BASE_AVATAR
+  // Le choix part de l'avatar porté ; tant que le casier n'est pas lu, il reste vide.
+  const [picked, setPicked] = useState<PlayerAvatar | null>(null)
+  const choice = picked ?? worn
   const [tab, setTab] = useTabParam<string>(null, 'style')
   const [ready, setReady] = useState(() => STYLES_TO_LOAD.every((style) => isAvatarStyleLoaded(style)))
-  const userId = me?.userId ?? ''
+  const seed = screen?.locker.playerId ?? ''
 
   // Tous les styles sont rendus dans les cartes : on les charge une fois, puis l'aperçu est synchrone.
   useEffect(() => {
@@ -80,33 +64,25 @@ export function AvatarEditorPage() {
   }, [])
 
   const close = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.editProfile, { replace: true }))
-  const preview = (next: AvatarDraft) => previewAvatar(userId, next)
-  const dicebear = draft.style !== 'base' && isAvatarStyleLoaded(draft.style)
-  const definition = useMemo(() => (dicebear ? getAvatarStyle(draft.style) : undefined), [dicebear, draft.style])
+  const preview = (avatar: PlayerAvatar) => avatarImage(avatar, seed)
+  const styleId = choice.style.toLowerCase()
+  const dicebear = choice.style !== 'BASE' && ready
+  const definition = useMemo(() => (dicebear ? getAvatarStyle(styleId) : undefined), [dicebear, styleId])
   const sections = useMemo(() => (definition?.groups ?? []).flatMap((group) => group.sections), [definition])
   const tabs = [{ value: 'style', label: t('avatar.tabStyle') }, ...sections.map((item) => ({ value: item.id, label: avatarLabel(item.labelKey) }))]
-  const changed = JSON.stringify(draft) !== JSON.stringify(initial)
-
-  // Choisir un style suppose ses réglages de référence : on attend la fin du chargement.
-  const chooseStyle = (style: string) => ready && setDraft(withStyle(draft, style))
-  const rule = (entry: StyleEntry) => {
-    if (entry.kind === 'free') return t('avatar.ruleFree')
-    if (entry.kind === 'premium') return t('avatar.rulePremium')
-    const badge = t('avatar.ruleMicah', { badge: entry.badgeLabel ?? t('streak.micahBadge'), count: formatNumber(entry.target ?? 7, language) })
-    return entry.usable && entry.unlockedAt
-      ? `${badge} ${t('avatar.unlockedOn', { date: new Date(entry.unlockedAt).toLocaleDateString(language, { day: 'numeric', month: 'short' }) })}`
-      : badge
-  }
+  const changed = picked !== null && JSON.stringify(picked) !== JSON.stringify(worn)
+  const styles = screen ? avatarStylesOf(screen.locker, screen.micah, choice.style, t, language) : []
+  const set = (patch: Record<string, string>) => setPicked({ ...choice, traits: { ...choice.traits, ...patch } })
 
   const section = (item: AvatarStyleSection) => {
     const title = avatarLabel(item.labelKey)
     const colorTitle = item.colorLabelKey ? avatarLabel(item.colorLabelKey) : avatarLabel('avatar.color')
-    const value = (field: string) => draft[field] ?? (definition?.defaults as Record<string, string> | undefined)?.[field]
+    const value = (field: string) => choice.traits[field] ?? (definition?.defaults as Record<string, string | undefined> | undefined)?.[field]
     const colors = item.colorField && item.colors && (
       <RadioGroup label={colorTitle} className="flex flex-wrap gap-1">
         {item.colors.map((color, index) => {
           const field = item.colorField as string
-          return <ColorSwatch key={color} color={color} label={`${colorTitle} ${index + 1}`} selected={value(field) === color} onSelect={() => setDraft({ ...draft, [field]: color })} />
+          return <ColorSwatch key={color} color={color} label={`${colorTitle} ${index + 1}`} selected={value(field) === color} onSelect={() => set({ [field]: color })} />
         })}
       </RadioGroup>
     )
@@ -120,9 +96,9 @@ export function AvatarEditorPage() {
                 <OptionTile
                   key={variant}
                   label={variant === 'none' ? avatarLabel(NONE_LABEL_KEY) : variantLabel(item, variant)}
-                  image={preview({ ...draft, [field]: variant }) ?? ''}
+                  image={preview({ ...choice, traits: { ...choice.traits, [field]: variant } }) ?? ''}
                   selected={value(field) === variant}
-                  onSelect={() => setDraft({ ...draft, [field]: variant })}
+                  onSelect={() => set({ [field]: variant })}
                 />
               )
             })}
@@ -139,17 +115,18 @@ export function AvatarEditorPage() {
     {
       value: 'style',
       content: page(
-        styleEntries(me, rewards.data, badges.data, draft.style).map((entry) => (
+        styles.map((entry) => (
           <RewardCard
-            key={entry.id}
+            key={entry.style}
             title={entry.title}
-            rule={rule(entry)}
+            rule={entry.rule}
             state={entry.state}
-            avatarName={me?.pseudonym}
-            image={preview(withStyle(draft, entry.id))}
-            progress={entry.kind === 'micah' && !entry.usable ? Math.round(((entry.done ?? 0) / Math.max(1, entry.target ?? 7)) * 100) : undefined}
-            progressLabel={entry.kind === 'micah' && !entry.usable ? t('streak.progress', { done: entry.done ?? 0, target: entry.target ?? 7 }) : undefined}
-            onSelect={entry.usable && ready ? () => chooseStyle(entry.id) : undefined}
+            avatarName={pseudonym}
+            image={preview(withStyle(choice, entry.style))}
+            progress={entry.progress}
+            progressLabel={entry.progressLabel}
+            // Choisir un style suppose ses réglages de référence : on attend la fin du chargement.
+            onSelect={entry.usable && ready ? () => setPicked(withStyle(choice, entry.style)) : undefined}
             cta={entry.state === 'premium' ? { label: t('avatar.discoverPremium'), onClick: () => showPremium() } : undefined}
           />
         )),
@@ -171,19 +148,16 @@ export function AvatarEditorPage() {
           title={t('avatar.title')}
           cancel={t('common.cancel')}
           confirm={t('settings.save')}
+          confirmLoading={save.isPending}
           confirmDisabled={!changed || save.isPending}
           onCancel={close}
-          onConfirm={() => {
-            // Optimiste : `me` change tout de suite, restauré (avec un toast) si le BFF refuse.
-            save.mutate({ avatarOptions: JSON.stringify(draft) }, { onError: saveError })
-            close()
-          }}
+          onConfirm={() => save.mutate({ body: choice }, { onSuccess: close, onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })}
         />
       }
     >
       <div className="flex h-full flex-col">
         <div className="grid flex-none justify-items-center py-3">
-          <Avatar name={me?.pseudonym ?? ''} src={preview(draft)} size="preview" />
+          <Avatar name={pseudonym} src={preview(choice)} size="preview" />
         </div>
         <div className="flex-none px-4 pb-3">
           <JoutioTabs label={t('avatar.tabs')} options={tabs} value={current} onChange={setTab} scrollable={tabs.length > 4} />

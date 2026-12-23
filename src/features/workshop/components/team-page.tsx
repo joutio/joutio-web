@@ -1,100 +1,149 @@
-import { usePlayerRef, type UserRefView } from '@joutio/client/profile'
-import type { TeamMember } from '@joutio/client/authoring'
-import { ShieldCheckIcon, TrashIcon, UserPlusIcon } from '@phosphor-icons/react'
+import type { PlayerCard } from '@joutio/client/player'
+import { useAddTopicMember, useRemoveTopicMember, useTeamCandidatesScreen, useTeamScreen, useUpdateTopicMemberRole, useWorkshopTopicScreen, type TeamMemberItem } from '@joutio/client/workshop'
+import { ShieldCheckIcon, TrashIcon, UserPlusIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
+import { showPremium } from '@/features/premium'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
-import { topicName } from '@/shared/topics'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { EmptyState, IconButton, ListRow, MobileSheet, MobileTopBar, PlayerRow, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
-import { usePlayerSearch, useTeam, useTeamChange, useWorkshop } from '../hooks/use-workshop'
+import { Button, EmptyState, IconButton, ListRow, MobileSheet, MobileTopBar, PlayerRow, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
+import { useWorkshopCommand } from '../hooks/use-workshop'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
-function MemberRow({ member, last, onOpen }: { member: TeamMember; last: boolean; onOpen?: () => void }) {
+/** Un membre : sa ligne ouvre la gestion de son rôle ; celle du créateur, non modifiable, ouvre sa fiche. */
+function MemberRow({ member, last, disabled, onManage }: { member: TeamMemberItem; last: boolean; disabled: boolean; onManage?: () => void }) {
   const t = useT()
-  const src = useUserAvatar(member)
   const identity = usePlayerIdentity()
+  const src = usePlayerAvatar(member.player)
   const creator = member.role === 'CREATOR'
-  // La ligne d'un membre ouvre la gestion de son rôle ; celle du créateur, non modifiable, ouvre sa fiche.
   return (
     <PlayerRow
-      name={member.pseudonym}
-      premium={identity.premium(member)}
+      name={member.player.pseudonym}
+      premium={member.player.premium}
       src={src}
       sub={creator ? t('workshop.creator') : undefined}
-      chevron={creator || Boolean(onOpen)}
-      onClick={creator ? identity.open(member.userId) : onOpen}
+      chevron={creator || Boolean(onManage)}
+      disabled={disabled}
+      onClick={creator ? identity.open(member.player.playerId) : onManage}
       last={last}
     />
   )
 }
 
-/** Un joueur trouvé, composé depuis `profile` et `user-status` ; un compte suspendu n'est pas proposé. */
-function CandidateRow({ userId, last, onPick }: { userId: string; last: boolean; onPick: (player: UserRefView) => void }) {
-  const player = usePlayerRef(userId).data
-  const src = useUserAvatar({ userId, avatarOptions: player?.avatarOptions ?? null })
-  const identity = usePlayerIdentity()
-  if (!player) return <Skeleton shape="row" />
+/** Un joueur à inviter ; un compte suspendu n'est pas proposé. */
+function CandidateRow({ player, last, disabled, onPick }: { player: PlayerCard; last: boolean; disabled: boolean; onPick: () => void }) {
+  const src = usePlayerAvatar(player)
   if (player.suspended) return null
-  return <PlayerRow name={player.pseudonym} premium={identity.premium(player, userId)} src={src} chevron onClick={() => onPick(player)} last={last} />
+  return <PlayerRow name={player.pseudonym} premium={player.premium} src={src} chevron disabled={disabled} onClick={onPick} last={last} />
 }
 
 /**
- * Équipe (`creation.md` § 1 et § 7, lab `Team`) : Administrateurs (créateur compris, non modifiable) et Rédacteurs.
- * Une ligne ouvre une feuille : changer le rôle, retirer après confirmation. + invite un rédacteur (recherche de
- * joueurs). Un administrateur doit être Premium : le BFF refuse sinon.
+ * Équipe (`creation.md` § 1 et § 7, `TeamScreen`), comme le mobile : Administrateurs (créateur compris, non modifiable)
+ * et Rédacteurs. Une ligne ouvre une feuille : changer le rôle, retirer après confirmation. + invite un rédacteur parmi
+ * les joueurs hors de l'équipe (`TeamCandidatesScreen`) ; sans équipe Premium, la feuille Premium s'ouvre. Un
+ * administrateur doit être Premium : le serveur refuse sinon.
  */
 export function TeamPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const { topicId = '' } = useParams()
   const back = useBack(ROUTES.myTopic(topicId))
-  const { topic, permissions } = useWorkshop(topicId)
-  const team = useTeam(topicId)
-  const change = useTeamChange(topicId)
-  const [selected, setSelected] = useState<TeamMember>()
+  const topic = useWorkshopTopicScreen(topicId).data
+  const team = useTeamScreen(topicId)
+  const addMember = useAddTopicMember()
+  const updateRole = useUpdateTopicMemberRole()
+  const removeMember = useRemoveTopicMember()
+  const change = useWorkshopCommand({ error: 'workshop.teamError', description: 'workshop.teamErrorText' })
+  const [selected, setSelected] = useState<TeamMemberItem>()
   const [inviteOpen, setInviteOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const search = useDebounced(query.trim(), 250)
-  const players = usePlayerSearch(search)
-  const members = team.data ?? []
-  const admins = members.filter((member) => member.role !== 'WRITER').sort((a, b) => (a.role === 'CREATOR' ? -1 : b.role === 'CREATOR' ? 1 : 0))
-  const writers = members.filter((member) => member.role === 'WRITER')
-  const candidates = (players.data?.playerIds ?? []).filter((userId) => !members.some((member) => member.userId === userId))
-  const manageable = Boolean(permissions?.canManageTeam)
+  const q = useDebounced(query.trim(), 250)
+  const candidates = useTeamCandidatesScreen(topicId, q)
+  const actions = team.data?.actions ?? []
+  const manage = actions.includes('MANAGE_TEAM')
+  const addMembers = actions.includes('ADD_MEMBERS')
+  const members = team.data?.members ?? []
+  const found = candidates.data?.players ?? []
+  const name = topic ? topic.names[language] || topic.names.fr : undefined
 
-  const confirmRemove = (member: TeamMember) =>
+  const confirmRemove = (member: TeamMemberItem) =>
     showDialog({
       sheet: true,
       tone: 'danger',
       icon: TrashIcon,
-      title: t('workshop.removeTitle', { name: member.pseudonym }),
+      title: t('workshop.removeTitle', { name: member.player.pseudonym }),
       message: t('workshop.removeText'),
       actions: [
-        { label: t('workshop.remove'), variant: 'tinted', tone: 'destructive', onClick: () => change.mutate({ action: 'remove', userId: member.userId }) },
+        {
+          label: t('workshop.remove'),
+          variant: 'tinted',
+          tone: 'destructive',
+          onClick: () => change.run(() => removeMember.mutateAsync({ path: { topicId, memberId: member.player.playerId } })),
+        },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
     })
 
-  const section = (title: string, list: readonly TeamMember[]) => (
+  const section = (title: string, list: readonly TeamMemberItem[]) => (
     <section className="grid gap-3">
-      <SectionHeader title={`${title} · ${list.length}`} />
+      <SectionHeader title={t('common.labelCount', { label: title, count: list.length })} />
       {list.length > 0 && (
         <div className={CARD}>
           {list.map((member, index) => (
-            <MemberRow key={member.userId} member={member} onOpen={manageable ? () => setSelected(member) : undefined} last={index === list.length - 1} />
+            <MemberRow
+              key={member.player.playerId}
+              member={member}
+              disabled={change.pending}
+              onManage={manage ? () => setSelected(member) : undefined}
+              last={index === list.length - 1}
+            />
           ))}
         </div>
       )}
     </section>
   )
+
+  const content = () => {
+    if (team.isPending)
+      return (
+        <div className="grid gap-2" aria-label={t('common.loading')}>
+          <Skeleton shape="row" />
+          <Skeleton shape="row" />
+        </div>
+      )
+    if (team.isError)
+      return (
+        <EmptyState
+          icon={WarningCircleIcon}
+          title={t('workshop.teamUnavailable')}
+          action={
+            <Button loading={team.isRefetching} onClick={() => void team.refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      )
+    return (
+      <>
+        {section(
+          t('workshop.admins'),
+          members.filter((member) => member.role !== 'WRITER'),
+        )}
+        {section(
+          t('workshop.writers'),
+          members.filter((member) => member.role === 'WRITER'),
+        )}
+        <p className="jo-type-caption m-0 text-pretty text-jo-muted">{t('workshop.rolesText')}</p>
+      </>
+    )
+  }
 
   return (
     <Screen
@@ -105,13 +154,14 @@ export function TeamPage() {
           title={t('workshop.team')}
           onBack={back}
           right={
-            permissions?.canAddMembers ? (
+            manage ? (
               <IconButton
                 icon={UserPlusIcon}
                 label={t('workshop.invite')}
                 variant="plain"
                 tone="accent"
                 onClick={() => {
+                  if (!addMembers) return showPremium('team')
                   setQuery('')
                   setInviteOpen(true)
                 }}
@@ -122,18 +172,21 @@ export function TeamPage() {
       }
       overlay={
         <>
-          <MobileSheet open={selected !== undefined} onClose={() => setSelected(undefined)} title={selected?.pseudonym ?? ''}>
+          <MobileSheet open={selected !== undefined} onClose={() => setSelected(undefined)} title={selected?.player.pseudonym ?? ''}>
             {selected && (
               <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
-                <ListRow
-                  icon={ShieldCheckIcon}
-                  label={t(selected.role === 'ADMIN' ? 'workshop.makeWriter' : 'workshop.makeAdmin')}
-                  control="none"
-                  onClick={() => {
-                    change.mutate({ action: 'updateRole', userId: selected.userId, role: selected.role === 'ADMIN' ? 'WRITER' : 'ADMIN' })
-                    setSelected(undefined)
-                  }}
-                />
+                {addMembers && (
+                  <ListRow
+                    icon={ShieldCheckIcon}
+                    label={t(selected.role === 'ADMIN' ? 'workshop.makeWriter' : 'workshop.makeAdmin')}
+                    control="none"
+                    onClick={() => {
+                      const role = selected.role === 'ADMIN' ? 'WRITER' : 'ADMIN'
+                      change.run(() => updateRole.mutateAsync({ path: { topicId, memberId: selected.player.playerId }, body: { role } }))
+                      setSelected(undefined)
+                    }}
+                  />
+                )}
                 <ListRow
                   icon={TrashIcon}
                   label={t('workshop.removeMember')}
@@ -148,29 +201,32 @@ export function TeamPage() {
               </div>
             )}
           </MobileSheet>
-          <MobileSheet open={inviteOpen} onClose={() => setInviteOpen(false)} title={t('workshop.invite')} subtitle={topic ? topicName(topic.names, language) : undefined} tall>
+          <MobileSheet open={inviteOpen} onClose={() => setInviteOpen(false)} title={t('workshop.invite')} subtitle={name} tall>
             <div className="grid gap-3">
               <div className="sticky top-0 z-10 bg-jo-surface pb-1">
                 <SearchField value={query} onChange={setQuery} placeholder={t('social.search')} label={t('social.search')} />
               </div>
-              {candidates.length > 0 ? (
+              {found.length > 0 ? (
                 <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
-                  {candidates.map((userId, index) => (
+                  {found.map(({ player }, index) => (
                     <CandidateRow
-                      key={userId}
-                      userId={userId}
-                      onPick={(player) => {
-                        change.mutate(
-                          { action: 'add', userId, role: 'WRITER' },
-                          { onSuccess: () => toast.success(t('workshop.joined', { name: player.pseudonym })) },
+                      key={player.playerId}
+                      player={player}
+                      disabled={change.pending}
+                      onPick={() =>
+                        change.run(
+                          () => addMember.mutateAsync({ path: { topicId }, body: { playerId: player.playerId, role: 'WRITER' } }),
+                          () => {
+                            setInviteOpen(false)
+                            toast.success(t('workshop.joined', { name: player.pseudonym }))
+                          },
                         )
-                        setInviteOpen(false)
-                      }}
-                      last={index === candidates.length - 1}
+                      }
+                      last={index === found.length - 1}
                     />
                   ))}
                 </div>
-              ) : search.length >= 2 && !players.isPending ? (
+              ) : q !== '' && candidates.data ? (
                 <EmptyState icon={UserPlusIcon} title={t('social.noPlayer')} description={t('social.noPlayerText')} />
               ) : (
                 <p className="jo-type-callout m-0 text-jo-muted">{t('workshop.inviteHint')}</p>
@@ -180,18 +236,7 @@ export function TeamPage() {
         </>
       }
     >
-      {team.isPending ? (
-        <div className="grid gap-2 px-4 pt-1">
-          <Skeleton shape="row" />
-          <Skeleton shape="row" />
-        </div>
-      ) : (
-        <div className="grid gap-6 px-4 pt-1 pb-8">
-          {section(t('workshop.admins'), admins)}
-          {section(t('workshop.writers'), writers)}
-          <p className="jo-type-caption m-0 text-pretty text-jo-muted">{t('workshop.rolesText')}</p>
-        </div>
-      )}
+      <div className="grid gap-6 px-4 pt-1 pb-8">{content()}</div>
     </Screen>
   )
 }

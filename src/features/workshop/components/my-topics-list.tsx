@@ -1,30 +1,29 @@
-import type { TopicCardView } from '@joutio/client/topics'
-import { MAX_NAME, MIN_QUESTIONS, todoTotal } from '@joutio/client/authoring'
-import { PencilSimpleIcon, PlusIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createTopicSchema } from '@joutio/client/authoring'
-import { useState } from 'react'
+import { contentOfPages } from '@joutio/client/core'
+import { createTopicSchema, MAX_NAME, useCreateTopic, useWorkshopScreen, type CreationQuotaItem, type WorkshopTopicItem } from '@joutio/client/workshop'
+import { PencilSimpleIcon, PlusIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
-import { useLanguageStore, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
+import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { toCategoryCode, topicName } from '@/shared/topics'
-import { Button, EmptyState, Field, ListRow, MobileSheet, Notice, SectionHeader, Skeleton, TopicRow, tokens, type CategoryCode } from '@/ui'
-import { useCreateTopic, useCreationLimits, useFrozen, useMyTopics, useSameNameTopic, useTopicTodo } from '../hooks/use-workshop'
+import { Button, EmptyState, FeedFooter, Field, ListRow, MobileSheet, Notice, SectionHeader, Skeleton, TopicRow, tokens, type CategoryCode } from '@/ui'
+import { useSameNameTopic, useWorkshopCommand } from '../hooks/use-workshop'
 import { FrozenNotice } from './frozen-notice'
 import { UniverseSheet } from './workshop-sheets'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
 /** Nouveau sujet : le nom et l'univers suffisent, le reste se règle sur la page du sujet. */
-function CreateTopicSheet({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (topic: { name: string; category: CategoryCode }) => void }) {
+function CreateTopicSheet({ open, busy, onClose, onCreate }: { open: boolean; busy: boolean; onClose: () => void; onCreate: (topic: { name: string; category: CategoryCode }) => void }) {
   const t = useT()
-  const form = useForm({ resolver: zodResolver(createTopicSchema), mode: 'onChange', defaultValues: { name: '', category: 'GENERAL' } })
-  const [name, categoryValue] = useWatch({ control: form.control, name: ['name', 'category'] })
-  const category = toCategoryCode(categoryValue)
+  // Le nom se valide ; l'univers, choisi dans sa feuille, est toujours un code valide.
+  const form = useForm({ resolver: zodResolver(createTopicSchema.pick({ name: true })), mode: 'onChange', defaultValues: { name: '' } })
+  const name = useWatch({ control: form.control, name: 'name' })
+  const [category, setCategory] = useState<CategoryCode>('GENERAL')
   const [universeOpen, setUniverseOpen] = useState(false)
   const sameName = useSameNameTopic(name)
-  const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   return (
     <>
@@ -33,7 +32,7 @@ function CreateTopicSheet({ open, onClose, onCreate }: { open: boolean; onClose:
         onClose={onClose}
         title={t('workshop.newTopic')}
         footer={
-          <Button full size="L" disabled={!form.formState.isValid} onClick={() => void form.handleSubmit((values) => onCreate({ name: values.name, category: toCategoryCode(values.category) }))()}>
+          <Button full size="L" loading={busy} disabled={!form.formState.isValid} onClick={() => void form.handleSubmit((values) => onCreate({ name: values.name, category }))()}>
             {t('workshop.createDraft')}
           </Button>
         }
@@ -51,7 +50,7 @@ function CreateTopicSheet({ open, onClose, onCreate }: { open: boolean; onClose:
               tone="warning"
               title={t('workshop.duplicateName')}
               action={{ label: t('workshop.duplicateNameOpen'), onClick: () => void navigate(ROUTES.topic(sameName.topicId)) }}
-              message={topicName(sameName.names, language)}
+              message={sameName.name}
             />
           )}
           <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
@@ -60,121 +59,136 @@ function CreateTopicSheet({ open, onClose, onCreate }: { open: boolean; onClose:
           <p className="jo-type-caption m-0 text-pretty text-jo-muted">{t('workshop.newTopicText')}</p>
         </div>
       </MobileSheet>
-      <UniverseSheet open={open && universeOpen} value={category} onClose={() => setUniverseOpen(false)} onChange={(code) => form.setValue('category', code, { shouldValidate: true })} />
+      <UniverseSheet open={open && universeOpen} value={category} onClose={() => setUniverseOpen(false)} onChange={setCategory} />
     </>
   )
 }
 
+const topicSub = (item: WorkshopTopicItem, quota: CreationQuotaItem, t: ReturnType<typeof useT>) =>
+  item.status === 'DRAFT'
+    ? t('workshop.draftSub', { count: item.questions, min: quota.minimumPlayableQuestions })
+    : t(item.questions > 1 ? 'workshop.publishedSubMany' : 'workshop.publishedSubOne', { count: item.questions })
+
 /**
  * Mes sujets (`design/specs/screens/creation.md`, lab `/screens/creation?view=compact`) : onglet **Création** de
- * l'Accueil (2026-11-13, remplace l'entrée par Réglages). « Créer un sujet » en tête, puis « À traiter » (questions à
- * valider, signalements ouverts, pastille) et Mes sujets ; Premium au-delà du sujet publié gratuit. Un sujet s'ouvre
- * sur Mon sujet, brouillon ou publié.
+ * l'Accueil (2026-11-13, remplace l'entrée par Réglages). « Créer un sujet » en tête, puis « À traiter » (`todo` de
+ * l'écran, avec une pastille) et Mes sujets, en pages. Les plafonds sont jugés par le serveur : un refus ouvre la feuille
+ * Premium. Un sujet s'ouvre sur Mon sujet, brouillon ou publié.
  */
 export function MyTopicsList() {
   const t = useT()
   const navigate = useNavigate()
-  const language = useLanguageStore((state) => state.language)
-  const topics = useMyTopics()
-  const todo = useTopicTodo()
-  const create = useCreateTopic()
-  const { premium, limits, askPremium } = useCreationLimits()
-  const { frozen, published } = useFrozen()
+  const workshop = useWorkshopScreen()
+  const createTopic = useCreateTopic()
+  const create = useWorkshopCommand({ error: 'workshop.createError' })
   const [createOpen, setCreateOpen] = useState(false)
   const [createKey, setCreateKey] = useState(0)
-  const list = topics.data?.content ?? []
-  const count = (topic: TopicCardView) => todoTotal(todo.data?.find((item) => item.topicId === topic.topicId))
-  const pending = list.filter((topic) => count(topic) > 0)
-  const others = list.filter((topic) => count(topic) === 0)
+  const first = workshop.data?.pages[0]
+  const topics = useMemo(() => contentOfPages(workshop.data?.pages, (page) => page.topics), [workshop.data])
 
   const openCreate = () => {
-    if (!premium && published >= limits.publishedTopics) return askPremium(frozen ? 'frozen' : 'topics')
     setCreateKey((key) => key + 1)
     setCreateOpen(true)
   }
-  const sub = (topic: TopicCardView) =>
-    topic.status === 'DRAFT' ? t('workshop.draftSub', { count: topic.questionsCount, min: MIN_QUESTIONS }) : t(topic.questionsCount > 1 ? 'workshop.publishedSubMany' : 'workshop.publishedSubOne', { count: topic.questionsCount })
-  const rows = (items: readonly TopicCardView[], badge: boolean) => (
+  const rows = (items: readonly WorkshopTopicItem[], quota: CreationQuotaItem) => (
     <div className={CARD}>
-      {items.map((topic, index) => (
+      {items.map((item, index) => (
         <TopicRow
-          key={topic.topicId}
-          title={topicName(topic.names, language)}
-          official={topic.official ?? false}
-          category={toCategoryCode(topic.category)}
-          pictogram={topic.pictogramUrl ?? undefined}
-          image={topic.imageUrl ?? undefined}
-          sub={sub(topic)}
-          badge={badge ? count(topic) : undefined}
-          disabled={topic.topicId.startsWith('pending-')}
-          onClick={() => void navigate(ROUTES.myTopic(topic.topicId))}
+          key={item.topic.topicId}
+          title={item.topic.name}
+          official={item.topic.official}
+          category={item.topic.category}
+          pictogram={item.topic.pictogramUrl ?? undefined}
+          image={item.topic.bannerUrl ?? undefined}
+          sub={topicSub(item, quota, t)}
+          badge={item.todo || undefined}
+          onClick={() => void navigate(ROUTES.myTopic(item.topic.topicId))}
           last={index === items.length - 1}
         />
       ))}
     </div>
   )
 
-  return (
-    <>
-      <CreateTopicSheet
-        key={createKey}
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onCreate={({ name, category }) => {
-          setCreateOpen(false)
-          create.mutate({ name, category }, { onSuccess: ({ id }) => void navigate(ROUTES.myTopic(id)) })
-        }}
-      />
-      {topics.isPending ? (
+  const content = () => {
+    if (workshop.isPending)
+      return (
         <div className="grid gap-2 px-4" aria-label={t('common.loading')}>
           {[0, 1, 2].map((index) => (
             <Skeleton key={index} shape="row" className="h-16" />
           ))}
         </div>
-      ) : topics.isError ? (
+      )
+    if (!first)
+      return (
         <EmptyState
           className="pt-8"
           icon={WarningCircleIcon}
           title={t('workshop.topicsError')}
           description={t('home.errorText')}
           action={
-            <Button loading={topics.isRefetching} onClick={() => void topics.refetch()}>
+            <Button loading={workshop.isRefetching} onClick={() => void workshop.refetch()}>
               {t('common.retry')}
             </Button>
           }
         />
-      ) : list.length === 0 ? (
+      )
+    const { quota } = first
+    if (topics.length === 0 && first.todo.length === 0)
+      return (
         <EmptyState
           className="pt-8"
           icon={PencilSimpleIcon}
           title={t('workshop.emptyTitle')}
-          description={t('workshop.emptyText', { min: MIN_QUESTIONS })}
+          description={t('workshop.emptyText', { min: quota.minimumPlayableQuestions })}
           action={
             <Button full onClick={openCreate}>
               {t('workshop.create')}
             </Button>
           }
         />
-      ) : (
-        <div className="grid gap-6 px-4">
-          <Button full icon={PlusIcon} onClick={openCreate}>
-            {t('workshop.create')}
-          </Button>
-          {frozen && <FrozenNotice published={published} limit={limits.publishedTopics} />}
-          {pending.length > 0 && (
-            <section className="grid gap-3">
-              <SectionHeader title={t('workshop.todo')} />
-              {rows(pending, true)}
-            </section>
-          )}
-          {others.length > 0 && (
-            <section className="grid gap-3">
-              {pending.length > 0 && <SectionHeader title={t('pending.creation')} />}
-              {rows(others, false)}
-            </section>
-          )}
-        </div>
-      )}
+      )
+    const waiting = new Set(first.todo.map((item) => item.topic.topicId))
+    const others = topics.filter((item) => !waiting.has(item.topic.topicId))
+    return (
+      <div className="grid gap-6 px-4">
+        <Button full icon={PlusIcon} onClick={openCreate}>
+          {t('workshop.create')}
+        </Button>
+        {quota.frozen && <FrozenNotice quota={quota} />}
+        {first.todo.length > 0 && (
+          <section className="grid gap-3">
+            <SectionHeader title={t('workshop.todo')} />
+            {rows(first.todo, quota)}
+          </section>
+        )}
+        {others.length > 0 && (
+          <section className="grid gap-3">
+            {first.todo.length > 0 && <SectionHeader title={t('pending.creation')} />}
+            {rows(others, quota)}
+          </section>
+        )}
+        <FeedFooter {...feedFooterProps(workshop)} endLabel={t('profile.topicsEnd')} />
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <CreateTopicSheet
+        key={createKey}
+        open={createOpen}
+        busy={create.pending}
+        onClose={() => setCreateOpen(false)}
+        onCreate={({ name, category }) =>
+          create.run(() =>
+            createTopic.mutateAsync({ body: { names: { fr: name }, description: null, category, bannerUrl: null } }).then(({ topicId }) => {
+              setCreateOpen(false)
+              void navigate(ROUTES.myTopic(topicId))
+            }),
+          )
+        }
+      />
+      {content()}
     </>
   )
 }

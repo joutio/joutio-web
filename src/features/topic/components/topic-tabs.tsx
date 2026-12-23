@@ -1,71 +1,28 @@
-import type { GameHistoryItemView } from '@joutio/client/profile'
-import type { GameOutcome } from '@joutio/client/game'
-import type { LeaderboardEntryView, TopicOverviewView } from '@joutio/client/topics'
-import { SwordIcon, TrophyIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import type { MatchItem } from '@joutio/client/game'
+import { titleLabel, type LeaderboardRowItem, type MasteryItem, type TopicTitleItem } from '@joutio/client/topics'
+import { SwordIcon, TrophyIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
+import { finishedMatches, groupByDay, matchOutcome, matchScore } from '@/shared/match'
 import { ROUTES } from '@/shared/routes'
-import { tierOf } from '@/shared/tier'
-import { toCategoryCode } from '@/shared/topics'
-import { Button, EmptyState, MatchRow, PlayerRow, Podium, SectionHeader, Skeleton, TitleRow, tokens, type MatchOutcome } from '@/ui'
-import { useHistory } from '@joutio/client/profile'
-import { titleLabel, useTopicLeaderboard } from '@joutio/client/topics'
-import { selectUserId, useSessionStore } from '@/lib/session'
-import { useMyTitles, useWearTitle } from '../hooks/use-topic'
-import { GAMES_SIZE } from '../lib/board'
-import { dayLabel, formatNumber, MASTERY_TIERS, MASTERY_XP } from '../lib/format'
-
-const OUTCOMES: Partial<Record<GameOutcome, MatchOutcome>> = { WIN: 'win', LOSS: 'loss', DRAW: 'draw' }
+import { Button, EmptyState, MatchRow, PlayerRow, Podium, SectionHeader, TitleRow } from '@/ui'
+import { useWearTitle } from '../hooks/use-topic'
+import { dayLabel, formatNumber } from '../lib/format'
 
 /** Rang à partir duquel la ligne du joueur passe en barre fixe (hors du top 10). */
 export const BOARD_TOP = 10
 
-function Rows() {
-  return (
-    <>
-      <Skeleton shape="row" />
-      <Skeleton shape="row" />
-      <Skeleton shape="row" />
-    </>
-  )
-}
-
-function ErrorState({ title, retrying, onRetry }: { title: string; retrying: boolean; onRetry: () => void }) {
-  const t = useT()
-  return (
-    <EmptyState
-      icon={WarningCircleIcon}
-      title={title}
-      description={t('home.errorText')}
-      action={
-        <Button loading={retrying} onClick={onRetry}>
-          {t('common.retry')}
-        </Button>
-      }
-    />
-  )
-}
-
-/** Onglet Parties : mes 10 dernières parties du sujet, groupées par jour. */
-export function GamesTab({ topicId }: { topicId: string }) {
+/** Onglet Parties : mes 10 dernières parties du sujet (`TopicScreen.recentGames`), groupées par jour. */
+export function GamesTab({ topicId, games }: { topicId: string; games: readonly MatchItem[] }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
-  // Mes dernières parties du sujet : le BFF n'expose pas celles de tous les joueurs (`fiche-sujet.md` § 5).
-  const games = useHistory(useSessionStore(selectUserId) ?? undefined, { topicId, outcome: 'ALL', sort: 'RECENT' })
-  // Parties terminées seulement : une partie en attente ou annulée n'a pas d'issue à montrer.
-  const finished = (games.data?.pages.flatMap((page) => page.content) ?? []).slice(0, GAMES_SIZE).filter((game) => OUTCOMES[game.outcome])
-  const groups: { day: string; games: GameHistoryItemView[] }[] = []
-  for (const game of finished) {
-    const day = dayLabel(new Date(game.playedAt), language, { today: t('topic.today'), yesterday: t('topic.yesterday') })
-    const last = groups[groups.length - 1]
-    if (last?.day === day) last.games.push(game)
-    else groups.push({ day, games: [game] })
-  }
-  const sub = (game: GameHistoryItemView) =>
-    game.opponentType === 'BOT' ? t('topic.training') : game.xp === null ? undefined : `${game.xp >= 0 ? '+' : '−'}${formatNumber(Math.abs(game.xp), language)} XP`
+  // Parties terminées seulement : une partie en cours ou annulée n'a pas d'issue à montrer.
+  const groups = groupByDay(finishedMatches(games), (game) => game.playedAt, (date) => dayLabel(date, language, { today: t('topic.today'), yesterday: t('topic.yesterday') }))
+  const sub = (game: MatchItem) =>
+    game.opponentType === 'BOT' ? t('topic.training') : game.xp === null ? undefined : t('common.xpSigned', { sign: game.xp >= 0 ? '+' : '−', xp: formatNumber(Math.abs(game.xp), language) })
 
   return (
     <div className="grid gap-4 px-4">
@@ -77,29 +34,25 @@ export function GamesTab({ topicId }: { topicId: string }) {
           </Button>
         }
       />
-      {games.isPending ? (
-        <Rows />
-      ) : games.isError ? (
-        <ErrorState title={t('topic.gamesError')} retrying={games.isRefetching} onRetry={() => void games.refetch()} />
-      ) : groups.length === 0 ? (
+      {groups.length === 0 ? (
         <EmptyState icon={SwordIcon} title={t('topic.noGamesTitle')} description={t('topic.noGamesText')} />
       ) : (
         groups.map((group) => (
           <section key={group.day} className="grid gap-2">
             <span className="jo-type-caption font-semibold text-jo-muted">{group.day}</span>
             <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-              {group.games.map((game, index) => (
+              {group.items.map((game, index) => (
                 <MatchRow
                   key={game.gameId}
                   topic={game.opponent?.pseudonym ?? t(game.opponentType === 'BOT' ? 'topic.bot' : 'topic.opponent')}
-                  category={toCategoryCode(game.topic.category)}
-                  pictogram={game.topic.pictogramUrl ?? undefined}
-                  image={game.topic.imageUrl ?? undefined}
+                  category={game.topic?.category ?? 'GENERAL'}
+                  pictogram={game.topic?.pictogramUrl ?? undefined}
+                  image={game.topic?.bannerUrl ?? undefined}
                   sub={sub(game)}
-                  outcome={OUTCOMES[game.outcome] ?? 'draw'}
-                  score={`${game.myScore} · ${game.opponentScore}`}
+                  outcome={matchOutcome(game) ?? 'draw'}
+                  score={matchScore(game)}
                   bot={game.opponentType === 'BOT'}
-                  last={index === group.games.length - 1}
+                  last={index === group.items.length - 1}
                   onClick={() => void navigate(ROUTES.result(game.gameId))}
                 />
               ))}
@@ -112,10 +65,10 @@ export function GamesTab({ topicId }: { topicId: string }) {
 }
 
 /** Ligne du joueur connecté, en barre fixe quand il est hors du top 10. */
-export function MyBoardRow({ entry }: { entry: LeaderboardEntryView }) {
+export function MyBoardRow({ entry }: { entry: LeaderboardRowItem }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
-  const src = useUserAvatar(entry)
+  const src = usePlayerAvatar(entry.player)
   const identity = usePlayerIdentity()
   return (
     <div className="-mx-4 -my-2">
@@ -123,11 +76,10 @@ export function MyBoardRow({ entry }: { entry: LeaderboardEntryView }) {
         highlight
         last
         rank={entry.rank}
-        name={entry.pseudonym}
-        premium={identity.premium(entry)}
-        onClick={identity.open(entry.userId)}
+        name={entry.player.pseudonym}
+        premium={entry.player.premium}
+        onClick={identity.open(entry.player.playerId)}
         src={src}
-        tier={tierOf(entry.rating)}
         sub={t('topic.totalXp', { xp: formatNumber(entry.xp, language) })}
         trail={formatNumber(entry.xp, language)}
       />
@@ -135,40 +87,49 @@ export function MyBoardRow({ entry }: { entry: LeaderboardEntryView }) {
   )
 }
 
-/** Ligne de classement avec l'avatar du joueur (ses options DiceBear). */
-/** Une ligne ouvre la fiche du joueur (la mienne : le Profil). */
-export function BoardRow({ entry, sub, trail, highlight, last }: { entry: LeaderboardEntryView; sub: string; trail: string; highlight: boolean; last: boolean }) {
-  const src = useUserAvatar(entry)
+/** Une ligne de classement : ouvre la fiche du joueur (la mienne : le Profil). */
+export function BoardRow({ entry, highlight, last }: { entry: LeaderboardRowItem; highlight: boolean; last: boolean }) {
+  const language = useLanguageStore((state) => state.language)
+  const src = usePlayerAvatar(entry.player)
   const identity = usePlayerIdentity()
   return (
     <PlayerRow
       rank={entry.rank}
-      name={entry.pseudonym}
-      premium={identity.premium(entry)}
+      name={entry.player.pseudonym}
+      premium={entry.player.premium}
       src={src}
-      tier={tierOf(entry.rating)}
-      sub={sub}
-      trail={trail}
+      trail={formatNumber(entry.xp, language)}
       highlight={highlight}
       last={last}
-      onClick={identity.open(entry.userId)}
+      onClick={identity.open(entry.player.playerId)}
     />
   )
 }
 
-/** Onglet Classement : Top 10 depuis toujours, podium puis rangs 4 à 10. */
-export function BoardTab({ topicId }: { topicId: string }) {
-  const t = useT()
+/** Podium des trois premiers d'un classement, chacun avec son avatar. */
+export function BoardPodium({ entries }: { entries: readonly LeaderboardRowItem[] }) {
   const language = useLanguageStore((state) => state.language)
-  const navigate = useNavigate()
-  const board = useTopicLeaderboard(topicId || undefined)
-  const entries = board.data?.entries.content ?? []
-  const [first, second, third, ...rest] = entries
-  const podium = [first, second, third].filter((entry): entry is LeaderboardEntryView => entry !== undefined)
-  const avatars = [useUserAvatar(first), useUserAvatar(second), useUserAvatar(third)]
   const identity = usePlayerIdentity()
-  const sub = (entry: LeaderboardEntryView) => tokens.tier[tierOf(entry.rating)].label
+  const [first, second, third] = entries
+  const avatars = [usePlayerAvatar(first?.player), usePlayerAvatar(second?.player), usePlayerAvatar(third?.player)]
+  return (
+    <Podium
+      players={entries.slice(0, 3).map((entry, index) => ({
+        name: entry.player.pseudonym,
+        src: avatars[index],
+        value: formatNumber(entry.xp, language),
+        premium: entry.player.premium,
+        onOpen: identity.open(entry.player.playerId),
+      }))}
+    />
+  )
+}
 
+/** Onglet Classement : Top 10 depuis toujours (`TopicScreen.leaderboard`), podium puis rangs 4 à 10. */
+export function BoardTab({ topicId, rows, me }: { topicId: string; rows: readonly LeaderboardRowItem[]; me: LeaderboardRowItem | null }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const rest = rows.slice(3)
   return (
     <div className="grid gap-3 px-4">
       <SectionHeader
@@ -180,38 +141,15 @@ export function BoardTab({ topicId }: { topicId: string }) {
         }
       />
       <span className="jo-type-caption text-pretty text-jo-muted">{t('topic.boardLegend')}</span>
-      {board.isPending ? (
-        <>
-          <Skeleton shape="card" />
-          <Rows />
-        </>
-      ) : board.isError ? (
-        <ErrorState title={t('topic.boardError')} retrying={board.isRefetching} onRetry={() => void board.refetch()} />
-      ) : entries.length === 0 ? (
+      {rows.length === 0 ? (
         <EmptyState icon={TrophyIcon} title={t('topic.boardEmptyTitle')} description={t('topic.boardEmptyText')} />
       ) : (
         <>
-          <Podium
-            players={podium.map((entry, index) => ({
-              name: entry.pseudonym,
-              src: avatars[index],
-              tier: tierOf(entry.rating),
-              value: formatNumber(entry.xp, language),
-              premium: identity.premium(entry),
-              onOpen: identity.open(entry.userId),
-            }))}
-          />
+          <BoardPodium entries={rows} />
           {rest.length > 0 && (
             <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
               {rest.map((entry, index) => (
-                <BoardRow
-                  key={entry.userId}
-                  entry={entry}
-                  sub={sub(entry)}
-                  trail={formatNumber(entry.xp, language)}
-                  highlight={entry.userId === board.data?.me?.userId}
-                  last={index === rest.length - 1}
-                />
+                <BoardRow key={entry.player.playerId} entry={entry} highlight={entry.player.playerId === me?.player.playerId} last={index === rest.length - 1} />
               ))}
             </div>
           )}
@@ -221,49 +159,39 @@ export function BoardTab({ topicId }: { topicId: string }) {
   )
 }
 
-/** Onglet Progression : les sept titres du sujet et leurs conditions. Un seul porté. */
-export function ProgressTab({ overview }: { overview: TopicOverviewView }) {
+/** Onglet Progression : les sept titres du sujet (`TopicScreen.titles`) et leurs conditions. Un seul porté. */
+export function ProgressTab({ topicId, topicName, mastery, titles }: { topicId: string; topicName: string; mastery: MasteryItem; titles: readonly TopicTitleItem[] }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
-  const titles = useMyTitles()
   const wear = useWearTitle()
-  const { topic, myProgress: progress } = overview
-  const reached = progress ? MASTERY_TIERS.indexOf(progress.tier) : -1
-  // Le premier titre demande au moins une partie humaine terminée (`ProfileUpdateService.updateEquippedTitle`).
-  const played = (progress?.games ?? 0) > 0
-  const label = (tier: (typeof MASTERY_TIERS)[number]) =>
-    titleLabel({ names: topic.names, titles: overview.titles }, tier, language)
+
+  // Un titre verrouillé dit ce qui manque : le premier une partie humaine terminée, les suivants l'XP de leur seuil.
+  const progressOf = (title: TopicTitleItem, index: number) => {
+    if (title.unlockedAt !== null) return undefined
+    if (index === 0) return { value: 0, label: t('topic.oneGameLeft') }
+    return {
+      value: Math.min(100, (mastery.xp / title.xpThreshold) * 100),
+      label: t('topic.xpLeft', { xp: formatNumber(Math.max(0, title.xpThreshold - mastery.xp), language) }),
+    }
+  }
 
   return (
     <div className="grid gap-4 px-4">
       <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-        {MASTERY_TIERS.map((tier, index) => {
-          const earned = played && index <= reached
-          const key = `${topic.topicId}:${tier}`
-          return (
-            <TitleRow
-              key={tier}
-              tier={tier}
-              title={label(tier)}
-              progress={
-                !earned && index === 0
-                  ? { value: 0, label: t('topic.oneGameLeft') }
-                  : !earned && progress && index > 0
-                    ? {
-                        value: Math.min(100, (progress.xp / MASTERY_XP[tier]) * 100),
-                        label: t('topic.xpLeft', { xp: formatNumber(Math.max(0, MASTERY_XP[tier] - progress.xp), language) }),
-                      }
-                    : undefined
-              }
-              locked={!earned}
-              worn={titles.data?.equippedKey === key}
-              onWear={() => {
-                if (!wear.isPending) wear.mutate(titles.data?.equippedKey === key ? null : key)
-              }}
-              last={index === MASTERY_TIERS.length - 1}
-            />
-          )
-        })}
+        {titles.map((title, index) => (
+          <TitleRow
+            key={title.tier}
+            tier={title.tier}
+            title={titleLabel({ tier: title.tier, topicName, custom: title.title }, language)}
+            progress={progressOf(title, index)}
+            locked={title.unlockedAt === null}
+            worn={title.worn}
+            onWear={() => {
+              if (!wear.isPending) wear.mutate(title.worn ? null : { topicId, tier: title.tier })
+            }}
+            last={index === titles.length - 1}
+          />
+        ))}
       </div>
     </div>
   )

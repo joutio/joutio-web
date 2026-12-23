@@ -1,19 +1,15 @@
+import { contentOfPages } from '@joutio/client/core'
 import type { BotDifficulty } from '@joutio/client/game'
-import type { PlayerCardView } from '@joutio/client/profile'
-import { useContactCard, useContacts } from '@joutio/client/social'
+import { useSocialScreen, type PlayerRowItem, type SocialTab } from '@joutio/client/player'
 import { GlobeHemisphereWestIcon, LinkIcon, RobotIcon, UsersThreeIcon, UserPlusIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
-import { usePlayerIdentity } from '@/features/me'
 import { useT, type MessageKey } from '@/lib/i18n'
-import { selectUserId, useSessionStore } from '@/lib/session'
-import { useUserAvatar } from '@/shared/avatar'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
-import { tierOf } from '@/shared/tier'
 import { Button, EmptyState, FeedFooter, ListRow, MobileSheet, PlayerRow, RadioGroup, Segmented, Skeleton } from '@/ui'
 import { useBotDifficulty, useChallengePlayer, useCreatePrivateRoom, useStartMatchmaking, useStartTraining, type PlayTopic } from '../hooks/use-play'
 
 export type DuelStep = 'modes' | 'training' | 'player'
-type Contacts = 'following' | 'followers'
 
 /** Ordre des modes : décision du 2026-11-10 (`lancer-partie.md` § 5). */
 const MODES = [
@@ -29,34 +25,16 @@ const LEVELS: readonly { value: BotDifficulty; label: MessageKey; sub: MessageKe
   { value: 'HARD', label: 'play.levelHard', sub: 'play.levelHardSub' },
 ]
 
-function ContactRow({ userId, last, onChallenge }: { userId: string; last: boolean; onChallenge: (player: PlayerCardView) => void }) {
-  const player = useContactCard(userId, useSessionStore(selectUserId) ?? undefined).data
-  if (!player) return <Skeleton shape="row" />
-  return <ContactCard player={player} last={last} onClick={() => onChallenge(player)} />
+function ContactCard({ row, last, onClick }: { row: PlayerRowItem; last: boolean; onClick: () => void }) {
+  const src = usePlayerAvatar(row.player)
+  return <PlayerRow name={row.player.pseudonym} premium={row.player.premium} src={src} chevron onClick={onClick} last={last} />
 }
 
-function ContactCard({ player, last, onClick }: { player: PlayerCardView; last: boolean; onClick: () => void }) {
-  const src = useUserAvatar(player)
-  const identity = usePlayerIdentity()
-  return (
-    <PlayerRow
-      name={player.pseudonym}
-      premium={identity.premium(player)}
-      src={src}
-      tier={player.rating != null ? tierOf(player.rating) : undefined}
-      chevron
-      onClick={onClick}
-      last={last}
-    />
-  )
-}
-
-/** Mes abonnements ou abonnés, les plus récents d'abord, montés seulement quand l'étape est ouverte. */
-function PlayerList({ direction, onChallenge }: { direction: Contacts; onChallenge: (player: PlayerCardView) => void }) {
+/** Mes abonnements ou abonnés (écran Social), montés seulement quand l'étape est ouverte. */
+function PlayerList({ tab, onChallenge }: { tab: SocialTab; onChallenge: (row: PlayerRowItem) => void }) {
   const t = useT()
-  const userId = useSessionStore(selectUserId) ?? undefined
-  const list = useContacts({ userId, direction })
-  const players = list.data?.pages.flatMap((page) => page.content) ?? []
+  const list = useSocialScreen(tab)
+  const rows = contentOfPages(list.data?.pages, (page) => page.players)
   if (list.isPending)
     return (
       <div className="grid gap-2">
@@ -65,12 +43,12 @@ function PlayerList({ direction, onChallenge }: { direction: Contacts; onChallen
         <Skeleton shape="row" />
       </div>
     )
-  if (players.length === 0) return <EmptyState icon={UsersThreeIcon} title={t('play.noPlayerTitle')} description={t('play.noPlayerText')} />
+  if (rows.length === 0) return <EmptyState icon={UsersThreeIcon} title={t('play.noPlayerTitle')} description={t('play.noPlayerText')} />
   return (
     <>
       <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
-        {players.map((playerId, index) => (
-          <ContactRow key={playerId} userId={playerId} last={index === players.length - 1} onChallenge={onChallenge} />
+        {rows.map((row, index) => (
+          <ContactCard key={row.player.playerId} row={row} last={index === rows.length - 1} onClick={() => onChallenge(row)} />
         ))}
       </div>
       <FeedFooter {...feedFooterProps(list)} endLabel={t('play.playersEnd')} />
@@ -98,7 +76,7 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
   const wasOpen = useRef(open)
   const level = useBotDifficulty((state) => state.difficulty)
   const setLevel = useBotDifficulty((state) => state.set)
-  const [contacts, setContacts] = useState<Contacts>('following')
+  const [contacts, setContacts] = useState<SocialTab>('FOLLOWING')
   const matchmaking = useStartMatchmaking()
   const training = useStartTraining()
   const room = useCreatePrivateRoom()
@@ -118,8 +96,8 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
   const choose = (mode: (typeof MODES)[number]['id']) => {
     if (pending) return
     if (mode === 'player' || mode === 'training') return setStep(mode)
-    if (mode === 'world') matchmaking.start(topic, { onSuccess: onClose })
-    else room.start(topic, { onSuccess: onClose })
+    if (mode === 'world') matchmaking.start(topic.topicId, { onSuccess: onClose })
+    else room.start(topic.topicId, { onSuccess: onClose })
   }
 
   return (
@@ -138,7 +116,7 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
         title={t('play.levelTitle')}
         subtitle={topic.name}
         footer={
-          <Button full loading={training.isPending} onClick={() => training.start(topic, level, { onSuccess: onClose })}>
+          <Button full loading={training.isPending} onClick={() => training.start(topic.topicId, level, { onSuccess: onClose })}>
             {t('play.startTraining')}
           </Button>
         }
@@ -158,8 +136,8 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
             <Segmented
               label={t('play.contacts')}
               options={[
-                { value: 'following', label: t('play.following') },
-                { value: 'followers', label: t('play.followers') },
+                { value: 'FOLLOWING', label: t('play.following') },
+                { value: 'FOLLOWERS', label: t('play.followers') },
               ]}
               value={contacts}
               onChange={setContacts}
@@ -167,10 +145,10 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
           </div>
           {open && step === 'player' && (
             <PlayerList
-              direction={contacts}
-              onChallenge={(player) => {
+              tab={contacts}
+              onChallenge={({ player }) => {
                 onClose()
-                challenge.start({ topic, opponent: { userId: player.userId, pseudonym: player.pseudonym } })
+                challenge.start({ topic, opponent: player })
               }}
             />
           )}

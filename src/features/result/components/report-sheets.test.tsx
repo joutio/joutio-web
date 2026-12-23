@@ -2,21 +2,21 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ReportPlayerSheet } from './report-sheets'
 
-vi.mock('@joutio/client/authoring', async (original) => {
+vi.mock('@joutio/client/player', async (original) => {
   const { useState } = await import('react')
-  // `useReportUser` : la commande réussit tout de suite.
-  const useReportUser = () => {
+  // `useReportPlayer` : la commande réussit tout de suite.
+  const useReportPlayer = () => {
     const [isSuccess, setSuccess] = useState(false)
     return { isPending: false, isSuccess, mutate: () => setSuccess(true) }
   }
-  return { ...(await original<typeof import('@joutio/client/authoring')>()), useReportUser }
+  return { ...(await original<typeof import('@joutio/client/player')>()), useReportPlayer }
 })
 vi.mock('@/lib/i18n', () => ({ useT: () => (key: string) => key, useLanguageStore: () => 'fr' }))
 vi.mock('@/shared/toast', () => ({ toast: { error: vi.fn() } }))
 
 async function sendReport(onBlock?: () => void) {
   const onClose = vi.fn()
-  render(<ReportPlayerSheet open onClose={onClose} userId="u2" name="Léa" subtitle="" onBlock={onBlock} />)
+  render(<ReportPlayerSheet open onClose={onClose} playerId="u2" name="Léa" subtitle="" onBlock={onBlock} />)
   await act(async () => fireEvent.click(screen.getByText('report.player.SPAM')))
   const send = screen.getByRole('button', { name: 'report.send' })
   await waitFor(() => expect(send).toHaveProperty('disabled', false))

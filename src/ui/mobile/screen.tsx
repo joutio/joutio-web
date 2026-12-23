@@ -14,7 +14,7 @@ export type ScreenProps = {
   bottomBar?: ReactNode
   bottomNav?: ReactNode
   /**
-   * Pied d'action d'un parcours sans navigation (onboarding : Continuer) : sous le contenu, il porte lui-même la safe
+   * Pied d'action d'un parcours sans navigation (connexion : Continuer) : sous le contenu, il porte lui-même la safe
    * area. Contrairement à `bottomNav`, il ne passe jamais en rail en largeur « regular » (2026-11-20).
    */
   footer?: ReactNode

@@ -1,35 +1,47 @@
-import { isTranslated, MIN_QUESTIONS, workshopRole, questionStatus, questionText, sortQuestions, type QuestionSort, type QuestionStatus } from '@joutio/client/authoring'
+import { contentOfPages } from '@joutio/client/core'
+import { useWorkshopQuestionsScreen, useWorkshopTopicScreen, type QuestionStatus, type WorkshopQuestionFilters, type WorkshopQuestionRow } from '@joutio/client/workshop'
 import { ArrowsDownUpIcon, ListChecksIcon, MagnifyingGlassIcon, PlusIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
+import { useLanguageStore, useT, type MessageKey, type Translator } from '@/lib/i18n'
+import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { topicName } from '@/shared/topics'
 import { useBack } from '@/shared/use-back'
+import { useDebounced } from '@/shared/use-debounced'
 import { Button, Chip, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, MobileTopBar, Notice, ProgressBar, RadioGroup, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
-import { useCreationLimits, useFrozen, useTopicQuestions, useWorkshop } from '../hooks/use-workshop'
+import { useCreationQuota } from '../hooks/use-workshop'
+import { questionsLabel, reportsLabel, STATUS_LABEL } from '../lib/labels'
 import { FrozenNotice } from './frozen-notice'
-import { questionNumber } from '../lib/questions'
-import { STATUS_LABEL } from '../lib/labels'
 import { QuestionStatusIcon } from './question-status'
 
-const PAGE = 10
-type StatusFilter = 'all' | QuestionStatus
-type TranslationFilter = 'all' | 'translated' | 'untranslated'
+const PAGE_SIZE = 10
 
-/** Valeurs du domaine (`QUESTION_SORTS`), libellés traduits. « Plus signalées » n'existe qu'une fois publié. */
+type QuestionSort = NonNullable<WorkshopQuestionFilters['sort']>
+type StatusFilter = 'ALL' | QuestionStatus
+type TranslationFilter = 'ALL' | 'TRANSLATED' | 'UNTRANSLATED'
+
+/** « Plus signalées » n'existe qu'une fois publié. */
 const SORTS: readonly { value: QuestionSort; label: MessageKey }[] = [
-  { value: 'Plus récentes', label: 'workshop.sortRecent' },
-  { value: 'Plus signalées', label: 'workshop.sortReported' },
-  { value: 'Plus anciennes', label: 'workshop.sortOldest' },
-  { value: 'Ordre alphabétique', label: 'workshop.sortAlpha' },
+  { value: 'RECENT', label: 'workshop.sortRecent' },
+  { value: 'MOST_REPORTED', label: 'workshop.sortReported' },
+  { value: 'OLDEST', label: 'workshop.sortOldest' },
+  { value: 'ALPHABETICAL', label: 'workshop.sortAlpha' },
 ]
-const STATUSES: readonly StatusFilter[] = ['all', 'approved', 'pending', 'rejected', 'suspended', 'archived']
+/** « Tous les statuts » laisse de côté les archivées : on les retrouve par leur filtre. */
+const STATUSES: readonly StatusFilter[] = ['ALL', 'APPROVED', 'PENDING', 'REJECTED', 'SUSPENDED', 'ARCHIVED']
 const TRANSLATIONS: readonly { value: TranslationFilter; label: MessageKey }[] = [
-  { value: 'all', label: 'workshop.translationAll' },
-  { value: 'translated', label: 'workshop.translated' },
-  { value: 'untranslated', label: 'workshop.untranslated' },
+  { value: 'ALL', label: 'workshop.translationAll' },
+  { value: 'TRANSLATED', label: 'workshop.translated' },
+  { value: 'UNTRANSLATED', label: 'workshop.untranslated' },
 ]
+
+/** Sous-ligne : statut, signalements ouverts, traduction. */
+const questionSub = (question: WorkshopQuestionRow, t: Translator) =>
+  [
+    t(STATUS_LABEL[question.status]),
+    ...(question.openReports > 0 ? [reportsLabel(t, question.openReports)] : []),
+    t(question.translated ? 'workshop.translatedLower' : 'workshop.untranslatedLower'),
+  ].join(' · ')
 
 function Options<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
   return (
@@ -45,9 +57,9 @@ function Options<T extends string>({ label, options, value, onChange }: { label:
 }
 
 /**
- * Questions (`creation.md` § 1, lab `Questions`) : même page en brouillon et publié. Recherche et « Trier et filtrer »
- * dans l'en-tête fixe ; repère du minimum pour publier ou du plafond ; total et puce de tri ; 10 par page. Les statuts
- * de modération sont montrés aussi en brouillon (comme le mobile : un brouillon a de vrais statuts).
+ * Questions (`creation.md` § 1, `WorkshopQuestionsScreen`), comme le mobile : même page en brouillon et publié.
+ * Recherche et « Trier et filtrer » dans l'en-tête fixe, jugés par le serveur ; repère du plafond une fois publié ;
+ * total et puce de tri ; 10 par page, retour à la première à chaque recherche ou filtre.
  */
 export function QuestionsPage() {
   const t = useT()
@@ -55,58 +67,39 @@ export function QuestionsPage() {
   const language = useLanguageStore((state) => state.language)
   const { topicId = '' } = useParams()
   const back = useBack(ROUTES.myTopic(topicId))
-  const { topic, permissions } = useWorkshop(topicId)
-  const questions = useTopicQuestions(topicId)
-  const { premium, limits, askPremium } = useCreationLimits()
-  const { published, locks } = useFrozen()
-  const locked = locks(topic, workshopRole(permissions))
+  const topic = useWorkshopTopicScreen(topicId).data
+  const quota = useCreationQuota()
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const [translation, setTranslation] = useState<TranslationFilter>('all')
-  const [sort, setSort] = useState<QuestionSort>('Plus récentes')
+  const q = useDebounced(query.trim(), 250)
+  const [status, setStatus] = useState<StatusFilter>('ALL')
+  const [translation, setTranslation] = useState<TranslationFilter>('ALL')
+  const [sort, setSort] = useState<QuestionSort>('RECENT')
   const [filterOpen, setFilterOpen] = useState(false)
-  const [pages, setPages] = useState(1)
-
-  const draft = topic?.status === 'DRAFT'
-  const all = questions.data ?? []
-  const count = all.filter((question) => question.status !== 'ARCHIVED').length
-  const atCeiling = premium && count >= limits.questionsPerTopic
-  const search = query.trim().toLowerCase()
-  const filtered = sortQuestions(
-    all.filter(
-      (question) =>
-        (search === '' || questionText(question, language).toLowerCase().includes(search)) &&
-        (status === 'all' ? question.status !== 'ARCHIVED' : questionStatus(question) === status) &&
-        (translation === 'all' || isTranslated(question) === (translation === 'translated')),
-    ),
+  const list = useWorkshopQuestionsScreen(topicId, {
+    q: q || undefined,
+    status: status === 'ALL' ? undefined : status,
+    translated: translation === 'ALL' ? undefined : translation === 'TRANSLATED',
     sort,
-  )
-  const visible = filtered.slice(0, pages * PAGE)
-  const filterActive = status !== 'all' || translation !== 'all'
-  const shown = t(filtered.length > 1 ? 'workshop.questionsMany' : 'workshop.questionsOne', { count: filtered.length })
+    size: PAGE_SIZE,
+  })
+  const first = list.data?.pages[0]
+  const questions = useMemo(() => contentOfPages(list.data?.pages, (page) => page.page), [list.data])
+  const total = first?.page.totalElements ?? 0
+  const draft = (first?.status ?? 'DRAFT') === 'DRAFT'
+  const ceiling = first?.questions ?? { count: 0, max: 0 }
+  // Au plafond de Premium, l'ajout se désactive ; sans Premium, le refus du serveur ouvre la feuille Premium.
+  const atCeiling = quota?.premium === true && ceiling.max > 0 && ceiling.count >= ceiling.max
+  const canAdd = first?.actions.includes('ADD_QUESTION') === true && !atCeiling
+  const filterActive = status !== 'ALL' || translation !== 'ALL'
+  const searching = q !== '' || filterActive
+  const shown = questionsLabel(t, total)
+  const name = topic ? topic.names[language] || topic.names.fr : undefined
   const reset = () => {
-    setStatus('all')
-    setTranslation('all')
-    setSort('Plus récentes')
-    setPages(1)
+    setStatus('ALL')
+    setTranslation('ALL')
+    setSort('RECENT')
   }
-  const add = () => {
-    if (locked) return askPremium('frozen')
-    if (!premium && count >= limits.questionsPerTopic) return askPremium('questions')
-    void navigate(ROUTES.questionEditor(topicId))
-  }
-  const sub = (question: (typeof all)[number]) => {
-    const reports = question.openReportCount
-    return [
-      t(STATUS_LABEL[questionStatus(question)]),
-      ...(reports > 0 ? [t(reports > 1 ? 'workshop.reportsMany' : 'workshop.reportsOne', { count: reports })] : []),
-      t(isTranslated(question) ? 'workshop.translatedLower' : 'workshop.untranslatedLower'),
-    ].join(' · ')
-  }
-  const filter = <T,>(set: (value: T) => void) => (value: T) => {
-    set(value)
-    setPages(1)
-  }
+  const add = () => void navigate(ROUTES.questionEditor(topicId))
 
   return (
     <Screen
@@ -116,13 +109,13 @@ export function QuestionsPage() {
             variant="inline"
             back={t('workshop.topic')}
             title={t('workshop.questions')}
-            subtitle={topic ? topicName(topic.names, language) : undefined}
+            subtitle={name}
             onBack={back}
-            right={<IconButton icon={PlusIcon} label={t('workshop.addQuestion')} variant="plain" tone="accent" disabled={atCeiling || locked} onClick={add} />}
+            right={<IconButton icon={PlusIcon} label={t('workshop.addQuestion')} variant="plain" tone="accent" disabled={!canAdd} onClick={add} />}
           />
-          {all.length > 0 && (
+          {(total > 0 || searching) && (
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-1 pb-2">
-              <SearchField value={query} onChange={filter(setQuery)} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} />
+              <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} />
               <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
             </div>
           )}
@@ -145,23 +138,23 @@ export function QuestionsPage() {
           }
         >
           <div className="grid gap-6">
-            <Options label={t('topics.sortBy')} options={SORTS.filter((option) => !draft || option.value !== 'Plus signalées').map((option) => ({ value: option.value, label: t(option.label) }))} value={sort} onChange={filter(setSort)} />
-            <Options label={t('workshop.status')} options={STATUSES.map((value) => ({ value, label: t(value === 'all' ? 'workshop.statusAll' : STATUS_LABEL[value]) }))} value={status} onChange={filter(setStatus)} />
-            <Options label={t('workshop.translation')} options={TRANSLATIONS.map((option) => ({ value: option.value, label: t(option.label) }))} value={translation} onChange={filter(setTranslation)} />
+            <Options label={t('topics.sortBy')} options={SORTS.filter((option) => !draft || option.value !== 'MOST_REPORTED').map((option) => ({ value: option.value, label: t(option.label) }))} value={sort} onChange={setSort} />
+            <Options label={t('workshop.status')} options={STATUSES.map((value) => ({ value, label: t(value === 'ALL' ? 'workshop.statusAll' : STATUS_LABEL[value]) }))} value={status} onChange={setStatus} />
+            <Options label={t('workshop.translation')} options={TRANSLATIONS.map((option) => ({ value: option.value, label: t(option.label) }))} value={translation} onChange={setTranslation} />
           </div>
         </MobileSheet>
       }
     >
       <div className="grid gap-3 px-4 pt-1 pb-8">
-        {questions.isPending ? (
+        {list.isPending ? (
           [0, 1, 2, 3].map((index) => <Skeleton key={index} shape="row" />)
-        ) : questions.isError ? (
+        ) : !first ? (
           <EmptyState
             icon={WarningCircleIcon}
             title={t('workshop.questionsError')}
             description={t('home.errorText')}
             action={
-              <Button loading={questions.isRefetching} onClick={() => void questions.refetch()}>
+              <Button loading={list.isRefetching} onClick={() => void list.refetch()}>
                 {t('common.retry')}
               </Button>
             }
@@ -169,37 +162,41 @@ export function QuestionsPage() {
         ) : (
           <>
             {/* Brouillon : l'avancement vers la publication est sur Mon sujet. */}
-            {!draft && <ProgressBar label={t('workshop.ceiling', { count, max: limits.questionsPerTopic })} value={(count * 100) / limits.questionsPerTopic} />}
-            {locked && <FrozenNotice published={published} limit={limits.publishedTopics} />}
-            {atCeiling && <Notice tone="info" title={t('workshop.fullTitle')} message={t('workshop.fullText', { max: limits.questionsPerTopic })} />}
-            {all.length === 0 ? (
-              <EmptyState
-                icon={ListChecksIcon}
-                title={t('workshop.noQuestion')}
-                description={t('workshop.noQuestionText', { min: MIN_QUESTIONS })}
-                action={
-                  <Button full icon={PlusIcon} onClick={add}>
-                    {t('workshop.addQuestion')}
-                  </Button>
-                }
-              />
-            ) : filtered.length === 0 ? (
-              <EmptyState
-                icon={MagnifyingGlassIcon}
-                title={t('workshop.noQuestionFound')}
-                description={t('workshop.noQuestionFoundText')}
-                action={
-                  <Button
-                    full
-                    onClick={() => {
-                      setQuery('')
-                      reset()
-                    }}
-                  >
-                    {t('workshop.showAll')}
-                  </Button>
-                }
-              />
+            {!draft && ceiling.max > 0 && <ProgressBar label={t('workshop.ceiling', { count: ceiling.count, max: ceiling.max })} value={(ceiling.count * 100) / ceiling.max} />}
+            {topic?.frozen && quota && <FrozenNotice quota={quota} />}
+            {atCeiling && <Notice tone="info" title={t('workshop.fullTitle')} message={t('workshop.fullText', { max: ceiling.max })} />}
+            {questions.length === 0 ? (
+              searching ? (
+                <EmptyState
+                  icon={MagnifyingGlassIcon}
+                  title={t('workshop.noQuestionFound')}
+                  description={t('workshop.noQuestionFoundText')}
+                  action={
+                    <Button
+                      full
+                      onClick={() => {
+                        setQuery('')
+                        reset()
+                      }}
+                    >
+                      {t('workshop.showAll')}
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  icon={ListChecksIcon}
+                  title={t('workshop.noQuestion')}
+                  description={quota ? t('workshop.noQuestionText', { min: quota.minimumPlayableQuestions }) : undefined}
+                  action={
+                    canAdd ? (
+                      <Button full icon={PlusIcon} onClick={add}>
+                        {t('workshop.addQuestion')}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              )
             ) : (
               <>
                 <div className="flex items-center justify-between gap-2">
@@ -209,26 +206,19 @@ export function QuestionsPage() {
                   </Chip>
                 </div>
                 <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-                  {visible.map((question, index) => (
+                  {questions.map((question, index) => (
                     <ListRow
                       key={question.questionId}
-                      leading={<QuestionStatusIcon question={question} />}
-                      label={questionText(question, language)}
-                      sub={sub(question)}
+                      leading={<QuestionStatusIcon status={question.status} />}
+                      label={question.text}
+                      sub={questionSub(question, t)}
                       control="chevron"
-                      disabled={question.questionId.startsWith('pending-')}
-                      onClick={() => void navigate(ROUTES.questionEditor(topicId, question.questionId), { state: { number: questionNumber(all, question.questionId) } })}
-                      last={index === visible.length - 1}
+                      onClick={() => void navigate(ROUTES.questionEditor(topicId, question.questionId))}
+                      last={index === questions.length - 1}
                     />
                   ))}
                 </div>
-                <FeedFooter
-                  state={visible.length < filtered.length ? 'more' : 'end'}
-                  pages={pages}
-                  onLoadMore={() => setPages((value) => value + 1)}
-                  onRetry={() => setPages((value) => value + 1)}
-                  endLabel={t('workshop.questionsEnd')}
-                />
+                <FeedFooter {...feedFooterProps(list)} endLabel={t('workshop.questionsEnd')} />
               </>
             )}
           </>

@@ -1,11 +1,9 @@
-import { birthDateIssue, BIRTH_DATE_PROBLEMS, isoDay, MIN_AGE } from '@joutio/client/profile'
+import { birthDateIssue, BIRTH_DATE_PROBLEMS, isoDay, MIN_AGE, useUpdateBirthDate } from '@joutio/client/account'
 import { useState } from 'react'
-import { useSetBirthDate } from '@joutio/client/me'
 import { isApiError } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { toast } from '@/shared/toast'
 import { Button, Field, MobileSheet } from '@/ui'
-import { selectUserId, useSessionStore } from '@/lib/session'
 
 /**
  * Date de naissance (`editer-profil.md` § 5), modifiable dans Réglages › Compte seulement : champ `date` (sélecteur du
@@ -13,7 +11,7 @@ import { selectUserId, useSessionStore } from '@/lib/session'
  */
 export function BirthDateSheet({ open, value, onClose }: { open: boolean; value: string | null | undefined; onClose: () => void }) {
   const t = useT()
-  const save = useSetBirthDate(useSessionStore(selectUserId) ?? '')
+  const save = useUpdateBirthDate()
   // Brouillon `null` : la valeur enregistrée ; remis à zéro à la fermeture.
   const [edited, setEdited] = useState<string | null>(null)
   const draft = edited ?? value ?? ''
@@ -26,7 +24,7 @@ export function BirthDateSheet({ open, value, onClose }: { open: boolean; value:
   const issue = draft === '' ? null : birthDateIssue(draft, today)
 
   const submit = () =>
-    save.mutate({ birthDate: draft }, {
+    save.mutate({ body: { birthDate: draft } }, {
       onSuccess: () => {
         toast.success(t('account.birthDateSaved'))
         dismiss()

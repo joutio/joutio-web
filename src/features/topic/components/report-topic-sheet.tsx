@@ -1,13 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CONTENT_NOTICE_CATEGORIES, useSubmitContentNotice, type ContentNoticeCategory } from '@joutio/client/authoring'
-import { contentNoticeSchema, MAX_NOTICE_DESCRIPTION } from '@joutio/client/authoring'
+import {
+  CONTENT_NOTICE_CATEGORIES,
+  contentNoticeSchema,
+  MAX_NOTICE_DESCRIPTION,
+  useSessionScreen,
+  useSettingsScreen,
+  useSubmitContentNotice,
+  type ContentNoticeCategory,
+} from '@joutio/client/account'
 import { buildShareUrl } from '@joutio/client/core/share'
 import { Controller, useForm } from 'react-hook-form'
-import { useMe } from '@joutio/client/me'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { toast } from '@/shared/toast'
 import { Button, Field, ListRow, MobileSheet } from '@/ui'
-import { selectUserId, useSessionStore } from '@/lib/session'
 
 /**
  * Signaler un sujet depuis sa fiche (2026-11-15) : notification de contenu illicite (LCEN/DSA), traitée par la
@@ -16,7 +21,9 @@ import { selectUserId, useSessionStore } from '@/lib/session'
  */
 export function ReportTopicSheet({ open, onClose, topicId, name }: { open: boolean; onClose: () => void; topicId: string; name: string }) {
   const t = useT()
-  const me = useMe(useSessionStore(selectUserId) ?? undefined)
+  const pseudonym = useSessionScreen().data?.player?.pseudonym ?? ''
+  // L'e-mail du compte vient des réglages, lus seulement feuille ouverte.
+  const email = useSettingsScreen({ enabled: open }).data?.email ?? ''
   const form = useForm({
     resolver: zodResolver(contentNoticeSchema),
     mode: 'onChange',
@@ -26,18 +33,22 @@ export function ReportTopicSheet({ open, onClose, topicId, name }: { open: boole
   const send = ({ category, description, goodFaith }: { category: ContentNoticeCategory; description: string; goodFaith: boolean }) =>
     report.mutate(
       {
-        name: me.data?.pseudonym ?? '',
-        email: me.data?.email ?? '',
-        quality: category === 'COPYRIGHT' || category === 'IMAGE_RIGHTS' ? 'RIGHTS_HOLDER' : 'THIRD_PARTY',
-        contentUrl: buildShareUrl({ kind: 'topic', id: topicId }),
-        category,
-        description,
-        goodFaith,
+        body: {
+          name: pseudonym,
+          email,
+          quality: category === 'COPYRIGHT' || category === 'IMAGE_RIGHTS' ? 'RIGHTS_HOLDER' : 'THIRD_PARTY',
+          contentUrl: buildShareUrl({ kind: 'topic', id: topicId }),
+          category,
+          description,
+          goodFaith,
+          rightsEvidence: null,
+          website: null,
+        },
       },
       { onError: () => toast.error(t('report.error'), t('home.errorText')) },
     )
   const sent = report.isSuccess
-  const ready = form.formState.isValid && Boolean(me.data?.email)
+  const ready = form.formState.isValid && email !== ''
   return (
     <MobileSheet
       open={open}

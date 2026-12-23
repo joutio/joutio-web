@@ -1,9 +1,9 @@
-import { useMe } from '@joutio/client/me'
+import { useSessionScreen } from '@joutio/client/account'
 import { matchPath, Outlet, useLocation } from 'react-router-dom'
 import { useAccountLanguage } from '@/features/me'
 import { ShareHost } from '@/features/share'
 import { useT } from '@/lib/i18n'
-import { selectStatus, selectUserId, useSessionStore } from '@/lib/session'
+import { selectStatus, useSessionStore } from '@/lib/session'
 import { DialogHost } from '@/shared/dialog-host'
 import { STORES } from '@/shared/stores'
 import { ToastHost } from '@/shared/toast-host'
@@ -24,9 +24,9 @@ export function AppFrame() {
 
 /** Joueur connecté : sa langue devient celle de l'app, la publicité suit son plan. */
 function MemberFrame() {
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
+  const session = useSessionScreen().data
   useAccountLanguage()
-  return <Frame ads={me !== undefined && !me.premium} />
+  return <Frame ads={session !== undefined && session.premium === null} />
 }
 
 function Frame({ ads }: { ads: boolean }) {

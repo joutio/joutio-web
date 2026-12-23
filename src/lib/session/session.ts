@@ -5,6 +5,7 @@ import { registerSessionGateway } from './session-gateway'
 import { claimsOf, useSessionStore, type SessionEndReason, type TokenSet } from './session-store'
 import { readTokens, TOKEN_KEY, transient, writeTokens } from './token-storage'
 import { returnTo } from './return-to'
+import { resumeSignIn, type WebSignIn } from './sign-in'
 
 /**
  * Moteur de session web : OIDC Authorization Code + PKCE auprès de `joutio-identity` (client public `web`), sans
@@ -30,7 +31,11 @@ function apply(tokens: TokenSet | null): void {
 
 const expired = (tokens: TokenSet, marginMs = 0) => tokens.expiresAt - Date.now() <= marginMs
 
-export type RefreshResult = { status: 'ok'; tokens: TokenSet } | { status: 'rejected' } | { status: 'unavailable' }
+export type RefreshResult =
+  | { status: 'ok'; tokens: TokenSet }
+  | { status: 'rejected' }
+  | { status: 'actionsRequired' }
+  | { status: 'unavailable' }
 
 async function renewOnce(): Promise<RefreshResult> {
   // Un autre onglet a peut-être déjà renouvelé : on relit le stockage partagé.
@@ -47,7 +52,9 @@ async function renewOnce(): Promise<RefreshResult> {
     apply(tokens)
     return { status: 'ok', tokens }
   } catch (error) {
-    return error instanceof TokenError && error.definitive ? { status: 'rejected' } : { status: 'unavailable' }
+    if (!(error instanceof TokenError)) return { status: 'unavailable' }
+    if (error.actionsRequired) return { status: 'actionsRequired' }
+    return error.definitive ? { status: 'rejected' } : { status: 'unavailable' }
   }
 }
 
@@ -61,14 +68,47 @@ export function refreshSession(): Promise<RefreshResult> {
   return inFlight
 }
 
-/** Pour les déclencheurs automatiques : un échec définitif ferme la session (`expired`), un transitoire est ignoré. */
+/**
+ * Pour les déclencheurs automatiques : un échec définitif ferme la session (`expired`), des actions demandées par
+ * identity reprennent la connexion (`resumeSession`), un échec transitoire est ignoré.
+ */
 export async function refreshSessionOrEnd(): Promise<TokenSet | null> {
   const result = await refreshSession()
-  if (result.status === 'rejected') {
-    await endSession('expired')
-    return null
-  }
+  if (result.status === 'rejected') await endSession('expired')
+  if (result.status === 'actionsRequired') await resumeSession()
   return result.status === 'ok' ? result.tokens : null
+}
+
+/**
+ * Identity refuse un nouveau jeton tant que des actions restent (CGU changées en cours de session) : la session locale
+ * se ferme et la connexion reprend sur sa session interactive (`resume`), sans nouveau code. Sans session interactive
+ * utilisable, la session est expirée.
+ */
+async function resumeSession(): Promise<void> {
+  clearSession()
+  try {
+    await admit(await resumeSignIn())
+  } catch {
+    await endSession('expired')
+  }
+}
+
+/**
+ * Suite d'une connexion chez identity : admise, l'autorisation PKCE prend le relais (la page quitte l'app) ; en
+ * attente, le parcours d'entrée présente ses actions, une à la fois.
+ */
+export async function admit(signIn: WebSignIn): Promise<void> {
+  if (signIn.status === 'GRANTED') {
+    useSessionStore.setState({ pendingSignIn: null })
+    return loginRedirect()
+  }
+  if (!signIn.signInId) throw new Error('Connexion en attente sans identifiant')
+  useSessionStore.setState({ pendingSignIn: { signInId: signIn.signInId, actions: signIn.actions, termsVersion: signIn.termsVersion } })
+}
+
+/** Abandon d'une connexion en attente (expirée chez identity) : le parcours d'entrée repasse à la connexion. */
+export function abandonSignIn(): void {
+  useSessionStore.setState({ pendingSignIn: null })
 }
 
 /** Purge locale : jetons et statut anonyme (le cache des requêtes se vide avec la session, `app/app.tsx`). */
@@ -83,7 +123,7 @@ export async function endSession(reason: SessionEndReason, suspendedUntil?: stri
   return Promise.resolve()
 }
 
-/** Le joueur a pris connaissance de la fin de session : l'onboarding repasse à la connexion. */
+/** Le joueur a pris connaissance de la fin de session : le parcours d'entrée repasse à la connexion. */
 export function dismissEndReason(): void {
   useSessionStore.setState({ endReason: null, suspendedUntil: null, suspensionReason: null })
 }
@@ -94,9 +134,8 @@ export async function initSession(): Promise<void> {
   if (!tokens) return apply(null)
   if (!expired(tokens)) return apply(tokens)
   apply(tokens)
-  const result = await refreshSession()
   // Transitoire : on garde la session, le prochain déclencheur rejouera le renouvellement.
-  if (result.status === 'rejected') await endSession('expired')
+  await refreshSessionOrEnd()
 }
 
 /** Lance l'autorisation PKCE (après une connexion par code ou un retour de connexion sociale). */
@@ -122,15 +161,10 @@ export async function completeLogin(search: string): Promise<string> {
   return returnTo.consume()
 }
 
-/** Connexion par code (étape 1) : envoie le code par email. */
-export const requestLoginCode = (email: string) =>
-  api.post<void>(ENDPOINTS.auth.requestLoginCode, { email }, { anonymous: true, credentials: 'include' })
-
-/** Connexion par code (étape 2) : ouvre la session d'autorisation (cookie `AUTH_TX`), puis le PKCE prend le relais. */
-export const loginWithCode = (email: string, code: string) =>
-  api.post<{ userId: string; email: string }>(ENDPOINTS.auth.loginWithCode, { email, code }, { anonymous: true, credentials: 'include' })
-
-/** Connexion sociale : navigation complète vers identity, retour sur `/welcome?social=success`. */
+/**
+ * Connexion sociale : navigation complète vers identity, retour sur `/welcome?social=success` (admise), ou
+ * `/welcome?signInId=…` quand des actions restent.
+ */
 export function startSocialLogin(provider: 'google' | 'facebook', target?: string): void {
   if (target) returnTo.remember(target)
   window.location.assign(provider === 'google' ? ENDPOINTS.auth.startGoogleLogin : ENDPOINTS.auth.startFacebookLogin)

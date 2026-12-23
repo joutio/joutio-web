@@ -1,74 +1,94 @@
-import { contentFor, MAX_REJECT, QUESTION_CHOICES, questionText, type QuestionEditorView, type ReportedQuestion } from '@joutio/client/authoring'
-import { CheckCircleIcon, ProhibitIcon, WarningIcon } from '@phosphor-icons/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { rejectQuestionSchema } from '@joutio/client/authoring'
-import { useState } from 'react'
+import { useSessionScreen } from '@joutio/client/account'
+import { contentOfPages } from '@joutio/client/core'
+import { QUESTION_CHOICES } from '@joutio/client/game'
+import { MAX_REJECT, rejectQuestionSchema, useApproveQuestion, useModerationScreen, useRejectQuestion, type ModerationQuestionItem, type ReportedQuestionItem, type WorkshopQuestionView } from '@joutio/client/workshop'
+import { CheckCircleIcon, ProhibitIcon, WarningCircleIcon, WarningIcon } from '@phosphor-icons/react'
+import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
-import { useLanguageStore, useT } from '@/lib/i18n'
+import { useT, type Translator } from '@/lib/i18n'
+import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { useTabParam } from '@/shared/use-tab-param'
 import { useBack } from '@/shared/use-back'
+import { useTabParam } from '@/shared/use-tab-param'
 import { Button, EmptyState, FeedFooter, Field, JoutioTabs, ListRow, MobileSheet, MobileTopBar, ModerationCard, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
-import { useModerateQuestion, useReportQueue, useTeam, useTopicQuestions } from '../hooks/use-workshop'
-import { questionNumber } from '../lib/questions'
-import { REASON_LABEL } from '../lib/labels'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { useWorkshopCommand } from '../hooks/use-workshop'
+import { reasonsLabel, reportsLabel } from '../lib/labels'
 
 type Tab = 'pending' | 'reports'
+/** Questions signalées affichées par tranche. */
 const PAGE = 20
 
+const answersOf = (question: WorkshopQuestionView) => QUESTION_CHOICES.map((choice) => question.answers[choice] ?? '')
+
+/** Sous-ligne d'une question signalée : suspendue, motifs, nombre de signalements ouverts. */
+const reportSub = (item: ReportedQuestionItem, t: Translator) => {
+  const rest = `${reasonsLabel(
+    t,
+    item.reasons.map((entry) => entry.reason),
+  )} · ${reportsLabel(t, item.openReports)}`
+  return item.suspended ? t('workshop.suspendedPrefix', { rest }) : rest
+}
+
 /**
- * Modération (`creation.md` § 1, lab `Moderation`) : À valider / Signalements, balayables, onglets collés en haut.
- * Approuver retire la question de la file, Rejeter demande un motif, Modifier ouvre l'éditeur. Une ligne de
- * signalement ouvre la file des Signalements sur sa question. 20 par page dans chaque onglet.
+ * Modération (`creation.md` § 1, `ModerationScreen`), comme le mobile : À valider / Signalements, balayables, onglets
+ * collés en haut. Approuver retire la question de la file, Rejeter demande un motif, Modifier ouvre l'éditeur. Une ligne
+ * de signalement ouvre les Signalements de sa question. À valider se lit en pages du serveur ; les questions signalées
+ * arrivent en une fois et s'affichent 20 par 20.
  */
 export function ModerationPage() {
   const t = useT()
   const navigate = useNavigate()
-  const language = useLanguageStore((state) => state.language)
   const { topicId = '' } = useParams()
   const back = useBack(ROUTES.myTopic(topicId))
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
-  const questions = useTopicQuestions(topicId)
-  const queue = useReportQueue(topicId)
-  const team = useTeam(topicId)
-  const moderate = useModerateQuestion(topicId)
+  const pseudonym = useSessionScreen().data?.player?.pseudonym ?? ''
+  const moderation = useModerationScreen(topicId)
+  const approveQuestion = useApproveQuestion()
+  const rejectQuestion = useRejectQuestion()
+  const approve = useWorkshopCommand({ success: 'workshop.approved', error: 'workshop.approveError' })
+  const reject = useWorkshopCommand({ success: 'workshop.rejected', error: 'workshop.rejectError' })
   const [tab, setTab] = useTabParam<Tab>(['pending', 'reports'], 'pending')
-  const [pendingPages, setPendingPages] = useState(1)
   const [reportPages, setReportPages] = useState(1)
-  const [rejecting, setRejecting] = useState<string>()
+  const [rejecting, setRejecting] = useState<ModerationQuestionItem>()
   const rejectForm = useForm({ resolver: zodResolver(rejectQuestionSchema), mode: 'onChange', defaultValues: { reason: '' } })
-  const reject = rejectForm.handleSubmit(({ reason: text }) => {
-    if (rejecting) moderate.mutate({ questionId: rejecting, decision: 'reject', reason: text })
-    setRejecting(undefined)
-    rejectForm.reset()
+  const onReject = rejectForm.handleSubmit(({ reason }) => {
+    if (!rejecting) return
+    const { questionId } = rejecting.question
+    reject.run(
+      () => rejectQuestion.mutateAsync({ path: { questionId }, body: { reason } }),
+      () => setRejecting(undefined),
+    )
   })
 
-  const all = questions.data ?? []
-  const pending = all.filter((question) => question.status === 'PENDING' || question.status === 'SUSPENDED')
-  const listed = queue.data ?? []
-  const shownPending = pending.slice(0, pendingPages * PAGE)
-  const shownReports = listed.slice(0, reportPages * PAGE)
-  const author = (question: QuestionEditorView) =>
-    question.creatorId === me?.userId ? (me?.pseudonym ?? '') : (team.data?.find((member) => member.userId === question.creatorId)?.pseudonym ?? t('workshop.roleWriter'))
-  const answersOf = (question: QuestionEditorView) => {
-    const content = contentFor(question, language) ?? contentFor(question, 'fr')
-    return QUESTION_CHOICES.map((choice) => content?.answers.find((answer) => answer.choice === choice)?.text ?? '')
-  }
-  const reportSub = (item: ReportedQuestion) => {
-    const reasons = [...new Set(item.reports.flatMap((report) => report.reasons))].map((value) => t(REASON_LABEL[value])).join(' · ')
-    const count = t(item.reports.length > 1 ? 'workshop.reportsMany' : 'workshop.reportsOne', { count: item.reports.length })
-    return `${item.question.status === 'SUSPENDED' ? `${t('workshop.suspended')} · ` : ''}${reasons} · ${count}`
-  }
-  const edit = (question: QuestionEditorView) => void navigate(ROUTES.questionEditor(topicId, question.questionId), { state: { number: questionNumber(all, question.questionId) } })
+  const first = moderation.data?.pages[0]
+  const pending = useMemo(() => contentOfPages(moderation.data?.pages, (page) => page.pending), [moderation.data])
+  const pendingTotal = first?.pending.totalElements ?? 0
+  const reported = first?.reported ?? []
+  const shownReports = reported.slice(0, reportPages * PAGE)
+  const author = (item: ModerationQuestionItem) => (item.mine ? pseudonym : t('workshop.roleWriter'))
   const loading = (
-    <div className="grid content-start gap-3 px-4">
+    <div className="grid content-start gap-3 px-4" aria-label={t('common.loading')}>
       <Skeleton shape="card" className="h-40" />
       <Skeleton shape="card" className="h-40" />
     </div>
   )
+
+  if (moderation.isError && !first)
+    return (
+      <Screen header={<MobileTopBar variant="inline" back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back} />}>
+        <EmptyState
+          className="pt-16"
+          icon={WarningCircleIcon}
+          title={t('workshop.moderationUnavailable')}
+          action={
+            <Button loading={moderation.isRefetching} onClick={() => void moderation.refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      </Screen>
+    )
 
   return (
     <Screen
@@ -79,13 +99,7 @@ export function ModerationPage() {
           onClose={() => setRejecting(undefined)}
           title={t('workshop.rejectTitle')}
           footer={
-            <Button
-              full
-              variant="tinted"
-              tone="destructive"
-              disabled={!rejectForm.formState.isValid}
-              onClick={() => void reject()}
-            >
+            <Button full variant="tinted" tone="destructive" disabled={!rejectForm.formState.isValid} loading={reject.pending} onClick={() => void onReject()}>
               {t('workshop.reject')}
             </Button>
           }
@@ -115,8 +129,8 @@ export function ModerationPage() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'pending', label: t('workshop.toValidate', { count: pending.length }) },
-              { value: 'reports', label: t('workshop.reportsTab', { count: listed.length }) },
+              { value: 'pending', label: t('workshop.toValidate', { count: pendingTotal }) },
+              { value: 'reports', label: t('workshop.reportsTab', { count: reported.length }) },
             ]}
           />
         </StickyBar>
@@ -128,61 +142,58 @@ export function ModerationPage() {
             pages={[
               {
                 value: 'pending',
-                content: questions.isPending ? (
+                content: moderation.isPending ? (
                   loading
                 ) : pending.length === 0 ? (
                   <EmptyState icon={CheckCircleIcon} title={t('workshop.nothingToValidate')} description={t('workshop.nothingToValidateText')} />
                 ) : (
                   <div className="grid content-start gap-3 px-4 pb-8">
-                    {shownPending.map((question) => (
-                      <ModerationCard
-                        key={question.questionId}
-                        author={author(question)}
-                        question={questionText(question, language)}
-                        answers={answersOf(question)}
-                        correct={QUESTION_CHOICES.indexOf(question.correctAnswer)}
-                        onApprove={() => moderate.mutate({ questionId: question.questionId, decision: 'approve' })}
-                        onReject={() => {
-                          rejectForm.reset()
-                          setRejecting(question.questionId)
-                        }}
-                        onEdit={() => edit(question)}
-                      />
-                    ))}
-                    <FeedFooter
-                      state={shownPending.length < pending.length ? 'more' : 'end'}
-                      pages={pendingPages}
-                      onLoadMore={() => setPendingPages((value) => value + 1)}
-                      onRetry={() => setPendingPages((value) => value + 1)}
-                      endLabel={t('workshop.validateEnd')}
-                    />
+                    {pending.map((item) => {
+                      const { questionId } = item.question
+                      return (
+                        <ModerationCard
+                          key={questionId}
+                          author={author(item)}
+                          question={item.question.text}
+                          answers={answersOf(item.question)}
+                          correct={QUESTION_CHOICES.indexOf(item.correctAnswer)}
+                          onApprove={() => approve.run(() => approveQuestion.mutateAsync({ path: { questionId } }))}
+                          onReject={() => {
+                            rejectForm.reset()
+                            setRejecting(item)
+                          }}
+                          onEdit={() => void navigate(ROUTES.questionEditor(topicId, questionId))}
+                        />
+                      )
+                    })}
+                    <FeedFooter {...feedFooterProps(moderation)} endLabel={t('workshop.validateEnd')} />
                   </div>
                 ),
               },
               {
                 value: 'reports',
-                content: queue.isPending ? (
+                content: moderation.isPending ? (
                   loading
-                ) : listed.length === 0 ? (
+                ) : reported.length === 0 ? (
                   <EmptyState icon={CheckCircleIcon} title={t('workshop.noReport')} description={t('workshop.noReportText')} />
                 ) : (
                   <div className="px-4 pb-8">
                     <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
                       {shownReports.map((item, index) => (
                         <ListRow
-                          key={item.question.questionId}
-                          icon={item.question.status === 'SUSPENDED' ? ProhibitIcon : WarningIcon}
-                          label={questionText(item.question, language)}
-                          sub={reportSub(item)}
+                          key={item.questionId}
+                          icon={item.suspended ? ProhibitIcon : WarningIcon}
+                          label={item.text}
+                          sub={reportSub(item, t)}
                           control="chevron"
-                          onClick={() => void navigate(ROUTES.questionReports(topicId, item.question.questionId))}
+                          onClick={() => void navigate(ROUTES.questionReports(topicId, item.questionId))}
                           last={index === shownReports.length - 1}
                         />
                       ))}
                     </div>
                     <FeedFooter
                       className="pt-4"
-                      state={shownReports.length < listed.length ? 'more' : 'end'}
+                      state={shownReports.length < reported.length ? 'more' : 'end'}
                       pages={reportPages}
                       onLoadMore={() => setReportPages((value) => value + 1)}
                       onRetry={() => setReportPages((value) => value + 1)}

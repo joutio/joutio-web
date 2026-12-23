@@ -1,28 +1,23 @@
-import type { PlayerCardView } from '@joutio/client/profile'
-import { useContactCard, useContacts } from '@joutio/client/social'
+import { contentOfPages } from '@joutio/client/core'
+import { useSocialScreen, type PlayerCard, type PlayerRowItem } from '@joutio/client/player'
 import { SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMe } from '@joutio/client/me'
-import { usePlayerIdentity } from '@/features/me'
 import { NotificationBell } from '@/features/notifications'
 import { SettingsButton } from '@/features/settings'
 import { useChallengePlayer } from '@/features/play'
-import { ChallengeTopicSheet, presenceDot, relativeSeen } from '@/features/player'
+import { presenceDot } from '@/features/player'
 import { TabNav } from '@/features/shell'
-import { useLanguageStore, useT } from '@/lib/i18n'
-import { useUserAvatar } from '@/shared/avatar'
-import { selectUserId, useSessionStore } from '@/lib/session'
+import { TopicPickerSheet } from '@/features/topics'
+import { useT } from '@/lib/i18n'
+import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { tierOf } from '@/shared/tier'
-import { topicName } from '@/shared/topics'
 import { Button, EmptyState, FeedFooter, JoutioTabs, MobileTopBar, PlayerRow, Screen, Skeleton, TabsScrollView } from '@/ui'
 
 type Tab = 'following' | 'followers'
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+type SocialList = ReturnType<typeof useSocialScreen>
 
 function Loading() {
   const t = useT()
@@ -35,43 +30,30 @@ function Loading() {
   )
 }
 
-/** Ligne d'un contact, composée de ses ressources : la ligne ouvre la fiche, l'épée ouvre le choix du sujet. */
-function ContactRow({ userId, last, onChallenge }: { userId: string; last: boolean; onChallenge: (player: PlayerCardView) => void }) {
-  const player = useContactCard(userId, useSessionStore(selectUserId) ?? undefined).data
-  if (!player) return <Skeleton shape="row" className="h-16" />
-  return <ContactCard player={player} last={last} onChallenge={onChallenge} />
-}
-
-function ContactCard({ player, last, onChallenge }: { player: PlayerCardView; last: boolean; onChallenge: (player: PlayerCardView) => void }) {
+/** Ligne d'un contact : la ligne ouvre la fiche, l'épée ouvre le choix du sujet. */
+function ContactRow({ item, last, onChallenge }: { item: PlayerRowItem; last: boolean; onChallenge: (player: PlayerCard) => void }) {
   const t = useT()
   const navigate = useNavigate()
-  const src = useUserAvatar(player)
-  const identity = usePlayerIdentity()
-  const dot = presenceDot(player.presence)
-  const sub =
-    dot === 'online' ? t('presence.online')
-    : dot === 'ingame' ? t('presence.inGame')
-    : player.presence?.lastSeenAt ? capitalize(relativeSeen(player.presence.lastSeenAt, t))
-    : t('presence.offline')
+  const { player, presence } = item
+  const src = usePlayerAvatar(player)
+  const dot = presenceDot(presence)
   return (
     <PlayerRow
       name={player.pseudonym}
-      premium={identity.premium(player)}
+      premium={player.premium}
       src={src}
-      tier={tierOf(player.rating)}
       presence={dot}
-      sub={sub}
+      sub={dot === 'online' ? t('presence.online') : dot === 'ingame' ? t('presence.inGame') : undefined}
       ctaIcon={{ icon: SwordIcon, label: t('social.challengeName', { name: player.pseudonym }), onClick: () => onChallenge(player) }}
-      onClick={() => void navigate(ROUTES.player(player.userId))}
+      onClick={() => void navigate(ROUTES.player(player.playerId))}
       last={last}
     />
   )
 }
 
-function Players({ tab, onChallenge }: { tab: Tab; onChallenge: (player: PlayerCardView) => void }) {
+function Players({ tab, list, onChallenge }: { tab: Tab; list: SocialList; onChallenge: (player: PlayerCard) => void }) {
   const t = useT()
-  const list = useContacts({ userId: useSessionStore(selectUserId) ?? undefined, direction: tab })
-  const players = list.data?.pages.flatMap((page) => page.content) ?? []
+  const players = useMemo(() => contentOfPages(list.data?.pages, (page) => page.players), [list.data])
   if (list.isPending) return <Loading />
   if (list.isError && !list.isFetchNextPageError)
     return (
@@ -98,8 +80,8 @@ function Players({ tab, onChallenge }: { tab: Tab; onChallenge: (player: PlayerC
   return (
     <div className="px-4 pt-1 pb-8">
       <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-        {players.map((userId, index) => (
-          <ContactRow key={userId} userId={userId} onChallenge={onChallenge} last={index === players.length - 1} />
+        {players.map((item, index) => (
+          <ContactRow key={item.player.playerId} item={item} onChallenge={onChallenge} last={index === players.length - 1} />
         ))}
       </div>
       <FeedFooter className="pt-4" {...feedFooterProps(list)} endLabel={t('social.end')} />
@@ -110,26 +92,27 @@ function Players({ tab, onChallenge }: { tab: Tab; onChallenge: (player: PlayerC
 /**
  * Social (`design/specs/screens/social.md`, lab `/screens/social?view=compact`) : abonnements et abonnés, les plus
  * récemment suivis d'abord, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la fiche. Le
- * serveur pagine par 20 ; chaque ligne se compose des ressources du joueur.
+ * serveur pagine par 20 ; les compteurs des onglets viennent de l'écran.
  */
 export function SocialPage() {
   const t = useT()
-  const language = useLanguageStore((state) => state.language)
-  const me = useMe(useSessionStore(selectUserId) ?? undefined).data
   const [tab, setTab] = useTabParam<Tab>(['following', 'followers'], 'following')
-  const [challenged, setChallenged] = useState<PlayerCardView | null>(null)
+  const following = useSocialScreen('FOLLOWING')
+  const followers = useSocialScreen('FOLLOWERS')
+  const counts = following.data?.pages[0] ?? followers.data?.pages[0]
+  const [challenged, setChallenged] = useState<PlayerCard | null>(null)
   const [challengeOpen, setChallengeOpen] = useState(false)
   const [challengeKey, setChallengeKey] = useState(0)
   const challenge = useChallengePlayer()
 
-  const openChallenge = (player: PlayerCardView) => {
+  const openChallenge = (player: PlayerCard) => {
     setChallenged(player)
     setChallengeKey((key) => key + 1)
     setChallengeOpen(true)
   }
   const pages = (['following', 'followers'] as const).map((value) => ({
     value,
-    content: <Players tab={value} onChallenge={openChallenge} />,
+    content: <Players tab={value} list={value === 'following' ? following : followers} onChallenge={openChallenge} />,
   }))
 
   return (
@@ -148,8 +131,8 @@ export function SocialPage() {
               value={tab}
               onChange={setTab}
               options={[
-                { value: 'following', label: t('social.following', { count: me?.followingCount ?? 0 }) },
-                { value: 'followers', label: t('social.followers', { count: me?.followersCount ?? 0 }) },
+                { value: 'following', label: t('social.following', { count: counts?.following ?? 0 }) },
+                { value: 'followers', label: t('social.followers', { count: counts?.followers ?? 0 }) },
               ]}
             />
           </div>
@@ -158,18 +141,14 @@ export function SocialPage() {
       bottomNav={<TabNav active="social" />}
       overlay={
         <>
-          <ChallengeTopicSheet
+          <TopicPickerSheet
             key={challengeKey}
-            player={challenged?.pseudonym ?? ''}
+            title={t('player.challengeTitle', { name: challenged?.pseudonym ?? '' })}
+            subtitle={t('player.pickTopic')}
             open={challengeOpen}
+            busy={challenge.isPending}
             onClose={() => setChallengeOpen(false)}
-            onPick={(topic) => {
-              if (!challenged) return
-              challenge.start({
-                topic: { topicId: topic.topicId, name: topicName(topic.names, language), category: topic.category },
-                opponent: { userId: challenged.userId, pseudonym: challenged.pseudonym },
-              })
-            }}
+            onPick={(topic) => challenged && challenge.start({ topic, opponent: challenged }, { onSuccess: () => setChallengeOpen(false) })}
           />
         </>
       }

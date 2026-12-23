@@ -89,7 +89,7 @@ function sendWithProgress(url: string, options: RequestOptions, headers: Record<
 /**
  * Client HTTP unique. Erreurs RFC 7807 typées (`ApiRequestError`). Un `401` déclenche **un** renouvellement de session
  * (single-flight côté moteur) puis rejoue la requête une fois. Un `403 accountSuspended` ou un `401 unknownUser` ferme
- * la session avec sa raison : l'onboarding l'affiche.
+ * la session avec sa raison : le parcours d'entrée l'affiche.
  */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const token = options.anonymous ? null : sessionGateway.getAccessToken()

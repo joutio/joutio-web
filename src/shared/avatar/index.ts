@@ -1,52 +1,51 @@
+import type { PlayerAvatar, PlayerCard } from '@joutio/client/player'
 import { useEffect, useState } from 'react'
 import { dicebearSvg } from './render'
-import { isAvatarStyleLoaded, loadAvatarStyle } from './styles'
+import { isAvatarStyleLoaded, loadAvatarStyle, type AvatarOptions, type AvatarStyleId } from './styles'
 
 /**
- * Avatars des joueurs (options compactes `avatarOptions` partagées avec le mobile et le lab, graine = `userId`),
- * rendus en SVG DiceBear et passés à `Avatar` en data URI. Sans options ou avec le style `base` : les initiales du
- * Profil, sans aucun réglage (`primitives.md` § Identité d'un joueur, 2026-11-12) ; l'ancien fond coloré est ignoré.
+ * Avatars des joueurs (options partagées avec le mobile et le lab, graine = `playerId`), rendus en SVG DiceBear et
+ * passés à `Avatar` en data URI. Le style nu `BASE` : les initiales (`primitives.md` § Identité d'un joueur). Les
+ * styles DiceBear se chargent à la demande.
  */
-type AvatarConfig = { style?: string } & Record<string, string | undefined>
 
 const CACHE_LIMIT = 600
 const cache = new Map<string, string>()
 
-function parse(json: string | null | undefined): AvatarConfig | null {
-  if (!json) return null
-  try {
-    const parsed: unknown = JSON.parse(json)
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as AvatarConfig) : null
-  } catch {
-    return null
-  }
-}
-
 const dataUri = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 
-/** Joueur porteur de ses options d'avatar (`UserRefView`, `LeaderboardEntryView`, `MeView`…). */
-export type AvatarOwner = { userId: string; avatarOptions?: string | null }
+/** Options DiceBear d'un avatar du domaine (`{ style, traits }`) ; `null` : le style nu `BASE`, en initiales. */
+export function avatarOptionsOf(avatar: PlayerAvatar | null | undefined): AvatarOptions | null {
+  if (!avatar || avatar.style === 'BASE') return null
+  return { ...avatar.traits, style: avatar.style.toLowerCase() as AvatarStyleId }
+}
 
 /** Data URI de l'avatar si son style est chargé ; `null` : initiales ; `undefined` tant que le style charge. */
-function render(owner: AvatarOwner): string | null | undefined {
-  const config = parse(owner.avatarOptions)
-  if (!config || config.style === 'base') return null
-  const key = `${owner.userId}:${owner.avatarOptions}`
+function render(options: AvatarOptions | null, seed: string): string | null | undefined {
+  if (!options) return null
+  const key = `${seed}:${JSON.stringify(options)}`
   const cached = cache.get(key)
   if (cached) return cached
-  if (!isAvatarStyleLoaded(config.style)) return undefined
-  const svg = dicebearSvg(config as never, owner.userId)
+  if (!isAvatarStyleLoaded(options.style)) return undefined
+  const uri = dataUri(dicebearSvg(options, seed))
   if (cache.size >= CACHE_LIMIT) cache.clear()
-  const uri = dataUri(svg)
   cache.set(key, uri)
   return uri
 }
 
-/** Avatar d'un joueur à partir de **ses** options ; `undefined` : initiales (ou style en cours de chargement). */
-export function useUserAvatar(owner: AvatarOwner | null | undefined): string | undefined {
+/**
+ * Rendu immédiat d'un avatar du domaine, pour les vignettes d'un éditeur qui a chargé ses styles d'avance ; `undefined` :
+ * initiales, ou style pas encore chargé.
+ */
+export function avatarImage(avatar: PlayerAvatar | null | undefined, seed: string): string | undefined {
+  return render(avatarOptionsOf(avatar), seed) ?? undefined
+}
+
+/** Avatar rendu d'options et d'une graine, son style chargé au besoin ; `undefined` : initiales (ou style en cours). */
+export function useAvatar(options: AvatarOptions | null, seed: string): string | undefined {
   const [, setLoaded] = useState(0)
-  const result = owner ? render(owner) : null
-  const style = owner ? parse(owner.avatarOptions)?.style : undefined
+  const result = render(options, seed)
+  const style = options?.style
   useEffect(() => {
     if (result !== undefined) return
     let active = true
@@ -58,19 +57,9 @@ export function useUserAvatar(owner: AvatarOwner | null | undefined): string | u
   return result ?? undefined
 }
 
-/** Options d'avatar éditées (style + attributs), sérialisées telles quelles dans `avatarOptions`. */
-export type AvatarDraft = { style: string } & Record<string, string | undefined>
-
-/** Lit les options d'un joueur ; sans options, l'avatar de base (initiales, sans réglage). */
-export function parseAvatarOptions(json: string | null | undefined): AvatarDraft {
-  const config = parse(json)
-  if (!config || config.style === 'base') return { style: 'base' }
-  return { ...config, style: config.style ?? 'micah' } as AvatarDraft
-}
-
-/** Aperçu synchrone (éditeur d'avatar) ; `undefined` : initiales, ou style pas encore chargé (`loadAvatarStyle`). */
-export function previewAvatar(userId: string, draft: AvatarDraft): string | undefined {
-  return render({ userId, avatarOptions: JSON.stringify(draft) }) ?? undefined
+/** Avatar d'un joueur affiché, de **ses** options (`PlayerCard` servie par l'écran) ; `undefined` : initiales. */
+export function usePlayerAvatar(player: Pick<PlayerCard, 'playerId' | 'avatar'> | null | undefined): string | undefined {
+  return useAvatar(avatarOptionsOf(player?.avatar), player?.playerId ?? '')
 }
 
 export { loadAvatarStyle } from './styles'

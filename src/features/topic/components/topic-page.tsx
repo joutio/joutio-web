@@ -1,4 +1,4 @@
-import { topicDescription } from '@joutio/client/authoring'
+import { useTopicScreen } from '@joutio/client/topics'
 import { CheckIcon, DotsThreeIcon, FlagIcon, HeartIcon, LightningIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -8,14 +8,11 @@ import { TabNav } from '@/features/shell'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { toCategoryCode, topicName } from '@/shared/topics'
 import { Button, Dialog, EmptyState, IconButton, JoutioTabs, Menu, ParallaxScreen, Pill, ProgressBar, Screen, Skeleton, Stat, TabsScrollView, tokens } from '@/ui'
-import { useTopicLeaderboard, useTopicOverview } from '@joutio/client/topics'
 import { useFollowTopic } from '../hooks/use-topic'
 import { formatNumber } from '../lib/format'
 import { ReportTopicSheet } from './report-topic-sheet'
 import { BOARD_TOP, BoardTab, GamesTab, MyBoardRow, ProgressTab } from './topic-tabs'
-import { selectUserId, useSessionStore } from '@/lib/session'
 
 // MVP : le Mur reste désactivé (`fiche-sujet.md` § 2, 2026-11-07).
 const TABS: readonly { value: Tab; label: MessageKey }[] = [
@@ -37,14 +34,14 @@ function Loading() {
 }
 
 /** Questions jouées : la part du sujet déjà vue en duel, et ce qui reste à découvrir (carte sans titre, 2026-11-07). */
-function PlayedQuestions({ done, total, percent }: { done: number; total: number; percent: number }) {
+function PlayedQuestions({ done, total }: { done: number; total: number }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const left = Math.max(0, total - done)
   const questions = (count: number) => t(count > 1 ? 'topic.questionsMany' : 'topic.questionsOne', { count: formatNumber(count, language) })
   return (
     <div className="grid gap-2 rounded-jo-lg bg-jo-surface p-4">
-      <ProgressBar label={t('topic.played', { done: formatNumber(done, language), total: questions(total) })} value={percent} showValue />
+      <ProgressBar label={t('topic.played', { done: formatNumber(done, language), total: questions(total) })} value={total > 0 ? Math.round((done / total) * 100) : 0} showValue />
       <span className="jo-type-caption text-jo-muted">{left === 0 ? t('topic.allPlayed') : t('topic.leftToPlay', { count: questions(left) })}</span>
     </div>
   )
@@ -60,28 +57,25 @@ export function TopicPage() {
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   const { topicId = '' } = useParams()
-  const overview = useTopicOverview(topicId || undefined, useSessionStore(selectUserId) ?? undefined)
-  const board = useTopicLeaderboard(topicId || undefined)
+  const screen = useTopicScreen(topicId)
   const follow = useFollowTopic(topicId)
   const [tab, setTab] = useTabParam<Tab>(['games', 'board', 'progress'], 'games')
   const [unfollowOpen, setUnfollowOpen] = useState(false)
   const [duelOpen, setDuelOpen] = useState(false)
 
-  const data = overview.data
-  const topic = data?.topic
-  // Description dans la langue du joueur, sinon la française (2026-11-13).
-  const description = topic ? topicDescription(topic, language) : null
-  const name = topic ? topicName(topic.names, language) : ''
-  const category = toCategoryCode(topic?.category)
-  const followed = topic?.followed ?? false
-  // Brouillon : les nouveaux départs de partie sont désactivés.
-  const playable = topic?.status === 'PUBLISHED'
-  const myEntry = board.data?.me
+  const data = screen.data
+  // Nom et description déjà dans la langue du joueur (servis par l'écran).
+  const name = data?.name ?? ''
+  const category = data?.category ?? 'GENERAL'
+  const followed = data?.following ?? false
+  // Sujet fermé (repassé en brouillon) : les nouveaux départs de partie sont désactivés.
+  const playable = data !== undefined && !data.closed
+  const myEntry = data?.me
   const showMyRow = tab === 'board' && myEntry && myEntry.rank > BOARD_TOP
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.topics, { replace: true }))
 
   const toggleFollow = () => {
-    if (!topic || follow.isPending) return
+    if (!data || follow.isPending) return
     if (followed) setUnfollowOpen(true)
     else follow.mutate(true)
   }
@@ -90,11 +84,11 @@ export function TopicPage() {
   const [reportKey, setReportKey] = useState(0)
   const share = useShare()
   const shareTopic = () => {
-    if (!topic) return
-    share({ kind: 'topic', id: topic.topicId, title: t('share.topicTitle'), text: t('share.topicText', { topic: name }) })
+    if (!data) return
+    share({ kind: 'topic', id: topicId, title: t('share.topicTitle'), text: t('share.topicText', { topic: name }) })
   }
 
-  if (overview.isError) {
+  if (screen.isError) {
     return (
       <Screen bottomNav={<TabNav active="topics" />}>
         <EmptyState
@@ -107,7 +101,7 @@ export function TopicPage() {
               <Button variant="gray" tone="neutral" onClick={back}>
                 {t('topic.back')}
               </Button>
-              <Button loading={overview.isRefetching} onClick={() => void overview.refetch()}>
+              <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
                 {t('common.retry')}
               </Button>
             </div>
@@ -118,29 +112,29 @@ export function TopicPage() {
   }
 
   const stats = [
-    { label: t('topic.mastery'), value: data?.myProgress ? tokens.tier[data.myProgress.tier].label : '—' },
-    { label: t('topic.followers'), value: topic ? formatNumber(topic.followersCount, language) : '—' },
-    { label: t('topic.questions'), value: topic ? formatNumber(topic.questionsCount, language) : '—' },
+    { label: t('topic.mastery'), value: data ? tokens.tier[data.mastery.tier].label : '—' },
+    { label: t('topic.followers'), value: data ? formatNumber(data.followers, language) : '—' },
+    { label: t('topic.questions'), value: data ? formatNumber(data.questions, language) : '—' },
   ]
 
   return (
     <ParallaxScreen
       barTitleStart
-      image={topic ? (topic.bannerUrl ?? topic.imageUrl ?? undefined) : undefined}
+      image={data?.bannerUrl ?? undefined}
       title={name}
-      official={topic?.official ?? false}
-      eyebrow={topic ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
+      official={data?.official ?? false}
+      eyebrow={data ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
       onBack={back}
       right={
         <>
           <IconButton icon={ShareNetworkIcon} label={t('profile.share')} media onClick={shareTopic} />
-          {topic && <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} />}
+          {data && <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} />}
         </>
       }
       intro={
         <div className="grid gap-3">
           {/* Description du sujet, sous le titre de l'image (2026-11-13), saisie dans l'atelier. */}
-          {description && <p className="jo-type-body m-0 whitespace-pre-line text-jo-muted">{description}</p>}
+          {data?.description && <p className="jo-type-body m-0 whitespace-pre-line text-jo-muted">{data.description}</p>}
           <div className="grid grid-cols-[65fr_35fr] gap-2">
             <Button full icon={LightningIcon} disabled={!playable} onClick={() => setDuelOpen(true)}>
               {t('topic.duel')}
@@ -150,24 +144,18 @@ export function TopicPage() {
               icon={followed ? CheckIcon : undefined}
               variant={followed ? 'gray' : 'tinted'}
               tone={followed ? 'neutral' : 'accent'}
-              disabled={!topic}
+              disabled={!data}
               aria-pressed={followed}
               onClick={toggleFollow}
             >
               {t(followed ? 'topic.followed' : 'topic.follow')}
             </Button>
           </div>
-          {topic?.status === 'DRAFT' && <p className="jo-type-callout text-jo-muted">{t('topic.draft')}</p>}
+          {data?.closed && <p className="jo-type-callout text-jo-muted">{t('topic.draft')}</p>}
           <div className="grid grid-cols-3 gap-2">
             {data ? stats.map((stat) => <Stat key={stat.label} {...stat} compact />) : stats.map((stat) => <Skeleton key={stat.label} shape="card" className="h-[76px]" />)}
           </div>
-          {data && (
-            <PlayedQuestions
-              done={data.myProgress?.completedQuestions ?? 0}
-              total={data.myProgress?.totalQuestions ?? data.topic.questionsCount}
-              percent={data.myProgress?.completionPercent ?? 0}
-            />
-          )}
+          {data && <PlayedQuestions done={data.playedQuestions} total={data.questions} />}
         </div>
       }
       sticky={<JoutioTabs label={t('topic.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />}
@@ -193,8 +181,8 @@ export function TopicPage() {
             />
           </div>
         )}
-        {topic && <ReportTopicSheet key={reportKey} open={reportOpen} onClose={() => setReportOpen(false)} topicId={topic.topicId} name={name} />}
-        {topic && <DuelSheet open={duelOpen} onClose={() => setDuelOpen(false)} topic={{ topicId: topic.topicId, name, category: topic.category }} />}
+        {data && <ReportTopicSheet key={reportKey} open={reportOpen} onClose={() => setReportOpen(false)} topicId={topicId} name={name} />}
+        {data && <DuelSheet open={duelOpen} onClose={() => setDuelOpen(false)} topic={{ topicId, name }} />}
         <Dialog
           open={unfollowOpen}
           onClose={() => setUnfollowOpen(false)}
@@ -226,9 +214,9 @@ export function TopicPage() {
             value={tab}
             onChange={setTab}
             pages={[
-              { value: 'games', content: <GamesTab topicId={topicId} /> },
-              { value: 'board', content: <BoardTab topicId={topicId} /> },
-              { value: 'progress', content: <ProgressTab overview={data} /> },
+              { value: 'games', content: <GamesTab topicId={topicId} games={data.recentGames} /> },
+              { value: 'board', content: <BoardTab topicId={topicId} rows={data.leaderboard} me={data.me} /> },
+              { value: 'progress', content: <ProgressTab topicId={topicId} topicName={name} mastery={data.mastery} titles={data.titles} /> },
             ]}
           />
         )}
