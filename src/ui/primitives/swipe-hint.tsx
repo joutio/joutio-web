@@ -11,8 +11,6 @@ export type SwipeHintProps = {
   /** Nom accessible : l'action du tap. */
   label: string
   onClick?: () => void
-  /** Aucune page à annoncer : le bandeau tient sa place, invisible et inerte, pour que les actions ne bougent pas. */
-  empty?: boolean
   className?: string
 }
 
@@ -21,10 +19,10 @@ export type SwipeHintProps = {
  * (le miroir en haut de la page 2 n'a que le caret, 2026-11-12).
  * Un tap fait la même bascule que le glissé.
  */
-export function SwipeHint({ direction, title, hint, label, onClick, empty = false, className }: SwipeHintProps) {
+export function SwipeHint({ direction, title, hint, label, onClick, className }: SwipeHintProps) {
   const Caret = direction === 'up' ? CaretUpIcon : CaretDownIcon
   return (
-    <button type="button" onClick={onClick} aria-label={label} className={cn('jo-focus-inset grid w-full cursor-pointer justify-items-center gap-0.5 px-4 text-center', empty && 'invisible', className)}>
+    <button type="button" onClick={onClick} aria-label={label} className={cn('jo-focus-inset grid w-full cursor-pointer justify-items-center gap-0.5 px-4 text-center', className)}>
       <Caret size={20} className="text-jo-muted" aria-hidden />
       {title && <span className="jo-type-headline">{title}</span>}
       {hint && <span className="jo-type-caption max-w-full truncate text-jo-muted">{hint}</span>}

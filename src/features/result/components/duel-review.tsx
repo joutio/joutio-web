@@ -1,8 +1,8 @@
 import type { AnswerView, QuestionChoice, ReviewRound } from '@joutio/client/game'
-import { CheckIcon, FlagIcon } from '@phosphor-icons/react'
+import { CheckIcon, FlagIcon, ListChecksIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/lib/i18n'
-import { AnswerTimingRow, Button, QuestionBlock, RoundReviewTabs, TabsScrollView, type AnswerCardProps, type ReviewAnswer } from '@/ui'
+import { AnswerTimingRow, Button, EmptyState, QuestionBlock, RoundReviewTabs, TabsScrollView, type AnswerCardProps, type ReviewAnswer } from '@/ui'
 
 const answerOf = (answer: AnswerView | null): ReviewAnswer => {
   if (!answer?.choice) return 'none'
@@ -87,7 +87,15 @@ export function DuelReview({ rounds, myName, opponentName, reported, onReport, c
   )
 
   const count = rounds.length
-  if (count === 0) return null
+  if (count === 0)
+    return (
+      <div className="flex h-full flex-col">
+        <h2 className="jo-type-headline m-0 flex-none px-4">{t('result.details')}</h2>
+        <div className="min-h-0 flex-1">
+          <EmptyState icon={ListChecksIcon} title={t('result.reviewEmpty')} description={t('result.reviewEmptyText')} />
+        </div>
+      </div>
+    )
   const round = rounds[index]
   const done = reported.includes(index)
   const tabs = rounds.map((item) => ({ me: answerOf(item.myAnswer), opponent: answerOf(item.opponentAnswer), points: item.myAnswer?.points ?? 0 }))

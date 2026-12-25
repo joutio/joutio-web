@@ -8,7 +8,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, Chip, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, MobileTopBar, Notice, ProgressBar, RadioGroup, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
+import { Button, Chip, EmptyState, FeedFooter, FloatingButton, IconButton, ListRow, MobileSheet, MobileTopBar, Notice, ProgressBar, RadioGroup, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
 import { useCreationQuota } from '../hooks/use-workshop'
 import { questionsLabel, reportsLabel, STATUS_LABEL } from '../lib/labels'
 import { FrozenNotice } from './frozen-notice'
@@ -103,6 +103,13 @@ export function QuestionsPage() {
 
   return (
     <Screen
+      floating={
+        first && (
+          <FloatingButton icon={PlusIcon} disabled={!canAdd} onClick={add}>
+            {t('workshop.addQuestion')}
+          </FloatingButton>
+        )
+      }
       header={
         <>
           <MobileTopBar
@@ -111,7 +118,6 @@ export function QuestionsPage() {
             title={t('workshop.questions')}
             subtitle={name}
             onBack={back}
-            right={<IconButton icon={PlusIcon} label={t('workshop.addQuestion')} variant="plain" tone="accent" disabled={!canAdd} onClick={add} />}
           />
           {(total > 0 || searching) && (
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-1 pb-2">
@@ -188,13 +194,6 @@ export function QuestionsPage() {
                   icon={ListChecksIcon}
                   title={t('workshop.noQuestion')}
                   description={quota ? t('workshop.noQuestionText', { min: quota.minimumPlayableQuestions }) : undefined}
-                  action={
-                    canAdd ? (
-                      <Button full icon={PlusIcon} onClick={add}>
-                        {t('workshop.addQuestion')}
-                      </Button>
-                    ) : undefined
-                  }
                 />
               )
             ) : (

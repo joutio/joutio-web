@@ -257,7 +257,8 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
       ? t('result.nextEloLeft', { tier: tokens.tier[next].label, elo: formatNumber(tokens.tier[next].minElo, language), left: formatNumber(tokens.tier[next].minElo - rating, language) })
       : t('result.nextElo', { tier: tokens.tier[next].label, elo: formatNumber(tokens.tier[next].minElo, language) })
     : undefined
-  const hasReview = !cancelled && data.rounds.length > 0
+  // Une partie annulée n'a rien à revoir : Détails du duel le dit.
+  const reviewRounds = cancelled ? [] : data.rounds
   // Un compte supprimé n'a plus de carte : ni fiche, ni signalement, ni revanche.
   const canReport = !bot && !cancelled && opponentId !== null
 
@@ -332,7 +333,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const review = (
     <DuelReview
       compact={compact}
-      rounds={data.rounds}
+      rounds={reviewRounds}
       myName={myName}
       opponentName={opponentName}
       reported={reportedRounds}
@@ -369,18 +370,16 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           // le résultat à gauche, les Détails du duel ouverts à droite ; ni pager ni bandeau à glisser.
           <div className="grid h-full grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <div className="flex h-full min-h-0 flex-col overflow-hidden">{summary}</div>
-            <div className="min-h-0 border-l border-jo-border pt-1">{hasReview ? review : null}</div>
+            <div className="min-h-0 border-l border-jo-border pt-1">{review}</div>
           </div>
         ) : (
-        <ResultPages page={page} onPageChange={setPage} enabled={hasReview}>
+        <ResultPages page={page} onPageChange={setPage}>
         {/* Page 1 : jamais de défilement ni de débordement, le geste vertical ouvre les détails. */}
         <div className="flex h-full flex-col overflow-hidden">
         {summary}
         {/* Bandeau : annonce la page Détails du duel ; un tap y descend, comme le glissé vers le haut. */}
-        {/* Sans manche à revoir, il garde sa place : les actions ne descendent pas. */}
         <SwipeHint
           direction="up"
-          empty={!hasReview}
           title={t('result.details')}
           hint={t('result.swipeUp')}
           label={t('result.openDetails')}
@@ -388,7 +387,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           className="flex-none pt-3 pb-2"
         />
         </div>
-        {hasReview ? review : null}
+        {review}
         </ResultPages>
         )}
         </div>

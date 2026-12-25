@@ -1,5 +1,4 @@
 import { useRef, useState, type PointerEvent, type ReactNode, type WheelEvent } from 'react'
-import { cn } from '../lib/cn'
 import { useFrameScale } from '../web/web-frame'
 
 /** Courbe et durée de la bascule, celles du mobile (`result-pages.tsx`, 450 ms amortis). */
@@ -15,8 +14,6 @@ export type ResultPagesProps = {
   /** Page affichée : 0 résultat, 1 Détails du duel. */
   page: 0 | 1
   onPageChange: (page: 0 | 1) => void
-  /** Faux : une seule page, aucun geste. */
-  enabled: boolean
   children: [ReactNode, ReactNode]
 }
 
@@ -26,7 +23,7 @@ export type ResultPagesProps = {
  * condition de vitesse (décision du 2026-11-10). Un glissé d'abord horizontal reste au carrousel des questions. La
  * molette bascule aussi. La page hors écran est inerte.
  */
-export function ResultPages({ page, onPageChange, enabled, children }: ResultPagesProps) {
+export function ResultPages({ page, onPageChange, children }: ResultPagesProps) {
   const root = useRef<HTMLDivElement>(null)
   // Cadre web réduit : les coordonnées du pointeur ramenées à celles de la mise en page.
   const scale = useFrameScale()
@@ -37,7 +34,7 @@ export function ResultPages({ page, onPageChange, enabled, children }: ResultPag
   const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!enabled || (event.pointerType === 'mouse' && event.button !== 0)) return
+    if ((event.pointerType === 'mouse' && event.button !== 0)) return
     drag.current = { id: event.pointerId, x: event.clientX / scale, y: event.clientY / scale, axis: null, dy: 0 }
   }
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -65,7 +62,7 @@ export function ResultPages({ page, onPageChange, enabled, children }: ResultPag
     onPageChange(current.dy < 0 ? 1 : 0)
   }
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
-    if (!enabled || Math.abs(event.deltaY) < 10 || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return
+    if (Math.abs(event.deltaY) < 10 || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return
     const now = Date.now()
     if (now - wheelAt.current < WHEEL_COOLDOWN_MS) return
     const next = event.deltaY > 0 ? 1 : 0
@@ -74,7 +71,7 @@ export function ResultPages({ page, onPageChange, enabled, children }: ResultPag
     onPageChange(next)
   }
 
-  const base = enabled ? page * -50 : 0
+  const base = page * -50
   return (
     <div
       ref={root}
@@ -83,24 +80,22 @@ export function ResultPages({ page, onPageChange, enabled, children }: ResultPag
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
       onWheel={onWheel}
-      className={cn('relative h-full overflow-hidden', enabled && 'touch-none select-none')}
+      className={"relative h-full touch-none overflow-hidden select-none"}
     >
       <div
         className="flex flex-col will-change-transform"
         style={{
-          height: enabled ? '200%' : '100%',
+          height: '200%',
           transform: `translateY(calc(${base}% + ${offset ?? 0}px))`,
           transition: offset !== null || reduced ? 'none' : SWITCH,
         }}
       >
-        <section aria-hidden={page !== 0} inert={page !== 0} className={cn('min-h-0', enabled ? 'h-1/2' : 'h-full')}>
+        <section aria-hidden={page !== 0} inert={page !== 0} className={"h-1/2 min-h-0"}>
           {first}
         </section>
-        {enabled && (
-          <section aria-hidden={page !== 1} inert={page !== 1} className="h-1/2 min-h-0">
-            {second}
-          </section>
-        )}
+        <section aria-hidden={page !== 1} inert={page !== 1} className="h-1/2 min-h-0">
+          {second}
+        </section>
       </div>
     </div>
   )
