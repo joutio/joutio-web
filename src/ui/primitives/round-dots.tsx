@@ -8,7 +8,7 @@ const STYLES: Record<RoundResult, string> = {
   correct: 'bg-jo-correct',
   wrong: 'bg-jo-wrong',
   current: 'ring-2 ring-jo-text ring-inset',
-  upcoming: 'bg-jo-raised',
+  upcoming: 'bg-jo-border',
   unplayed: 'ring-1 ring-jo-border ring-inset',
   bonus: 'text-jo-accent-ink ring-2 ring-jo-accent ring-inset',
   bonusCorrect: 'bg-jo-correct text-jo-on-correct',

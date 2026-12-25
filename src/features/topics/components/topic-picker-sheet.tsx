@@ -45,6 +45,7 @@ export function TopicPickerSheet({ open, onClose, title, subtitle, busy = false,
 
 function TopicList({ search, busy, onPick }: { search: string; busy: boolean; onPick: (topic: TopicItem) => void }) {
   const t = useT()
+  const [picked, setPicked] = useState<string>()
   const topics = useTopicsScreen({ q: search || undefined })
   const list = contentOfPages(topics.data?.pages, (page) => page.topics)
   if (topics.isPending) return [0, 1, 2, 3].map((index) => <Skeleton key={index} shape="row" />)
@@ -73,7 +74,15 @@ function TopicList({ search, busy, onPick }: { search: string; busy: boolean; on
             category={topic.category}
             pictogram={topic.pictogramUrl ?? undefined}
             image={topic.bannerUrl ?? undefined}
-            onClick={busy ? undefined : () => onPick(topic)}
+            loading={busy && picked === topic.topicId}
+            onClick={
+              busy
+                ? undefined
+                : () => {
+                    setPicked(topic.topicId)
+                    onPick(topic)
+                  }
+            }
             last={index === list.length - 1}
           />
         ))}

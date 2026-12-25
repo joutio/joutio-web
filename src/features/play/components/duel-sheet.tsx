@@ -25,13 +25,13 @@ const LEVELS: readonly { value: BotDifficulty; label: MessageKey; sub: MessageKe
   { value: 'HARD', label: 'play.levelHard', sub: 'play.levelHardSub' },
 ]
 
-function ContactCard({ row, last, onClick }: { row: PlayerRowItem; last: boolean; onClick: () => void }) {
+function ContactCard({ row, last, loading, disabled, onClick }: { row: PlayerRowItem; last: boolean; loading: boolean; disabled: boolean; onClick: () => void }) {
   const src = usePlayerAvatar(row.player)
-  return <PlayerRow name={row.player.pseudonym} premium={row.player.premium} src={src} chevron onClick={onClick} last={last} />
+  return <PlayerRow name={row.player.pseudonym} premium={row.player.premium} src={src} chevron loading={loading} disabled={disabled} onClick={onClick} last={last} />
 }
 
 /** Mes abonnements ou abonnés (écran Social), montés seulement quand l'étape est ouverte. */
-function PlayerList({ tab, onChallenge }: { tab: SocialTab; onChallenge: (row: PlayerRowItem) => void }) {
+function PlayerList({ tab, sendingTo, onChallenge }: { tab: SocialTab; sendingTo?: string; onChallenge: (row: PlayerRowItem) => void }) {
   const t = useT()
   const list = useSocialScreen(tab)
   const rows = contentOfPages(list.data?.pages, (page) => page.players)
@@ -48,7 +48,7 @@ function PlayerList({ tab, onChallenge }: { tab: SocialTab; onChallenge: (row: P
     <>
       <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
         {rows.map((row, index) => (
-          <ContactCard key={row.player.playerId} row={row} last={index === rows.length - 1} onClick={() => onChallenge(row)} />
+          <ContactCard key={row.player.playerId} row={row} loading={sendingTo === row.player.playerId} disabled={sendingTo !== undefined} last={index === rows.length - 1} onClick={() => onChallenge(row)} />
         ))}
       </div>
       <FeedFooter {...feedFooterProps(list)} endLabel={t('play.playersEnd')} />
@@ -106,7 +106,7 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
       <MobileSheet open={open && !direct} onClose={step === 'modes' ? onClose : toModes} title={t('topic.duel')} subtitle={topic.name}>
         <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
           {MODES.map((mode, index) => (
-            <ListRow key={mode.id} icon={mode.icon} label={t(mode.label)} sub={t(mode.sub)} control="chevron" onClick={() => choose(mode.id)} last={index === MODES.length - 1} />
+            <ListRow key={mode.id} icon={mode.icon} label={t(mode.label)} sub={t(mode.sub)} control="chevron" loading={(mode.id === 'world' && matchmaking.isPending) || (mode.id === 'room' && room.isPending)} disabled={pending} onClick={() => choose(mode.id)} last={index === MODES.length - 1} />
           ))}
         </div>
       </MobileSheet>
@@ -146,9 +146,9 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
           {open && step === 'player' && (
             <PlayerList
               tab={contacts}
+              sendingTo={challenge.opponentId}
               onChallenge={({ player }) => {
-                onClose()
-                challenge.start({ topic, opponent: player })
+                if (!challenge.isPending) challenge.start({ topic, opponent: player }, { onSuccess: onClose })
               }}
             />
           )}

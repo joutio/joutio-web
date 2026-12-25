@@ -7,7 +7,7 @@ import { Button, EmptyState } from '@/ui'
 
 /**
  * Partie expirée (`etats-systeme.md`, lab `duel.tsx`) : « Adversaire absent » si elle n'a jamais démarré, « Partie
- * expirée » sinon. Toujours sombre, Elo inchangé. Refaire une recherche remplace le duel par l'appariement.
+ * expirée » sinon. Elo inchangé. Refaire une recherche remplace le duel par l'appariement.
  */
 export function DuelCancelled({ started, topic }: { started: boolean; topic?: PlayTopic }) {
   const t = useT()
@@ -15,7 +15,7 @@ export function DuelCancelled({ started, topic }: { started: boolean; topic?: Pl
   const back = () => (topic ? void navigate(ROUTES.topic(topic.topicId), { replace: true }) : void navigate(ROUTES.home, { replace: true }))
   const search = useStartMatchmaking({ replace: true })
   return (
-    <div data-jo-theme="dark" className="grid h-full place-items-center bg-jo-bg px-4 pt-[var(--jo-safe-top,0px)] pb-[var(--jo-safe-bottom,0px)] text-jo-text">
+    <div className="grid h-full place-items-center bg-jo-bg px-4 pt-[var(--jo-safe-top,0px)] pb-[var(--jo-safe-bottom,0px)] text-jo-text">
       <EmptyState
         icon={started ? HourglassLowIcon : UserCircleDashedIcon}
         title={t(started ? 'duel.expired' : 'duel.absent')}

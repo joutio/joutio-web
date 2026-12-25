@@ -38,10 +38,10 @@ function MemberRow({ member, last, disabled, onManage }: { member: TeamMemberIte
 }
 
 /** Un joueur à inviter ; un compte suspendu n'est pas proposé. */
-function CandidateRow({ player, last, disabled, onPick }: { player: PlayerCard; last: boolean; disabled: boolean; onPick: () => void }) {
+function CandidateRow({ player, last, loading, disabled, onPick }: { player: PlayerCard; last: boolean; loading: boolean; disabled: boolean; onPick: () => void }) {
   const src = usePlayerAvatar(player)
   if (player.suspended) return null
-  return <PlayerRow name={player.pseudonym} premium={player.premium} src={src} chevron disabled={disabled} onClick={onPick} last={last} />
+  return <PlayerRow name={player.pseudonym} premium={player.premium} src={src} chevron loading={loading} disabled={disabled} onClick={onPick} last={last} />
 }
 
 /**
@@ -75,7 +75,6 @@ export function TeamPage() {
 
   const confirmRemove = (member: TeamMemberItem) =>
     showDialog({
-      sheet: true,
       tone: 'danger',
       icon: TrashIcon,
       title: t('workshop.removeTitle', { name: member.player.pseudonym }),
@@ -85,7 +84,7 @@ export function TeamPage() {
           label: t('workshop.remove'),
           variant: 'tinted',
           tone: 'destructive',
-          onClick: () => change.run(() => removeMember.mutateAsync({ path: { topicId, memberId: member.player.playerId } })),
+          onClick: () => change.confirm(() => removeMember.mutateAsync({ path: { topicId, memberId: member.player.playerId } })),
         },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
@@ -180,10 +179,14 @@ export function TeamPage() {
                     icon={ShieldCheckIcon}
                     label={t(selected.role === 'ADMIN' ? 'workshop.makeWriter' : 'workshop.makeAdmin')}
                     control="none"
+                    loading={updateRole.isPending}
+                    disabled={change.pending}
                     onClick={() => {
                       const role = selected.role === 'ADMIN' ? 'WRITER' : 'ADMIN'
-                      change.run(() => updateRole.mutateAsync({ path: { topicId, memberId: selected.player.playerId }, body: { role } }))
-                      setSelected(undefined)
+                      change.run(
+                        () => updateRole.mutateAsync({ path: { topicId, memberId: selected.player.playerId }, body: { role } }),
+                        () => setSelected(undefined),
+                      )
                     }}
                   />
                 )}
@@ -212,6 +215,7 @@ export function TeamPage() {
                     <CandidateRow
                       key={player.playerId}
                       player={player}
+                      loading={addMember.isPending && addMember.variables?.body.playerId === player.playerId}
                       disabled={change.pending}
                       onPick={() =>
                         change.run(

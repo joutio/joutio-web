@@ -1,10 +1,10 @@
+import { useConnectionStatus } from '@joutio/client/core'
 import { MIN_SEARCH_LENGTH, useSearchScreen, type PlayerRowItem } from '@joutio/client/player'
 import type { TopicItem } from '@joutio/client/topics'
 import { ClockCounterClockwiseIcon, MagnifyingGlassIcon, WarningCircleIcon, WifiSlashIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
-import { useConnectionStore } from '@/lib/realtime'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
@@ -46,7 +46,7 @@ export function SearchPage() {
   const t = useT()
   const navigate = useNavigate()
   const back = useBack(ROUTES.home)
-  const offline = useConnectionStore((state) => state.status) === 'offline'
+  const offline = useConnectionStatus() === 'offline'
   const field = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [recents, setRecents] = useState(readRecents)

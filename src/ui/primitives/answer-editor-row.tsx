@@ -14,12 +14,16 @@ export type AnswerEditorRowProps = {
   maxLength?: number
   /** Indication du champ vide, `Réponse N` par défaut : par exemple la réponse française à traduire. */
   placeholder?: string
+  /** Nom accessible du champ et indication par défaut, `Réponse N` sinon (par exemple avec la langue). */
+  label?: string
+  /** Nom accessible de « Juste ». */
+  correctLabel?: string
   last?: boolean
   className?: string
 }
 
 /** Saisie d'une réponse, puis bouton « Juste », dans un `radiogroup`. Le mot double la couleur. */
-export function AnswerEditorRow({ value, onChange, correct = false, onMarkCorrect, index, maxLength = 60, placeholder, last = false, className }: AnswerEditorRowProps) {
+export function AnswerEditorRow({ value, onChange, correct = false, onMarkCorrect, index, maxLength = 60, placeholder, label, correctLabel, last = false, className }: AnswerEditorRowProps) {
   const t = useT()
   return (
     <div
@@ -29,8 +33,8 @@ export function AnswerEditorRow({ value, onChange, correct = false, onMarkCorrec
       <input
         value={value}
         maxLength={maxLength}
-        aria-label={t('ds.answerN', { index })}
-        placeholder={placeholder ?? t('ds.answerN', { index })}
+        aria-label={label ?? t('ds.answerN', { index })}
+        placeholder={placeholder ?? label ?? t('ds.answerN', { index })}
         onChange={(event) => onChange?.(event.target.value)}
         className={cn('jo-type-body w-full min-w-0 bg-transparent text-jo-text outline-none placeholder:text-jo-muted', correct && 'font-semibold')}
       />
@@ -38,7 +42,7 @@ export function AnswerEditorRow({ value, onChange, correct = false, onMarkCorrec
         type="button"
         role="radio"
         aria-checked={correct}
-        aria-label={t('ds.answerCorrect', { index })}
+        aria-label={correctLabel ?? t('ds.answerCorrect', { index })}
         onClick={onMarkCorrect}
         className="jo-focus grid min-h-11 cursor-pointer place-items-center rounded-jo-sm px-2"
       >

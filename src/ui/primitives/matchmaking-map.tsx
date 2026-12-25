@@ -1,27 +1,24 @@
-import { UserIcon } from '@phosphor-icons/react'
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { cn } from '../lib/cn'
+import { PIN_SLOTS, PIN_STAGGER_MS, pickSpot, pickSpots, type MapSpot } from '../lib/map-spots'
 import { tierColor } from '../lib/tokens'
 import type { TierCode } from '../tokens.generated'
+import { Avatar } from './avatar'
 import { useT } from '@/lib/i18n'
 
 export type MapPlayer = {
   name: string
-  lon: number
-  lat: number
   tier?: TierCode
-  /** Avatar illustré. Absent : avatar de base, icône sur `color`. */
+  /** Avatar illustré. Absent : avatar de base, les initiales. */
   src?: string
-  /** Fond de l'avatar de base, choisi par le joueur. */
-  color?: string
 }
 
 export type MatchmakingMapProps = {
   state?: 'search' | 'found'
-  /** Joueurs qui apparaissent pendant la recherche. */
+  /** Joueurs qui apparaissent pendant la recherche, chacun à un point de terre tiré à chaque apparition. 16 au plus. */
   pins?: readonly MapPlayer[]
   /** Adversaire trouvé : la carte s'arrête sur lui. */
-  opponent?: MapPlayer & { label?: string }
+  opponent?: MapPlayer & MapSpot & { label?: string }
   /** Vitesse de défilement : 1 fait le tour de la carte en 90 s. */
   speed?: number
   className?: string
@@ -34,23 +31,23 @@ const START = 0.25
 const longitude = (lon: number) => (lon + 180) / 360
 const latitude = (lat: number) => (90 - lat) / 180
 
-function Pin({ player, delay, found }: { player: MapPlayer; delay?: number; found?: boolean }) {
+function Pin({ player, spot, delay, found, onCycle }: { player: MapPlayer; spot: MapSpot; delay?: number; found?: boolean; onCycle?: () => void }) {
   const style: CSSProperties = {
-    left: `${longitude(player.lon) * 100}%`,
-    top: `${latitude(player.lat) * 100}%`,
+    left: `${longitude(spot.lon) * 100}%`,
+    top: `${latitude(spot.lat) * 100}%`,
     animationDelay: delay === undefined ? undefined : `${delay}ms`,
   }
   return (
-    <span style={style} className={cn('jo-map-position absolute h-[60px] w-12', found ? 'jo-celebrate' : 'jo-map-pin')}>
+    <span style={style} onAnimationIteration={onCycle} className={cn('jo-map-position absolute h-[60px] w-12', found ? 'jo-celebrate' : 'jo-map-pin')}>
       <span
         style={{ backgroundColor: player.tier ? tierColor(player.tier) : 'var(--jo-accent)' }}
-        className="absolute inset-x-0 top-0 h-12 -rotate-45 rounded-[50%_50%_50%_4px] shadow-jo"
+        className="absolute inset-x-0 top-0 h-12 -rotate-45 rounded-[50%_50%_50%_4px]"
       />
       {player.src ? (
         <img src={player.src} alt="" className="absolute top-[5px] left-[5px] size-[38px] rounded-jo-full bg-jo-text object-cover" />
       ) : (
-        <span style={{ backgroundColor: player.color }} className="absolute top-[5px] left-[5px] grid size-[38px] place-items-center rounded-jo-full text-jo-on-accent">
-          <UserIcon size={22} weight="fill" aria-hidden />
+        <span className="absolute top-[5px] left-[5px]">
+          <Avatar name={player.name} size="md" decorative className="size-[38px]!" />
         </span>
       )}
     </span>
@@ -60,6 +57,9 @@ function Pin({ player, delay, found }: { player: MapPlayer; delay?: number; foun
 /** Fond de la recherche d'adversaire. Défile en recherche, s'arrête sur l'adversaire trouvé. */
 export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 3, className }: MatchmakingMapProps) {
   const t = useT()
+  const [spots, setSpots] = useState(() => pickSpots(PIN_SLOTS))
+  // L'épingle est invisible entre deux cycles : elle change de place à ce moment-là.
+  const move = (index: number) => setSpots((current) => current.map((spot, at) => (at === index ? pickSpot(current) : spot)))
   const found = state === 'found' && opponent
   const position = found ? longitude(opponent.lon) : 0
   // Deux copies de 200cqh : on vise celle qui laisse la carte déborder des deux côtés.
@@ -83,11 +83,16 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
         >
           {[0, 1].map((copy) => (
             <div key={copy} className="relative h-full w-[200cqh] flex-none">
-              <div className="jo-map-land absolute inset-0 bg-jo-raised" />
+              <div className="jo-map-land absolute inset-0 bg-jo-map-land" />
               {found ? (
-                <Pin player={opponent} found />
+                <Pin player={opponent} spot={opponent} found />
               ) : (
-                pins.map((player, index) => <Pin key={player.name} player={player} delay={index * 210} />)
+                pins
+                  .slice(0, PIN_SLOTS)
+                  .map((player, index) => (
+                    // Les deux copies défilent ensemble : la première seule commande le changement de place.
+                    <Pin key={player.name} player={player} spot={spots[index]!} delay={index * PIN_STAGGER_MS} onCycle={copy === 0 ? () => move(index) : undefined} />
+                  ))
               )}
             </div>
           ))}

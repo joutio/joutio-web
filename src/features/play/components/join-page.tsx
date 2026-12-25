@@ -1,7 +1,7 @@
 import type { Icon } from '@phosphor-icons/react'
 import { ClockCountdownIcon, LightningIcon, LinkBreakIcon, NumberCircleTwoIcon, QuestionIcon, TimerIcon, XIcon } from '@phosphor-icons/react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { countdownOf, useRoomPreview } from '@joutio/client/game'
+import { countdownOf, useRoomScreen } from '@joutio/client/game'
 import { useProfileScreen } from '@joutio/client/player'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { useServerNow } from '@/lib/realtime'
@@ -67,9 +67,9 @@ type JoinView = { loading: boolean; unavailable: boolean; host?: DuelPlayerCard;
 
 const GUEST_VIEW: JoinView = { loading: false, unavailable: false }
 
-/** Session ouverte : l'aperçu du salon, lu sans y entrer (aucun canal, donc aucune présence). */
+/** Session ouverte : l'aperçu du salon, lu sans y entrer. */
 function SignedInJoin({ roomId }: { roomId: string }) {
-  const preview = useRoomPreview(roomId)
+  const preview = useRoomScreen(roomId)
   const room = preview.data
   return (
     <JoinContent

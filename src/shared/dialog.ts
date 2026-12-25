@@ -3,7 +3,7 @@ import type { DialogProps } from '@/ui'
 
 export type DialogRequest = Omit<DialogProps, 'open' | 'onClose'>
 
-/** Dialogue global (un à la fois), rendu par `DialogHost` dans le cadre de l'app ; une action ferme le dialogue. */
+/** Dialogue global (un à la fois), rendu par `DialogHost` dans le cadre de l'app ; une action ferme le dialogue, à son retour ou à la fin de sa promesse. */
 export const useDialogStore = create<{ current: DialogRequest | null; show: (dialog: DialogRequest) => void; close: () => void }>((set) => ({
   current: null,
   show: (dialog) => set({ current: dialog }),

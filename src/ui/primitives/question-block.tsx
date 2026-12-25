@@ -38,7 +38,7 @@ export type QuestionBlockProps = {
 /**
  * Énoncé et réponses d'une manche. Prend la taille de son parent, qui doit avoir une hauteur.
  * Par défaut, le bloc décide de la disposition : 2 × 2 avec une image ou quand la hauteur manque, liste sinon.
- * Chaque composante a sa zone dédiée (2026-11-10) : méta, énoncé (deux lignes réservées avec une image), image (tout l'espace
+ * Chaque composante a sa zone dédiée (2026-11-10) : méta (toujours en tête du bloc, 2026-12-25), énoncé (deux lignes réservées avec une image), image (tout l'espace
  * restant, contenue dans sa zone à son ratio réel, 370 px de large au plus) puis réponses. L'image ne déborde jamais sur
  * l'énoncé ni sous les réponses, et n'est jamais rognée (2026-11-15) : sa boîte épouse l'image, coins arrondis compris.
  */
@@ -52,25 +52,28 @@ export function QuestionBlock({ text, meta, image, imageAlt = '', answers, answe
   const cardLayout = grid ? 'h-full min-h-[max(18cqh,72px)]' : layout === '4x1' ? 'min-h-[max(12cqh,64px)]' : 'min-h-[max(12cqh,64px)] jo-question-short:h-full jo-question-short:min-h-[max(18cqh,72px)]'
   return (
     <div className={cn('jo-question flex size-full flex-col gap-4 text-center', className)}>
-      <div className={cn('grid min-h-0 gap-3', image ? cn('flex-1', meta ? 'grid-rows-[auto_auto_minmax(0,1fr)]' : 'grid-rows-[auto_minmax(0,1fr)]') : 'flex-1 content-center')}>
-        {meta && <span className={cn('jo-type-caption font-semibold text-jo-muted', animated && 'jo-question-fade')}>{meta}</span>}
-        <p className={cn('jo-type-question m-0 min-w-0 text-balance wrap-anywhere hyphens-auto', image && 'grid min-h-[2.6em] content-center', animated && 'jo-question-rise')}>{text}</p>
-        {image && (
-          // Hors du flux : la hauteur vient de la cellule, quel que soit le calcul de la ligne par le navigateur. La cellule
-          // est un conteneur de taille : la plus grande boîte au ratio de l'image qui y tient, 370 px de large au plus.
-          <div className="relative min-h-0 min-w-0 [container-type:size]">
-            <img
-              src={image}
-              alt={imageAlt}
-              onLoad={(event) => {
-                const { naturalWidth, naturalHeight } = event.currentTarget
-                if (naturalWidth > 0 && naturalHeight > 0) setLoaded({ image, ratio: naturalWidth / naturalHeight })
-              }}
-              className={cn(IMAGE, animated && 'jo-question-fade')}
-              style={{ width: `min(100cqw, 370px, calc(100cqh * ${ratio}))`, aspectRatio: ratio }}
-            />
-          </div>
-        )}
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {/* Repère fixe en tête du bloc, juste sous la barre du haut : seul ce qui suit occupe la place restante. */}
+        {meta && <span className={cn('jo-type-caption flex-none truncate font-semibold text-jo-muted', animated && 'jo-question-fade')}>{meta}</span>}
+        <div className={cn('grid min-h-0 flex-1 gap-3', image ? 'grid-rows-[auto_minmax(0,1fr)]' : '[align-content:safe_center]')}>
+          <p className={cn('jo-type-question m-0 min-w-0 text-balance wrap-anywhere hyphens-auto', image && 'grid min-h-[2.6em] content-center', animated && 'jo-question-rise')}>{text}</p>
+          {image && (
+            // Hors du flux : la hauteur vient de la cellule, quel que soit le calcul de la ligne par le navigateur. La cellule
+            // est un conteneur de taille : la plus grande boîte au ratio de l'image qui y tient, 370 px de large au plus.
+            <div className="relative min-h-0 min-w-0 [container-type:size]">
+              <img
+                src={image}
+                alt={imageAlt}
+                onLoad={(event) => {
+                  const { naturalWidth, naturalHeight } = event.currentTarget
+                  if (naturalWidth > 0 && naturalHeight > 0) setLoaded({ image, ratio: naturalWidth / naturalHeight })
+                }}
+                className={cn(IMAGE, animated && 'jo-question-fade')}
+                style={{ width: `min(100cqw, 370px, calc(100cqh * ${ratio}))`, aspectRatio: ratio }}
+              />
+            </div>
+          )}
+        </div>
       </div>
       {answers && answers.length > 0 && (
         <div

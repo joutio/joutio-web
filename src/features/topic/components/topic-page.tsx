@@ -8,10 +8,9 @@ import { TabNav } from '@/features/shell'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, Dialog, EmptyState, IconButton, JoutioTabs, Menu, ParallaxScreen, Pill, ProgressBar, Screen, Skeleton, Stat, TabsScrollView, tokens } from '@/ui'
+import { Button, Dialog, EmptyState, IconButton, Segmented, Menu, ParallaxScreen, Pill, ProgressBar, Screen, Skeleton, Stat, TabsScrollView, tokens } from '@/ui'
 import { useFollowTopic } from '../hooks/use-topic'
 import { formatNumber } from '../lib/format'
-import { ReportTopicSheet } from './report-topic-sheet'
 import { BOARD_TOP, BoardTab, GamesTab, MyBoardRow, ProgressTab } from './topic-tabs'
 
 // MVP : le Mur reste désactivé (`fiche-sujet.md` § 2, 2026-11-07).
@@ -77,11 +76,9 @@ export function TopicPage() {
   const toggleFollow = () => {
     if (!data || follow.isPending) return
     if (followed) setUnfollowOpen(true)
-    else follow.mutate(true)
+    else void follow.mutate(true)
   }
   const [menuOpen, setMenuOpen] = useState(false)
-  const [reportOpen, setReportOpen] = useState(false)
-  const [reportKey, setReportKey] = useState(0)
   const share = useShare()
   const shareTopic = () => {
     if (!data) return
@@ -136,7 +133,7 @@ export function TopicPage() {
           {/* Description du sujet, sous le titre de l'image (2026-11-13), saisie dans l'atelier. */}
           {data?.description && <p className="jo-type-body m-0 whitespace-pre-line text-jo-muted">{data.description}</p>}
           <div className="grid grid-cols-[65fr_35fr] gap-2">
-            <Button full icon={LightningIcon} disabled={!playable} onClick={() => setDuelOpen(true)}>
+            <Button full icon={LightningIcon} disabled={!playable || follow.isPending} onClick={() => setDuelOpen(true)}>
               {t('topic.duel')}
             </Button>
             <Button
@@ -146,6 +143,7 @@ export function TopicPage() {
               tone={followed ? 'neutral' : 'accent'}
               disabled={!data}
               aria-pressed={followed}
+              loading={follow.isPending}
               onClick={toggleFollow}
             >
               {t(followed ? 'topic.followed' : 'topic.follow')}
@@ -158,7 +156,7 @@ export function TopicPage() {
           {data && <PlayedQuestions done={data.playedQuestions} total={data.questions} />}
         </div>
       }
-      sticky={<JoutioTabs label={t('topic.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />}
+      sticky={<Segmented tabs label={t('topic.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />}
       bottomBar={showMyRow ? <MyBoardRow entry={myEntry} /> : undefined}
       bottomNav={<TabNav active="topics" />}
       overlay={
@@ -172,16 +170,12 @@ export function TopicPage() {
                 {
                   label: t('topicReport.action'),
                   icon: FlagIcon,
-                  onClick: () => {
-                    setReportKey((value) => value + 1)
-                    setReportOpen(true)
-                  },
+                  onClick: () => void navigate(ROUTES.reportTopic(topicId)),
                 },
               ]}
             />
           </div>
         )}
-        {data && <ReportTopicSheet key={reportKey} open={reportOpen} onClose={() => setReportOpen(false)} topicId={topicId} name={name} />}
         {data && <DuelSheet open={duelOpen} onClose={() => setDuelOpen(false)} topic={{ topicId, name }} />}
         <Dialog
           open={unfollowOpen}
@@ -190,14 +184,13 @@ export function TopicPage() {
           message={t('topic.unfollowText')}
           icon={HeartIcon}
           tone="danger"
-          sheet
           actions={[
             {
               label: t('topic.unfollow'),
               tone: 'destructive',
               onClick: () => {
                 setUnfollowOpen(false)
-                follow.mutate(false)
+                void follow.mutate(false)
               },
             },
             { label: t('topic.cancel'), variant: 'plain', onClick: () => setUnfollowOpen(false) },

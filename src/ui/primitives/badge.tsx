@@ -27,12 +27,11 @@ export function Badge({ variant = 'neutral', tier = 'OR', className, children }:
 
   return (
     <span
-      // Le Fer est sombre : son texte prend le blanc du thème dark.
-      data-jo-theme={isTier && tier === 'FER' ? 'dark' : undefined}
+      // Le Fer est sombre : son texte est blanc dans les deux thèmes.
       style={style}
       className={cn(
         'jo-type-caption inline-flex h-6 items-center gap-1 rounded-jo-xs px-2 font-semibold whitespace-nowrap',
-        isTier ? (tier === 'FER' ? 'text-jo-text' : 'text-jo-on-accent') : STYLES[variant],
+        isTier ? (tier === 'FER' ? 'text-jo-on-media' : 'text-jo-on-accent') : STYLES[variant],
         className,
       )}
     >

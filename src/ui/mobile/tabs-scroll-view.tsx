@@ -17,6 +17,8 @@ export type TabsScrollViewProps<T extends string> = {
   fill?: boolean
   /** Prend la hauteur imposée par le parent : les pages s'y ajustent, sans défilement vertical. */
   contained?: boolean
+  /** Pages à balayer dont la hauteur suit la page affichée (onglets de langue d'un formulaire). */
+  swipe?: boolean
   className?: string
 }
 
@@ -29,7 +31,7 @@ export type TabsScrollViewProps<T extends string> = {
  *   balayage.
  */
 export function TabsScrollView<T extends string>(props: TabsScrollViewProps<T>) {
-  return props.contained ? <SwipePages {...props} /> : <TabPages {...props} />
+  return props.contained || props.swipe ? <SwipePages {...props} /> : <TabPages {...props} />
 }
 
 function TabPages<T extends string>({ pages, value, fill = false, className }: TabsScrollViewProps<T>) {
@@ -55,7 +57,7 @@ function TabPages<T extends string>({ pages, value, fill = false, className }: T
 }
 
 /** Pages à balayer du lab (`design/src/design-system/mobile/tabs-scroll-view.tsx`, branche `contained`). */
-function SwipePages<T extends string>({ pages, value, onChange, className }: TabsScrollViewProps<T>) {
+function SwipePages<T extends string>({ pages, value, onChange, fill = false, contained = false, className }: TabsScrollViewProps<T>) {
   const scroller = useRef<HTMLDivElement>(null)
   /** Page visée par un scroll programmé : les pages traversées ne changent pas l'onglet. */
   const target = useRef<number | null>(null)
@@ -92,6 +94,24 @@ function SwipePages<T extends string>({ pages, value, onChange, className }: Tab
     if (mounted.current) resetScroll?.()
   }, [index, resetScroll])
 
+  // Hors `contained`, la hauteur suit la page affichée : une page courte ne garde pas celle de la plus longue.
+  useLayoutEffect(() => {
+    const element = scroller.current
+    const page = element?.children[index]
+    if (contained || !element || !(page instanceof HTMLElement)) return
+    const parent = element.parentElement
+    const update = () => {
+      if (fill) element.style.height = ''
+      const height = fill && parent ? Math.max(page.offsetHeight, parent.clientHeight) : page.offsetHeight
+      element.style.height = `${height}px`
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(page)
+    if (fill && parent) observer.observe(parent)
+    return () => observer.disconnect()
+  }, [index, fill, contained])
+
   const onScroll = () => {
     const element = scroller.current
     if (!element) return
@@ -113,10 +133,10 @@ function SwipePages<T extends string>({ pages, value, onChange, className }: Tab
     <div
       ref={scroller}
       onScroll={onScroll}
-      className={cn('jo-no-scrollbar flex snap-x snap-mandatory items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain [contain:inline-size] [-webkit-overflow-scrolling:touch]', className)}
+      className={cn('jo-no-scrollbar flex snap-x snap-mandatory overflow-x-auto', contained ? 'items-stretch' : 'items-start', 'overflow-y-hidden overscroll-x-contain [contain:inline-size] [-webkit-overflow-scrolling:touch]', className)}
     >
       {pages.map((page, pageIndex) => (
-        <section key={page.value} aria-hidden={pageIndex !== index} className="min-h-0 w-full flex-none snap-start snap-always">
+        <section key={page.value} aria-hidden={pageIndex !== index} inert={pageIndex !== index} className={cn('w-full flex-none snap-start snap-always', fill && 'grid min-h-full', contained && 'min-h-0')}>
           {page.content}
         </section>
       ))}

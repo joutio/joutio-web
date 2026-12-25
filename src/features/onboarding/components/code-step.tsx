@@ -34,6 +34,8 @@ export function CodeStep() {
     if (value.length === OTP_LENGTH) void submit()
   }
 
+  // La session s'ouvre après la réponse : les cases restent en attente jusqu'au changement d'écran.
+  const opening = login.isPending || login.isSuccess
   const rejected = isApiError(login.error) && !login.error.transient
   const message = login.isError ? (rejected ? t('onboarding.code.wrong') : t('common.checkConnection')) : null
 
@@ -47,7 +49,7 @@ export function CodeStep() {
           </p>
         </div>
         <div className="grid gap-2">
-          <CodeInput autoFocus value={code} length={OTP_LENGTH} error={rejected} onChange={login.isPending ? () => undefined : onChange} />
+          <CodeInput autoFocus value={code} length={OTP_LENGTH} error={rejected} loading={opening} onChange={opening ? () => undefined : onChange} />
           {message && (
             <span role="alert" className="jo-type-caption text-jo-wrong">
               {message}

@@ -14,7 +14,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, JoutioTabs, MobileTopBar, PlayerRow, Screen, Skeleton, TabsScrollView } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, MobileTopBar, PlayerRow, Screen, Skeleton, TabsScrollView } from '@/ui'
 
 type Tab = 'following' | 'followers'
 type SocialList = ReturnType<typeof useSocialScreen>
@@ -126,7 +126,7 @@ export function SocialPage() {
               </>
             } />
           <div className="grid gap-3 px-4 pt-1 pb-2">
-            <JoutioTabs
+            <Segmented tabs
               label={t('social.tabs')}
               value={tab}
               onChange={setTab}

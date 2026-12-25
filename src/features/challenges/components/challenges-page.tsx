@@ -27,7 +27,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { CHALLENGES_TABS, ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, ChallengeListRow, EmptyState, FeedFooter, JoutioTabs, ListRow, MobileTopBar, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, ChallengeListRow, EmptyState, FeedFooter, Segmented, ListRow, MobileTopBar, Screen, SectionHeader, Skeleton } from '@/ui'
 import { useAcceptedChallengeStore } from '../accepted-challenge-store'
 
 const TAB_LABELS: Record<ChallengesTab, MessageKey> = {
@@ -74,7 +74,22 @@ const pendingFor = (mutation: { isPending: boolean; variables?: { path: { challe
   mutation.isPending && mutation.variables?.path.challengeId === challengeId
 
 /** Un défi : le joueur, le sujet et le délai, puis deux actions (Refuser / Accepter, Annuler / Relancer). */
-function ChallengeRow({ challenge, kind, last, now, actions: { accept, decline, cancel, remind } }: { challenge: ChallengeItem; kind: 'received' | 'sent'; last: boolean; now: number; actions: ChallengeActions }) {
+function ChallengeRow({
+  challenge,
+  kind,
+  last,
+  now,
+  actions: { accept, decline, cancel, remind },
+  decliningAll = false,
+}: {
+  challenge: ChallengeItem
+  kind: 'received' | 'sent'
+  last: boolean
+  now: number
+  actions: ChallengeActions
+  /** « Tout refuser » en cours : la ligne attend sans tourner. */
+  decliningAll?: boolean
+}) {
   const t = useT()
   const duration = useDuration()
   const identity = usePlayerIdentity()
@@ -94,14 +109,14 @@ function ChallengeRow({ challenge, kind, last, now, actions: { accept, decline, 
         primary={{
           label: t('challenges.accept'),
           loading: pendingFor(accept, challengeId),
-          disabled: accept.isPending,
+          disabled: accept.isPending || decliningAll,
           // Accepter : le salon naît ensuite chez matchmaking ; il s'ouvre dès qu'il existe (`AcceptedChallengeRuntime`).
           onClick: () => accept.mutate({ path }, { onSuccess: () => follow(challengeId), onError: () => toast.error(t('challenges.acceptError')) }),
         }}
         secondary={{
           label: t('challenges.decline'),
-          loading: pendingFor(decline, challengeId),
-          disabled: decline.isPending,
+          loading: !decliningAll && pendingFor(decline, challengeId),
+          disabled: decline.isPending || decliningAll,
           onClick: () => decline.mutate({ path }, { onError: () => toast.error(t('challenges.declineError'), t('challenges.retryText')) }),
         }}
       />
@@ -199,7 +214,7 @@ export function ChallengesPage() {
     })
 
   const row = (challenge: ChallengeItem, kind: 'received' | 'sent', index: number, total: number) => (
-    <ChallengeRow key={challenge.challengeId} challenge={challenge} kind={kind} last={index === total - 1} now={now} actions={actions} />
+    <ChallengeRow key={challenge.challengeId} challenge={challenge} kind={kind} last={index === total - 1} now={now} actions={actions} decliningAll={decliningAll} />
   )
   // Onglet Salons (`defis.md` § 1) : défis acceptés (défi, revanche, appariement), puis salons privés.
   const roomSections = [
@@ -222,7 +237,7 @@ export function ChallengesPage() {
           />
           {!empty && !failed && !loading && (
             <div className="px-4 pt-1 pb-3">
-              <JoutioTabs label={t('nav.challenges')} options={tabs} value={tab} onChange={setTab} />
+              <Segmented tabs label={t('nav.challenges')} options={tabs} value={tab} onChange={setTab} />
             </div>
           )}
         </>
@@ -260,7 +275,7 @@ export function ChallengesPage() {
           description={t('challenges.emptyText')}
           action={
             <div className="grid gap-2">
-              <Button full onClick={() => setPickerOpen(true)}>
+              <Button full loading={createRoom.isPending} onClick={() => setPickerOpen(true)}>
                 {t('challenges.createRoom')}
               </Button>
               <Button full variant="tinted" onClick={() => void navigate(ROUTES.social)}>
@@ -304,7 +319,7 @@ export function ChallengesPage() {
                 icon={DoorOpenIcon}
                 title={t('challenges.noRoom')}
                 description={t('challenges.noRoomText')}
-                action={<Button onClick={() => setPickerOpen(true)}>{t('challenges.createRoom')}</Button>}
+                action={<Button loading={createRoom.isPending} onClick={() => setPickerOpen(true)}>{t('challenges.createRoom')}</Button>}
               />
             ) : (
               roomSections.map(

@@ -25,6 +25,11 @@
   --jo-scrim: rgba(0,0,0,0.6);
   --jo-rank-stroke: #FFFFFF;
   --jo-rank-fill: #161616;
+  --jo-on-media: #FFFFFF;
+  --jo-media-scrim: rgba(0,0,0,0.6);
+  --jo-map-land: #242424;
+  --jo-answer: #242424;
+  --jo-answer-ring: rgba(0,0,0,0);
   --jo-shadow: 0 16px 48px rgba(19,18,9,0.6);
   --jo-category-sports: oklch(0.74 0.125 30);
   --jo-category-education: oklch(0.74 0.065 250);
@@ -71,6 +76,11 @@
   --jo-scrim: rgba(18,18,16,0.4);
   --jo-rank-stroke: #121210;
   --jo-rank-fill: #CFCABD;
+  --jo-on-media: #FFFFFF;
+  --jo-media-scrim: rgba(0,0,0,0.6);
+  --jo-map-land: #DEDBD2;
+  --jo-answer: #FFFFFF;
+  --jo-answer-ring: #D9D6CD;
   --jo-shadow: 0 12px 32px rgba(60,50,20,0.12);
   --jo-category-sports: oklch(0.66 0.125 30);
   --jo-category-education: oklch(0.66 0.065 250);

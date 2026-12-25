@@ -170,15 +170,14 @@ export function startSocialLogin(provider: 'google' | 'facebook', target?: strin
   window.location.assign(provider === 'google' ? ENDPOINTS.auth.startGoogleLogin : ENDPOINTS.auth.startFacebookLogin)
 }
 
-/** Déconnexion volontaire : révoque l'autorisation côté identity, puis purge, même si identity ne répond pas. */
-export async function logout(): Promise<void> {
+/** Révoque l'autorisation côté identity, sans purger ; une identity muette n'empêche pas la suite. */
+export async function revokeSession(): Promise<void> {
   const refreshToken = useSessionStore.getState().tokens?.refreshToken
   try {
     await api.post<void>(ENDPOINTS.auth.logout, refreshToken ? { refreshToken } : {}, { anonymous: true, credentials: 'include' })
   } catch {
     // Session déjà close côté serveur : la purge locale suffit.
   }
-  clearSession()
 }
 
 // Multi-onglets : rotation ou déconnexion dans un autre onglet.

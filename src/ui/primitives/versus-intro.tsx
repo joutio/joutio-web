@@ -1,20 +1,21 @@
-import { useState, type CSSProperties } from 'react'
-import { CategoryIcon } from '../brand/category-icon'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { TitleRibbon } from '../brand/title-ribbon'
 import { cn } from '../lib/cn'
-import { categoryColor, tierColor } from '../lib/tokens'
+import { tierColor } from '../lib/tokens'
 import { tokens, type CategoryCode, type TierCode } from '../tokens.generated'
 import { Avatar } from './avatar'
 import { Badge } from './badge'
 import { Pill } from './pill'
 import { PlayerName } from './player-name'
+import { TopicChip } from './topic-chip'
 
 export type VersusPlayer = {
   name: string
   tier?: TierCode
   src?: string
-  /** Titre porté. */
-  title?: string
-  /** Elo : avec `tier`, pastille de palier « Or · 867 » comme sur Profil ; sans palier (robot, profil en chargement), rien. */
+  /** Titre porté, en ruban à la couleur de **son** palier (pas celui du classement). Sans titre porté : rien. */
+  title?: { tier: TierCode; text: string }
+  /** Elo : avec `tier`, pastille de palier « Or · 867 » comme sur Profil ; sans palier (profil en chargement), rien. */
   rating?: number
   /** Pays déjà formaté (« 🇫🇷 France »), en pastille neutre comme sur Profil. */
   country?: string
@@ -43,9 +44,27 @@ export type VersusIntroProps = {
   className?: string
 }
 
+/** Ruban du titre porté à la largeur de la colonne (260 px au plus) : un long titre est tronqué, jamais coupé par l'écran. */
+function WornTitle({ title }: { title: NonNullable<VersusPlayer['title']> }) {
+  const column = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(220)
+  useLayoutEffect(() => {
+    const element = column.current
+    if (!element) return
+    const observer = new ResizeObserver(() => setWidth(Math.min(element.clientWidth, 260)))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={column} className="flex w-full min-w-0 flex-none justify-center">
+      <TitleRibbon tier={title.tier} text={title.text} width={width} />
+    </div>
+  )
+}
+
 function Panel({ player, side, animated }: { player: VersusPlayer; side: 'top' | 'bottom'; animated: boolean }) {
   const top = side === 'top'
-  // Halo du palier ; sans palier (robot, profil en chargement) : halo gris neutre, jamais l'accent doré.
+  // Halo du palier ; sans palier (profil en chargement) : halo gris neutre, jamais l'accent doré.
   const glow = player.tier ? tierColor(player.tier) : 'var(--jo-muted)'
   return (
     <div
@@ -54,37 +73,36 @@ function Panel({ player, side, animated }: { player: VersusPlayer; side: 'top' |
     >
       <div
         className={cn(
-          'absolute inset-x-6 flex items-center gap-4',
+          // Pile verticale centrée dans la place libre : de la zone sûre au disque « VS » en haut, de la pastille du sujet à
+          // la zone sûre en bas.
+          'absolute inset-x-6 flex flex-col items-center justify-center gap-2 text-center',
           animated && (top ? 'jo-versus-player-me' : 'jo-versus-player-opponent'),
-          top ? 'top-[calc(var(--jo-safe-top,0px)+40px)]' : 'bottom-[calc(var(--jo-safe-bottom,0px)+40px)] flex-row-reverse text-right',
+          top ? 'top-[calc(var(--jo-safe-top,0px)+8px)] bottom-[54px]' : 'top-[94px] bottom-[calc(var(--jo-safe-bottom,0px)+8px)]',
         )}
       >
         <Avatar name={player.name} src={player.src} tier={player.tier} size="xxl" className="flex-none" />
-        <div className="grid min-w-0 gap-1">
-          <PlayerName as="span" name={player.name} premium={player.premium} badgeSize={22} className={cn('jo-type-title-2 font-bold', !top && 'justify-end')} />
-          {player.title && <span className="jo-type-caption truncate text-jo-muted">{player.title}</span>}
-          {(player.rating !== undefined || player.country || player.detail) && (
-            <div className={cn('flex flex-wrap gap-2', !top && 'justify-end')}>
-              {player.rating !== undefined && player.tier && (
-                  <Badge variant="tier" tier={player.tier}>{`${tokens.tier[player.tier].label} · ${player.rating}`}</Badge>
-              )}
-              {player.country && <Pill>{player.country}</Pill>}
-              {player.detail && <Pill>{player.detail}</Pill>}
-            </div>
-          )}
-        </div>
+        <PlayerName as="span" name={player.name} premium={player.premium} badgeSize={22} className="jo-type-title-2 justify-center font-bold" />
+        {player.title && <WornTitle title={player.title} />}
+        {(player.rating !== undefined || player.country || player.detail) && (
+          <div className="flex flex-wrap justify-center gap-2">
+            {player.rating !== undefined && player.tier && (
+              <Badge variant="tier" tier={player.tier}>{`${tokens.tier[player.tier].label} · ${player.rating}`}</Badge>
+            )}
+            {player.country && <Pill>{player.country}</Pill>}
+            {player.detail && <Pill>{player.detail}</Pill>}
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
-/** Face-à-face plein écran avant la première manche. Toujours sombre. */
+/** Face-à-face plein écran avant la première manche. */
 export function VersusIntro({ me, opponent, topic, category, rounds, animated = false, duration = 4000, elapsedMs = 0, onComplete, className }: VersusIntroProps) {
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), duration))
   return (
     <div
-      data-jo-theme="dark"
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) onComplete?.()
       }}
@@ -101,12 +119,7 @@ export function VersusIntro({ me, opponent, topic, category, rounds, animated = 
         </div>
       </div>
       <div className="absolute inset-x-0 top-[calc(50%+54px)] flex justify-center">
-        <span className={cn('jo-type-caption inline-flex items-center gap-2 rounded-jo-full bg-jo-raised py-1 pr-3 pl-1 font-semibold', animated && 'jo-versus-chip')}>
-          <span className="grid size-6 flex-none place-items-center rounded-jo-full text-jo-on-accent" style={{ backgroundColor: categoryColor(category) }}>
-            <CategoryIcon category={category} size={12} weight="fill" />
-          </span>
-          {topic} · {rounds} manches
-        </span>
+        <TopicChip topic={topic} category={category} detail={`${rounds} manches`} className={cn(animated && 'jo-versus-chip')} />
       </div>
     </div>
   )

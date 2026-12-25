@@ -30,7 +30,7 @@ export function StreakUnlock({ days, nextRule }: StreakUnlockProps) {
       crumbLead={<FireIcon size={16} weight="fill" aria-hidden />}
       crumbFrom={t('profile.streak')}
       hero={
-        <span className="relative grid size-[160px] place-items-center rounded-jo-full bg-jo-warm text-jo-accent">
+        <span className="relative grid size-[160px] place-items-center rounded-jo-full bg-jo-warm text-jo-accent-ink">
           <FireIcon size={104} weight="fill" aria-hidden />
           <strong className="jo-type-title-1 absolute -bottom-2 rounded-jo-full bg-jo-accent px-3 py-1 text-jo-on-accent">{days}</strong>
         </span>

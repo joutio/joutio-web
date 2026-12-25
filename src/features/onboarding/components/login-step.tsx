@@ -1,9 +1,8 @@
 import { loginSchema } from '@joutio/client/account'
 import { config } from '@/lib/config'
 import { useT } from '@/lib/i18n'
-import { startSocialLogin } from '@/lib/session'
 import { Button, Field, Logo, Notice, Screen, SocialButton } from '@/ui'
-import { useRequestLoginCode } from '../hooks/use-onboarding'
+import { useRequestLoginCode, useSocialLogin } from '../hooks/use-onboarding'
 import { useOnboardingStore } from '../onboarding-store'
 
 /** Connexion : Google, Facebook, ou code reçu par e-mail. Pas de mot de passe. */
@@ -13,10 +12,14 @@ export function LoginStep() {
   const setEmail = useOnboardingStore((state) => state.setEmail)
   const go = useOnboardingStore((state) => state.go)
   const request = useRequestLoginCode()
+  const social = useSocialLogin()
   const valid = loginSchema.safeParse({ email }).success
+  // Le bouton pressé reste en attente jusqu'au changement d'écran, les autres sont désactivés.
+  const leaving = social.isPending || social.isSuccess
+  const sending = request.isPending || request.isSuccess
 
   const submit = () => {
-    if (!valid || request.isPending) return
+    if (!valid || sending || leaving) return
     const address = email.trim()
     setEmail(address)
     request.mutate(address, { onSuccess: () => go('code') })
@@ -38,8 +41,8 @@ export function LoginStep() {
             submit()
           }}
         >
-          <SocialButton provider="google" onClick={() => startSocialLogin('google')} />
-          <SocialButton provider="facebook" onClick={() => startSocialLogin('facebook')} />
+          <SocialButton provider="google" loading={leaving && social.variables === 'google'} disabled={(leaving && social.variables !== 'google') || sending} onClick={() => social.mutate('google')} />
+          <SocialButton provider="facebook" loading={leaving && social.variables === 'facebook'} disabled={(leaving && social.variables !== 'facebook') || sending} onClick={() => social.mutate('facebook')} />
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 py-2">
             <span className="h-px bg-jo-border" />
             <span className="jo-type-caption text-jo-muted">{t('onboarding.login.or')}</span>
@@ -58,7 +61,7 @@ export function LoginStep() {
             }}
           />
           {request.isError && <Notice tone="error" title={t('onboarding.login.sendError')} message={t('common.checkConnection')} />}
-          <Button type="submit" full disabled={!valid} loading={request.isPending}>
+          <Button type="submit" full disabled={!valid || leaving} loading={sending}>
             {t('onboarding.login.sendCode')}
           </Button>
         </form>

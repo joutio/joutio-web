@@ -34,7 +34,7 @@ import { useT } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { AnswerEditorRow, Button, cn, EmptyState, Field, ImagePicker, ListRow, MobileTopBar, Notice, RadioGroup, Screen, SectionHeader, Segmented, Skeleton } from '@/ui'
+import { AnswerEditorRow, Button, cn, EmptyState, Field, ImagePicker, ListRow, Notice, RadioGroup, FormScreen, SectionHeader, Skeleton } from '@/ui'
 import { useImageUpload } from '../hooks/use-image-upload'
 import { useCreationQuota, useWorkshopCommand } from '../hooks/use-workshop'
 import { FrozenNotice } from './frozen-notice'
@@ -60,7 +60,16 @@ function ExistingQuestion({ topicId, questionId, resolveReports }: { topicId: st
   const screen = useQuestionEditorScreen(topicId, questionId)
   if (screen.data) return <QuestionForm topicId={topicId} original={screen.data} resolveReports={resolveReports} />
   return (
-    <Screen header={<MobileTopBar variant="modal" title={t('workshop.question')} cancel={t('common.cancel')} onCancel={close} />}>
+    <FormScreen
+      title={t('workshop.question')}
+      back={t('workshop.questions')}
+      onBack={close}
+      footer={
+        <Button full size="L" disabled>
+          {t('settings.save')}
+        </Button>
+      }
+    >
       {screen.isError ? (
         <EmptyState
           className="pt-16"
@@ -80,7 +89,7 @@ function ExistingQuestion({ topicId, questionId, resolveReports }: { topicId: st
           <Skeleton shape="row" />
         </div>
       )}
-    </Screen>
+    </FormScreen>
   )
 }
 
@@ -130,8 +139,6 @@ function QuestionForm({ topicId, original, resolveReports }: { topicId: string; 
   const mayEdit = !original || actions.includes('EDIT')
   const ready = isValid && !image.uploading && mayEdit
   const missingCorrect = filled && draft.correct === undefined
-  const text = draft.texts[language]
-  const answers = draft.answers[language]
 
   /** Une écriture du plan, par son action. */
   const perform = (operation: QuestionOperation, id: string | undefined): Promise<unknown> => {
@@ -152,7 +159,7 @@ function QuestionForm({ topicId, original, resolveReports }: { topicId: string; 
   const onSave = form.handleSubmit((values) => {
     const operations = buildQuestionPlan(original, values)
     if (operations.length === 0 && !resolveReports) return close()
-    save.run(async () => {
+    void save.leave(async () => {
       for (const operation of operations) await perform(operation, questionId)
       if (resolveReports && questionId) await closeReports.mutateAsync({ path: { questionId }, body: { outcome: 'RESOLVED', note: null } })
     }, close)
@@ -160,7 +167,6 @@ function QuestionForm({ topicId, original, resolveReports }: { topicId: string; 
 
   const confirmArchive = (id: string) =>
     showDialog({
-      sheet: true,
       icon: ArchiveIcon,
       title: t('workshop.archiveTitle'),
       message: t('workshop.archiveText'),
@@ -168,17 +174,13 @@ function QuestionForm({ topicId, original, resolveReports }: { topicId: string; 
         {
           label: t('workshop.archive'),
           variant: 'filled',
-          onClick: () => {
-            lifecycle.run(() => archiveQuestion.mutateAsync({ path: { questionId: id }, body: { note: null } }))
-            close()
-          },
+          onClick: () => lifecycle.leave(() => archiveQuestion.mutateAsync({ path: { questionId: id }, body: { note: null } }), close),
         },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
     })
   const confirmDelete = (id: string) =>
     showDialog({
-      sheet: true,
       tone: 'danger',
       icon: TrashIcon,
       title: t('workshop.deleteQuestionTitle'),
@@ -188,92 +190,57 @@ function QuestionForm({ topicId, original, resolveReports }: { topicId: string; 
           label: t('workshop.delete'),
           variant: 'filled',
           tone: 'destructive',
-          onClick: () => {
-            remove.run(() => deleteQuestion.mutateAsync({ path: { questionId: id } }))
-            close()
-          },
+          onClick: () => remove.leave(() => deleteQuestion.mutateAsync({ path: { questionId: id } }), close),
         },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
     })
 
-  return (
-    <Screen
-      header={
-        <MobileTopBar
-          variant="modal"
-          title={t('workshop.question')}
-          cancel={t('common.cancel')}
-          confirm={t('settings.save')}
-          confirmLoading={save.pending}
-          confirmDisabled={!ready || save.pending}
-          onCancel={close}
-          onConfirm={() => void onSave()}
-        />
-      }
-    >
-      <div className="grid gap-4 px-4 pt-2 pb-8">
-        <ImagePicker
-          image={draft.imageUrl}
-          hint={image.progressHint ?? t('workshop.imageHint')}
-          progress={image.progress}
-          onPick={image.pick}
-          onRemove={() => {
-            form.setValue('imageUrl', undefined, validate)
-            form.setValue('alt', { fr: '', en: '' }, validate)
-          }}
-        />
-        {image.field}
-        <div className="grid gap-2">
-          <Segmented
-            label={t('workshop.language')}
-            options={[
-              { value: 'fr', label: 'Français' },
-              { value: 'en', label: 'English' },
-            ]}
-            value={language}
-            onChange={setLanguage}
-          />
-          <span className={cn('jo-type-caption text-pretty', english === 'partial' ? 'text-jo-wrong' : 'text-jo-muted')}>
+  /** Les champs d'une langue ; la bonne réponse, l'image et le cycle de vie sont communs aux deux pages. */
+  const fields = (code: Language) => {
+    const text = draft.texts[code]
+    const answers = draft.answers[code]
+    return (
+      <>
+        <span className={cn('jo-type-caption text-pretty', english === 'partial' ? 'text-jo-wrong' : 'text-jo-muted')}>
             {english === 'partial' ? t('workshop.englishPartial') : t('workshop.englishStatus', { status: t(english === 'complete' ? 'workshop.englishComplete' : 'workshop.englishNone') })}
           </span>
-        </div>
         <Field
-          key={language}
-          label={t(language === 'fr' ? 'workshop.question' : 'workshop.questionEnglish')}
-          placeholder={language === 'fr' ? t('workshop.questionPlaceholder') : 'Ask your question'}
-          hint={language === 'en' ? t('workshop.inFrench', { text: draft.texts.fr.trim() || '—' }) : undefined}
+          label={t(code === 'fr' ? 'workshop.questionFr' : 'workshop.questionEn')}
+          placeholder={t(code === 'fr' ? 'workshop.questionPlaceholderFr' : 'workshop.questionPlaceholderEn')}
+          hint={code === 'en' ? t('workshop.inFrench', { text: draft.texts.fr.trim() || '—' }) : undefined}
           multiline
           value={text}
           maxLength={MAX_QUESTION}
           counter={`${text.length} / ${MAX_QUESTION}`}
-          onChange={(event) => form.setValue(`texts.${language}`, event.target.value, validate)}
+          onChange={(event) => form.setValue(`texts.${code}`, event.target.value, validate)}
         />
         {draft.imageUrl && (
           <Field
-            key={`alt-${language}`}
-            label={t(language === 'fr' ? 'workshop.alt' : 'workshop.altEnglish')}
-            placeholder={language === 'fr' ? t('workshop.altPlaceholder') : 'What the image shows'}
-            hint={language === 'fr' ? t('workshop.altHint') : t('workshop.inFrench', { text: draft.alt.fr.trim() || '—' })}
-            error={language === 'fr' && altMissing && filled ? t('workshop.altMissing') : undefined}
-            value={draft.alt[language]}
+            label={t(code === 'fr' ? 'workshop.altFr' : 'workshop.altEn')}
+            placeholder={t(code === 'fr' ? 'workshop.altPlaceholderFr' : 'workshop.altPlaceholderEn')}
+            hint={code === 'fr' ? t('workshop.altHint') : t('workshop.inFrench', { text: draft.alt.fr.trim() || '—' })}
+            error={altMissing && filled ? t('workshop.altMissing') : undefined}
+            value={draft.alt[code]}
             maxLength={MAX_ALT}
-            counter={`${draft.alt[language].length} / ${MAX_ALT}`}
-            onChange={(event) => form.setValue(`alt.${language}`, event.target.value, validate)}
+            counter={`${draft.alt[code].length} / ${MAX_ALT}`}
+            onChange={(event) => form.setValue(`alt.${code}`, event.target.value, validate)}
           />
         )}
         <section className="grid gap-3">
-          <SectionHeader title={t(language === 'fr' ? 'workshop.answers' : 'workshop.answersEnglish')} subtitle={t('workshop.answersHint')} />
+          <SectionHeader title={t(code === 'fr' ? 'workshop.answersFr' : 'workshop.answersEn')} subtitle={t('workshop.answersHint')} />
           <RadioGroup label={t('workshop.correctAnswer')} className={CARD}>
             {answers.map((answer, index) => (
               <AnswerEditorRow
-                key={`${language}-${index}`}
+                key={`${code}-${index}`}
                 index={index + 1}
+                label={t(code === 'fr' ? 'workshop.answerFr' : 'workshop.answerEn', { index: index + 1 })}
+                correctLabel={t(code === 'fr' ? 'workshop.answerCorrectFr' : 'workshop.answerCorrectEn', { index: index + 1 })}
                 value={answer}
                 maxLength={MAX_ANSWER}
-                placeholder={language === 'en' ? draft.answers.fr[index]?.trim() || undefined : undefined}
+                placeholder={code === 'en' ? draft.answers.fr[index]?.trim() || undefined : undefined}
                 correct={draft.correct === index}
-                onChange={(value) => form.setValue(`answers.${language}.${index}`, value, validate)}
+                onChange={(value) => form.setValue(`answers.${code}.${index}`, value, validate)}
                 onMarkCorrect={() => form.setValue('correct', index, validate)}
                 last={index === answers.length - 1}
               />
@@ -289,24 +256,57 @@ function QuestionForm({ topicId, original, resolveReports }: { topicId: string; 
           <section className="grid gap-3 pt-2">
             <SectionHeader title={t('workshop.manage')} subtitle={actions.includes('ARCHIVE') ? t('workshop.manageHint') : undefined} />
             <div className={CARD}>
-              {actions.includes('ARCHIVE') && <ListRow icon={ArchiveIcon} label={t('workshop.archiveQuestion')} control="chevron" onClick={() => confirmArchive(questionId)} last={!actions.includes('DELETE')} />}
+              {actions.includes('ARCHIVE') && <ListRow icon={ArchiveIcon} label={t('workshop.archiveQuestion')} control="chevron" disabled={lifecycle.pending || remove.pending} onClick={() => confirmArchive(questionId)} last={!actions.includes('DELETE')} />}
               {actions.includes('RESTORE') && (
                 <ListRow
                   icon={ArrowCounterClockwiseIcon}
                   label={t('workshop.restoreQuestion')}
                   control="chevron"
-                  onClick={() => {
-                    lifecycle.run(() => restoreQuestion.mutateAsync({ path: { questionId } }))
-                    close()
-                  }}
+                  loading={lifecycle.pending}
+                  onClick={() => void lifecycle.leave(() => restoreQuestion.mutateAsync({ path: { questionId } }), close)}
                   last={!actions.includes('DELETE')}
                 />
               )}
-              {actions.includes('DELETE') && <ListRow icon={TrashIcon} label={t('workshop.deleteQuestion')} destructive control="none" onClick={() => confirmDelete(questionId)} last />}
+              {actions.includes('DELETE') && <ListRow icon={TrashIcon} label={t('workshop.deleteQuestion')} destructive control="none" disabled={lifecycle.pending || remove.pending} onClick={() => confirmDelete(questionId)} last />}
             </div>
           </section>
         )}
-      </div>
-    </Screen>
+      </>
+    )
+  }
+
+  return (
+    <FormScreen
+      title={t('workshop.question')}
+      back={t('workshop.questions')}
+      onBack={close}
+      footer={
+        <Button full size="L" loading={save.pending} disabled={!ready || save.pending} onClick={() => void onSave()}>
+          {t('settings.save')}
+        </Button>
+      }
+      overlay={image.field}
+      tabs={{
+        label: t('workshop.language'),
+        value: language,
+        onChange: setLanguage,
+        header: (
+          <ImagePicker
+            image={draft.imageUrl}
+            hint={image.progressHint ?? t('workshop.imageHint')}
+            progress={image.progress}
+            onPick={image.pick}
+            onRemove={() => {
+              form.setValue('imageUrl', undefined, validate)
+              form.setValue('alt', { fr: '', en: '' }, validate)
+            }}
+          />
+        ),
+        pages: [
+          { value: 'fr', label: 'Français', content: fields('fr') },
+          { value: 'en', label: 'English', content: fields('en') },
+        ],
+      }}
+    />
   )
 }

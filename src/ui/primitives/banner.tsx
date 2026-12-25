@@ -84,7 +84,7 @@ export function Banner(props: BannerProps) {
   return (
     <div role="status" className={cn('jo-banner relative w-full flex-none border-b bg-jo-bg', tone === 'training' ? 'border-jo-accent' : 'border-jo-border', props.className)}>
       <div aria-hidden className={cn('absolute inset-0', tint)} />
-      <div className="relative min-h-0 overflow-hidden"><div className="jo-banner-content flex min-h-14 items-center gap-3 pt-[calc(var(--jo-safe-top,0px)+8px)] pr-3 pb-2 pl-4">
+      <div className="relative min-h-0 overflow-hidden"><div className="jo-banner-content flex min-h-[calc(var(--jo-size-top-bar)+var(--jo-safe-top,0px))] items-center gap-3 pt-[calc(var(--jo-safe-top,0px)+8px)] pr-3 pb-2 pl-4">
         <IconComponent size={22} weight={fill ? 'fill' : 'regular'} className={cn('flex-none', iconClass)} aria-hidden />
         <div className="grid min-w-0 flex-1">
           <strong className={cn('jo-type-callout truncate font-semibold', tone === 'training' ? 'text-jo-accent-ink' : 'text-jo-text')}>

@@ -1,4 +1,4 @@
-import { CaretRightIcon, CircleIcon, RadioButtonIcon } from '@phosphor-icons/react'
+import { CaretRightIcon, CircleIcon, CircleNotchIcon, RadioButtonIcon } from '@phosphor-icons/react'
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '../lib/cn'
 import { TopicVisual } from './topic-visual'
@@ -26,10 +26,12 @@ export type TopicRowProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   last?: boolean
   /** Actions en attente : pastille `accent` (`9+` au-delà de 9) ; la sous-ligne ne change pas. */
   badge?: number
+  /** Envoi déclenché par la ligne : spinner à la place du chevron, ligne désactivée. */
+  loading?: boolean
 }
 
 /** Sujet à choisir dans une liste : visuel, nom, univers, puis chevron ou radio. */
-export function TopicRow({ title, official, category, pictogram, image, sub: ownSub, control = 'chevron', on = false, last = false, badge, className, type = 'button', ...props }: TopicRowProps) {
+export function TopicRow({ title, official, category, pictogram, image, sub: ownSub, control = 'chevron', on = false, last = false, badge, loading = false, disabled, className, type = 'button', ...props }: TopicRowProps) {
   const t = useT()
   const sub = ownSub ?? t(categoryKey(category))
   const radio = control === 'radio'
@@ -44,6 +46,8 @@ export function TopicRow({ title, official, category, pictogram, image, sub: own
         !last && 'border-b border-jo-border',
         className,
       )}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
     >
       <TopicVisual category={category} pictogram={pictogram} image={image} />
@@ -60,7 +64,9 @@ export function TopicRow({ title, official, category, pictogram, image, sub: own
           <span className="sr-only">{t('ds.toHandle', { count: badge })}</span>
         </span>
       )}
-      {radio ? (
+      {loading ? (
+        <CircleNotchIcon size={20} className="jo-spin flex-none text-jo-muted" aria-hidden />
+      ) : radio ? (
         <SelectIcon size={24} weight={on ? 'fill' : 'regular'} className={cn('flex-none', on ? 'text-jo-accent-ink' : 'text-jo-muted')} aria-hidden />
       ) : (
         <CaretRightIcon size={20} className="flex-none text-jo-muted" aria-hidden />

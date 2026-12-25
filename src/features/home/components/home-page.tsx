@@ -1,12 +1,12 @@
 import { contentOfPages } from '@joutio/client/core'
-import { useFollowedTopicsScreen, useHomeScreen } from '@joutio/client/home'
+import { useFollowedTopicsScreen, useHomeScreen, useShellScreen } from '@joutio/client/home'
 import type { TopicCategory, TopicItem } from '@joutio/client/topics'
 import { CompassIcon, FireIcon, GearSixIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
 import { TabNav } from '@/features/shell'
-import { MyTopicsList } from '@/features/workshop'
+import { CreateTopicButton, MyTopicsList } from '@/features/workshop'
 import { useT } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
@@ -20,7 +20,7 @@ import {
   EmptyState,
   FeedFooter,
   IconButton,
-  JoutioTabs,
+  Segmented,
   Logo,
   PlayerName,
   Pill,
@@ -114,7 +114,7 @@ function Followed() {
     )
   return (
     <div className="grid min-w-0 gap-3 pt-4 pb-8">
-      <div className="jo-no-scrollbar flex gap-2 overflow-x-auto px-4">
+      <div className="jo-no-scrollbar -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5">
         <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
           {t('home.all')}
         </Chip>
@@ -222,6 +222,7 @@ export function HomePage() {
   const t = useT()
   const navigate = useNavigate()
   const home = useHomeScreen()
+  const moderation = useShellScreen().data?.moderationBadge
   const [tab, setTab] = useTabParam(TABS, 'for-you')
   const [stuck, setStuck] = useState(false)
   const { anchor, toThreshold, toTop } = useStickyAnchor()
@@ -260,6 +261,7 @@ export function HomePage() {
         </header>
       }
       bottomNav={<TabNav active="home" onReselect={toTop} />}
+      floating={tab === 'creation' ? <CreateTopicButton /> : undefined}
     >
       <div className="flex min-h-full flex-col">
         <div className="grid gap-2 px-4 pt-3 pb-2">
@@ -278,12 +280,12 @@ export function HomePage() {
         </div>
         <div ref={anchor} />
         <StickyBar className="px-4 py-2" onStuckChange={setStuck}>
-          <JoutioTabs
+          <Segmented tabs
             label={t('home.tabs')}
             options={[
               { value: 'for-you', label: t('home.forYou') },
               { value: 'followed', label: t('home.followed') },
-              { value: 'creation', label: t('home.creation') },
+              { value: 'creation', label: t('home.creation'), badge: moderation },
             ]}
             value={tab}
             onChange={changeTab}

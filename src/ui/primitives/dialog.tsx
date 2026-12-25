@@ -1,5 +1,5 @@
 import type { Icon } from '@phosphor-icons/react'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { firstFocusable, trapTab } from '../lib/focus'
 import { cn } from '../lib/cn'
 import { Button, type ButtonProps } from './button'
@@ -10,7 +10,14 @@ const TONES = {
   danger: 'bg-jo-wrong/16 text-jo-wrong',
 }
 
-export type DialogAction = Pick<ButtonProps, 'variant' | 'tone'> & { label: string; onClick?: () => void }
+export type DialogAction = Pick<ButtonProps, 'variant' | 'tone'> & {
+  label: string
+  /**
+   * Une confirmation ne rend rien : le dialog se ferme et l'attente se montre sur le contrôle d'origine. Sans contrôle
+   * d'origine (menu, sortie d'écran), rendre la promesse : le bouton charge jusqu'à sa résolution.
+   */
+  onClick?: () => unknown
+}
 
 export type DialogProps = {
   open: boolean
@@ -20,20 +27,47 @@ export type DialogProps = {
   icon?: Icon
   tone?: keyof typeof TONES
   actions: DialogAction[]
-  /** Présentation en bas d'écran plutôt qu'au centre. */
-  sheet?: boolean
 }
 
 /** Confirmation rendue dans l'écran du téléphone (absolute), sans portail global. */
-export function Dialog({ open, onClose, title, message, icon: IconComponent, tone = 'neutral', actions, sheet = false }: DialogProps) {
+export function Dialog({ open, onClose, title, message, icon: IconComponent, tone = 'neutral', actions }: DialogProps) {
   const titleId = useId()
   const messageId = useId()
   const panel = useRef<HTMLElement>(null)
+  const [pendingAction, setPendingAction] = useState<string | null>(null)
+  const busy = useRef(false)
+
+  // Une action en cours : ni Échap, ni le voile, ni une autre action.
+  const dismiss = () => {
+    if (!busy.current) onClose()
+  }
+  const choose = async (label: string, onClick: DialogAction['onClick']) => {
+    if (busy.current) return
+    const result = onClick?.()
+    if (!(result instanceof Promise)) return
+    busy.current = true
+    setPendingAction(label)
+    try {
+      await result
+      // Le bouton garde son chargement pendant la fermeture : l'attente n'est levée qu'à la réouverture.
+      onClose()
+    } catch {
+      /* L'appelant annonce le refus ; le dialog reste, pour réessayer. */
+      busy.current = false
+      setPendingAction(null)
+    }
+  }
+
+  useEffect(() => {
+    if (!open) return
+    busy.current = false
+    setPendingAction(null)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !busy.current) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -51,8 +85,8 @@ export function Dialog({ open, onClose, title, message, icon: IconComponent, ton
   if (!open) return null
 
   return (
-    <div className={cn('absolute inset-0 z-20 flex justify-center', sheet ? 'items-end' : 'items-center px-4')}>
-      <div aria-hidden onClick={onClose} className="absolute inset-0 bg-jo-scrim" />
+    <div className="absolute inset-0 z-20 flex items-center justify-center px-4">
+      <div aria-hidden onClick={dismiss} className="absolute inset-0 bg-jo-scrim" />
       <section
         ref={panel}
         role="alertdialog"
@@ -60,10 +94,7 @@ export function Dialog({ open, onClose, title, message, icon: IconComponent, ton
         aria-labelledby={titleId}
         aria-describedby={message ? messageId : undefined}
         onKeyDown={trapTab}
-        className={cn(
-          'relative grid w-full justify-items-center gap-2 bg-jo-surface px-4 pt-6 pb-4 text-center text-jo-text shadow-jo',
-          sheet ? 'rounded-t-jo-xl pb-[calc(16px+var(--jo-safe-bottom,0px))]' : 'max-w-[360px] rounded-jo-xl',
-        )}
+        className="relative grid w-full max-w-[360px] justify-items-center gap-2 rounded-jo-xl bg-jo-surface px-4 pt-6 pb-4 text-center text-jo-text shadow-jo"
       >
         {IconComponent && (
           <span className={cn('mb-1 grid size-14 place-items-center rounded-jo-md', TONES[tone])}>
@@ -80,7 +111,9 @@ export function Dialog({ open, onClose, title, message, icon: IconComponent, ton
               variant={variant}
               tone={actionTone}
               size={variant === 'plain' ? 'M' : 'L'}
-              onClick={onClick}
+              loading={pendingAction === label}
+              disabled={pendingAction !== null}
+              onClick={() => void choose(label, onClick)}
             >
               {label}
             </Button>

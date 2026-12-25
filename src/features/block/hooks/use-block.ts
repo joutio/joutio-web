@@ -15,12 +15,9 @@ export function useBlockPlayer(player: { playerId: string; pseudonym: string }) 
   return {
     isPending: blockCommand.isPending || unblockCommand.isPending,
     block: (block: boolean) =>
-      (block ? blockCommand : unblockCommand).mutate(
-        { path: { playerId: player.playerId } },
-        {
-          onSuccess: () => toast.success(t(block ? 'player.blockedToast' : 'player.unblockedToast', { name: player.pseudonym })),
-          onError: () => toast.error(t(block ? 'player.blockError' : 'player.unblockError'), t('home.errorText')),
-        },
+      (block ? blockCommand : unblockCommand).mutateAsync({ path: { playerId: player.playerId } }).then(
+        () => void toast.success(t(block ? 'player.blockedToast' : 'player.unblockedToast', { name: player.pseudonym })),
+        () => void toast.error(t(block ? 'player.blockError' : 'player.unblockError'), t('home.errorText')),
       ),
   }
 }
@@ -28,9 +25,8 @@ export function useBlockPlayer(player: { playerId: string; pseudonym: string }) 
 /** Confirmation avant de bloquer (`fiche-joueur.md` § 2) : `Dialog` destructif, effet symétrique rappelé. */
 export function useConfirmBlock() {
   const t = useT()
-  return (name: string, onConfirm: () => void) =>
+  return (name: string, onConfirm: () => unknown) =>
     showDialog({
-      sheet: true,
       tone: 'danger',
       icon: ProhibitIcon,
       title: t('player.blockTitle', { name }),

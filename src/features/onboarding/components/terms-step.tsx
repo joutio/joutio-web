@@ -19,7 +19,7 @@ export function TermsStep({ signInId, version }: { signInId: string; version: st
         <div className="flex-none bg-jo-bg px-4 pt-2 pb-[calc(var(--jo-safe-bottom,0px)+16px)]">
           <Button
             full
-            loading={accept.isPending}
+            loading={accept.isPending || accept.isSuccess}
             onClick={() => accept.mutate(version, { onError: () => toast.error(t('terms.error'), t('home.errorText')) })}
           >
             {t('terms.accept')}

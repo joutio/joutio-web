@@ -8,7 +8,7 @@ import { useT, type MessageKey } from '@/lib/i18n'
 import { finishedMatches } from '@/shared/match'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { GameGroups } from './game-groups'
 
 type HistoryOpponentType = NonNullable<HistoryFilters['opponentType']>
@@ -83,6 +83,7 @@ export function HistoryPage() {
   const total = first?.matches.totalElements ?? 0
   const filterActive = filters.opponentType !== undefined || filters.outcome !== undefined || filters.sort !== 'RECENT'
   const count = t(total > 1 ? 'history.countMany' : 'history.countOne', { count: total })
+  const sortLabel = t(filters.sort === 'OLDEST' ? 'history.sortOldest' : 'history.sortRecent')
   const reset = () => setFilters(DEFAULT_HISTORY_FILTERS)
   const set = <K extends keyof HistoryFilterState>(key: K) => (value: HistoryFilterState[K]) => setFilters((current) => ({ ...current, [key]: value }))
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(topicId ? ROUTES.topic(topicId) : opponentId ? ROUTES.player(opponentId) : ROUTES.me, { replace: true }))
@@ -157,7 +158,7 @@ export function HistoryPage() {
         />
       ) : (
         <div className="grid gap-4 px-4 pt-1 pb-8">
-          <span className="jo-type-caption text-jo-muted">{count}</span>
+          <ListSummary count={count} sort={sortLabel} onSort={() => setSheetOpen(true)} />
           <GameGroups games={games} />
           <FeedFooter {...feedFooterProps(list)} endLabel={t(topicId ? 'history.endTopic' : opponentId ? 'history.endPlayer' : 'history.end')} />
         </div>

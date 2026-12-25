@@ -63,13 +63,12 @@ export function NotificationsPage() {
 
   const confirmClear = () =>
     showDialog({
-      sheet: true,
       tone: 'danger',
       icon: TrashIcon,
       title: t('notifications.clearTitle'),
       message: t('notifications.clearText'),
       actions: [
-        { label: t('notifications.clear'), variant: 'filled', tone: 'destructive', onClick: () => removeAll.mutate(undefined, { onError: () => toast.error(t('notifications.deleteAllError'), t('home.errorText')) }) },
+        { label: t('notifications.clear'), variant: 'filled', tone: 'destructive', onClick: () => void removeAll.mutateAsync(undefined).then(undefined, () => void toast.error(t('notifications.deleteAllError'), t('home.errorText'))) },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
     })
@@ -84,8 +83,8 @@ export function NotificationsPage() {
           onBack={back}
           right={
             <>
-              <IconButton icon={ChecksIcon} label={t('notifications.readAll')} variant="plain" tone="accent" disabled={!anyUnread} onClick={() => readAll.mutate(undefined, { onError: () => toast.error(t('notifications.readAllError'), t('home.errorText')) })} />
-              <IconButton icon={TrashIcon} label={t('notifications.clear')} variant="plain" tone="destructive" disabled={inbox.isPending || failed || items.length === 0} onClick={confirmClear} />
+              <IconButton icon={ChecksIcon} label={t('notifications.readAll')} variant="plain" tone="accent" disabled={!anyUnread || removeAll.isPending} loading={readAll.isPending} onClick={() => readAll.mutate(undefined, { onError: () => toast.error(t('notifications.readAllError'), t('home.errorText')) })} />
+              <IconButton icon={TrashIcon} label={t('notifications.clear')} variant="plain" tone="destructive" disabled={inbox.isPending || failed || items.length === 0 || readAll.isPending} loading={removeAll.isPending} onClick={confirmClear} />
             </>
           }
         />

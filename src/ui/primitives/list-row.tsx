@@ -1,4 +1,4 @@
-import { CaretRightIcon, CheckCircleIcon, CircleIcon, RadioButtonIcon, type Icon } from '@phosphor-icons/react'
+import { CaretRightIcon, CheckCircleIcon, CircleIcon, CircleNotchIcon, RadioButtonIcon, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { SwitchTrack } from './switch'
@@ -20,6 +20,8 @@ export type ListRowProps = {
   /** Dernière ligne de la liste : sans filet. */
   last?: boolean
   disabled?: boolean
+  /** Action de la ligne en cours : spinner à droite (avec `toggle`, dans l'interrupteur), ligne désactivée. */
+  loading?: boolean
   /** Pour `chevron`, `value` et `none`. */
   onClick?: () => void
   /** Requis avec `toggle`, `check` et `radio` : toute la ligne pilote l'état. */
@@ -49,6 +51,7 @@ export function ListRow({
   strong = false,
   last = false,
   disabled = false,
+  loading = false,
   onClick,
   onToggle,
   'data-state': dataState,
@@ -58,6 +61,9 @@ export function ListRow({
   const stateRole = STATE_ROLES[control]
   const SelectIcon = control === 'radio' ? (on ? RadioButtonIcon : CircleIcon) : on ? CheckCircleIcon : CircleIcon
 
+  // Un choix (case, radio) se lit en entier : son libellé et son aide passent à la ligne.
+  const clip = control === 'check' || control === 'radio' ? 'text-pretty' : 'truncate'
+
   const content = (
     <>
       {leading && <span className="flex-none" aria-hidden>{leading}</span>}
@@ -65,13 +71,14 @@ export function ListRow({
         <IconComponent size={20} className={cn('flex-none', destructive ? 'text-jo-wrong' : 'text-jo-muted')} aria-hidden />
       )}
       <span className="grid min-w-0 flex-1">
-        <span className={cn('jo-type-body truncate', destructive ? 'text-jo-wrong' : 'text-jo-text', strong && 'font-semibold')}>
+        <span className={cn('jo-type-body', clip, destructive ? 'text-jo-wrong' : 'text-jo-text', strong && 'font-semibold')}>
           {label}
         </span>
-        {sub && <span className="jo-type-caption truncate text-jo-muted">{sub}</span>}
+        {sub && <span className={cn('jo-type-caption text-jo-muted', clip)}>{sub}</span>}
       </span>
-      {control === 'toggle' && <SwitchTrack checked={on} />}
-      {control === 'chevron' && (
+      {loading && control !== 'toggle' && <CircleNotchIcon size={20} className="jo-spin flex-none text-jo-muted" aria-hidden />}
+      {control === 'toggle' && <SwitchTrack checked={on} loading={loading} />}
+      {!loading && control === 'chevron' && (
         <span className="jo-type-body flex items-center gap-1 whitespace-nowrap text-jo-muted">
           {value}
           {badge !== undefined && badge > 0 && (
@@ -83,8 +90,8 @@ export function ListRow({
           <CaretRightIcon size={14} aria-hidden />
         </span>
       )}
-      {control === 'value' && <span className="jo-type-body whitespace-nowrap text-jo-muted">{value}</span>}
-      {(control === 'check' || control === 'radio') && (
+      {!loading && control === 'value' && <span className="jo-type-body whitespace-nowrap text-jo-muted">{value}</span>}
+      {!loading && (control === 'check' || control === 'radio') && (
         <SelectIcon size={24} weight={on ? 'fill' : 'regular'} className={cn('flex-none', on ? 'text-jo-accent-ink' : 'text-jo-muted')} aria-hidden />
       )}
     </>
@@ -94,7 +101,8 @@ export function ListRow({
     <button
       type="button"
       data-state={dataState}
-      disabled={disabled}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       role={stateRole}
       aria-checked={stateRole ? on : undefined}
       onClick={stateRole ? () => onToggle?.(control === 'radio' ? true : !on) : onClick}

@@ -10,7 +10,7 @@ import { t as avatarLabel } from '@/shared/avatar/i18n'
 import { getAvatarStyle, humanizeVariant, isAvatarStyleLoaded, NONE_LABEL_KEY, type AvatarStyleSection } from '@/shared/avatar/styles'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
-import { Avatar, ColorSwatch, JoutioTabs, MobileTopBar, OptionTile, RadioGroup, RewardCard, Screen, SectionHeader, TabsScrollView, type TabsScrollPage } from '@/ui'
+import { Avatar, ColorSwatch, Button, Segmented, FormScreen, OptionTile, RadioGroup, RewardCard, SectionHeader, TabsScrollView, type TabsScrollPage } from '@/ui'
 import { avatarStylesOf, BASE_AVATAR, withStyle } from '../lib/avatar-styles'
 
 const STYLES_TO_LOAD = ['micah', 'lorelei', 'notionists'] as const
@@ -141,18 +141,21 @@ export function AvatarEditorPage() {
   const pages = allPages.map((item, index) => (Math.abs(index - active) <= 1 ? item : { ...item, content: null }))
 
   return (
-    <Screen
-      header={
-        <MobileTopBar
-          variant="modal"
-          title={t('avatar.title')}
-          cancel={t('common.cancel')}
-          confirm={t('settings.save')}
-          confirmLoading={save.isPending}
-          confirmDisabled={!changed || save.isPending}
-          onCancel={close}
-          onConfirm={() => save.mutate({ body: choice }, { onSuccess: close, onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })}
-        />
+    <FormScreen
+      title={t('avatar.title')}
+      back={t('profile.edit')}
+      onBack={close}
+      fill
+      footer={
+        <Button
+          full
+          size="L"
+          loading={save.isPending || save.isSuccess}
+          disabled={!changed || save.isPending || save.isSuccess}
+          onClick={() => save.mutate({ body: choice }, { onSuccess: close, onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })}
+        >
+          {t('settings.save')}
+        </Button>
       }
     >
       <div className="flex h-full flex-col">
@@ -160,12 +163,12 @@ export function AvatarEditorPage() {
           <Avatar name={pseudonym} src={preview(choice)} size="preview" />
         </div>
         <div className="flex-none px-4 pb-3">
-          <JoutioTabs label={t('avatar.tabs')} options={tabs} value={current} onChange={setTab} scrollable={tabs.length > 4} />
+          <Segmented tabs label={t('avatar.tabs')} options={tabs} value={current} onChange={setTab} scrollable={tabs.length > 4} />
         </div>
         <div className="jo-no-scrollbar min-h-0 flex-1 overflow-y-auto">
           <TabsScrollView fill value={current} onChange={setTab} pages={pages} />
         </div>
       </div>
-    </Screen>
+    </FormScreen>
   )
 }

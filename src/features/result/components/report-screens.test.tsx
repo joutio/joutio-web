@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ReportPlayerSheet } from './report-sheets'
+import { ReportPlayerScreen } from './report-screens'
 
 vi.mock('@joutio/client/player', async (original) => {
   const { useState } = await import('react')
@@ -16,7 +16,7 @@ vi.mock('@/shared/toast', () => ({ toast: { error: vi.fn() } }))
 
 async function sendReport(onBlock?: () => void) {
   const onClose = vi.fn()
-  render(<ReportPlayerSheet open onClose={onClose} playerId="u2" name="Léa" subtitle="" onBlock={onBlock} />)
+  render(<ReportPlayerScreen back="Joueur" onClose={onClose} playerId="u2" name="Léa" subtitle="" onBlock={onBlock} />)
   await act(async () => fireEvent.click(screen.getByText('report.player.SPAM')))
   const send = screen.getByRole('button', { name: 'report.send' })
   await waitFor(() => expect(send).toHaveProperty('disabled', false))
@@ -25,7 +25,7 @@ async function sendReport(onBlock?: () => void) {
   return onClose
 }
 
-describe('ReportPlayerSheet', () => {
+describe('ReportPlayerScreen', () => {
   afterEach(cleanup)
 
   it('offers to block the player once the report is sent', async () => {

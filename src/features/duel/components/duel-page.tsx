@@ -9,7 +9,7 @@ import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES } from '@/shared/routes'
-import { tierOf } from '@/shared/tier'
+import { botTier, tierOf } from '@/shared/tier'
 import { toast, useToastSuppression } from '@/shared/toast'
 import {
   Dialog,
@@ -31,6 +31,7 @@ import { DuelCancelled } from './duel-cancelled'
 
 /** État vide de l'arène tant que l'écran se charge : les hooks de l'arène tournent avant tout retour anticipé. */
 const EMPTY_DUEL: DuelState = {
+  gameId: '',
   status: 'IN_PROGRESS',
   startedAt: null,
   firstRoundAt: null,
@@ -62,17 +63,17 @@ function roundResults(game: DuelState, current: number): RoundResult[] {
   })
 }
 
-/** Écran toujours sombre, quel que soit le thème (`duel.md` § 1). */
-function Dark({ children }: { children: ReactNode }) {
+/** Plein écran de l'arène (`duel.md` § 1), au thème de l'utilisateur. */
+function Stage({ children }: { children: ReactNode }) {
   return (
-    <div data-jo-theme="dark" className="relative flex h-full flex-col overflow-hidden bg-jo-bg text-jo-text">
+    <div className="relative flex h-full flex-col overflow-hidden bg-jo-bg text-jo-text">
       {children}
     </div>
   )
 }
 
 /**
- * Duel (`duel.md`, lab `duel.tsx`) : toujours sombre, sans onglets ni toasts. Le fil est piloté par les seuls instants
+ * Duel (`duel.md`, lab `duel.tsx`) : sans onglets ni toasts. Le fil est piloté par les seuls instants
  * serveur (`Arena.sceneAt` de `@joutio/client`) : face-à-face → manche → question → révélation → … → résultat.
  * Quitter l'écran (retour, lien) pendant la partie ouvre la confirmation d'abandon.
  */
@@ -98,7 +99,8 @@ export function DuelPage() {
   const game = duel?.state ?? null
   usePrefetchQuestionImages(duel?.questionImageUrls ?? [])
   const mySeat = useSeat(duel?.me)
-  const opponentSeat = useSeat(duel?.opponent)
+  const opponentCardSeat = useSeat(duel?.opponent)
+  const opponentSeat = duel?.botDifficulty ? { ...opponentCardSeat, tier: botTier(duel.botDifficulty) } : opponentCardSeat
 
   const arena = useDuelArena({ gameId, game: game ?? EMPTY_DUEL, now, serverNow: readServerNow, refresh: () => void screen.refetch() })
   const scene = arena.scene
@@ -131,19 +133,20 @@ export function DuelPage() {
   const blocker = useBlocker(block)
   const forfeit = useForfeitGame()
   const abandon = () =>
-    forfeit.mutate({ path: { gameId } }, {
-      onSuccess: () => {
-          leaving.current = true
-          if (blocker.state === 'blocked') blocker.proceed()
-          else void navigate(-1)
+    forfeit.mutateAsync({ path: { gameId } }).then(
+      () => {
+        leaving.current = true
+        if (blocker.state === 'blocked') blocker.proceed()
+        else void navigate(-1)
       },
-      onError: () => toast.error(t('duel.abandonError')),
-    })
+      () => void toast.error(t('duel.abandonError')),
+    )
   const [asking, setAsking] = useState(false)
   const confirmOpen = asking || blocker.state === 'blocked'
   const closeConfirm = () => {
     setAsking(false)
-    if (blocker.state === 'blocked') blocker.reset()
+    // Après un abandon, la navigation est déjà relancée : rien à retenir.
+    if (!leaving.current && blocker.state === 'blocked') blocker.reset()
   }
 
   const [introDone, setIntroDone] = useState<number | null>(null)
@@ -155,18 +158,18 @@ export function DuelPage() {
   const category = duel?.topic.category ?? 'GENERAL'
   const myName = duel?.me.player.pseudonym ?? ''
   const opponentName = bot ? t('duel.bot') : (duel?.opponent?.player.pseudonym ?? t('topic.opponent'))
-  const titleOf = (title: DuelScreen['myTitle'] | undefined) => (title ? titleLabel({ tier: title.tier, topicName: title.topic?.name }, language) : undefined)
+  const titleOf = (title: DuelScreen['myTitle'] | undefined) => (title ? { tier: title.tier, text: titleLabel({ tier: title.tier, topicName: title.topic?.name }, language) } : undefined)
   const countryLabel = (code?: string | null) => (code ? `${countryFlag(code)} ${countryName(code, language)}` : undefined)
 
   if (expired && duel) return <DuelCancelled started={duel.state.firstRoundAt !== null} topic={duel.topic} />
 
   if (!duel || !game || finished) {
     return (
-      <Dark>
+      <Stage>
         <div className="grid flex-1 place-items-center">
           <Logo size={32} className="animate-pulse" />
         </div>
-      </Dark>
+      </Stage>
     )
   }
 
@@ -180,11 +183,10 @@ export function DuelPage() {
   // (rendu, horloge), ce qui coupait le retrait du bandeau. Au-delà de la marge, la scène serveur l'emporte.
   const introRound = scene.kind === 'roundIntro' ? scene.round : scene.kind === 'question' && scene.round === introSeen && scene.elapsedMs < INTRO_TAIL_MS ? scene.round : null
   const introOpen = introRound !== null && introDone !== introRound
-  // Réponses : à leur place mais invisibles pendant la lecture verrouillée, puis visibles dès la révélation serveur
+  // Réponses : à leur place (montées dès le début, sinon l'énoncé se recentre à leur arrivée) mais invisibles pendant la lecture verrouillée, puis visibles dès la révélation serveur
   // (`revealedAt`) ou au résultat de la manche, jamais derrière l'intro. Elles entrent une à une et se cliquent dès
   // leur entrée ; le chrono part à la fin (`timerRunning`).
-  const answersMounted = !introOpen && (scene.kind === 'question' || scene.kind === 'reveal')
-  const answersShown = answersMounted && !(scene.kind === 'question' && scene.locked)
+  const answersShown = !introOpen && (scene.kind === 'reveal' || (scene.kind === 'question' && !scene.locked))
   const animateQuestion = !arena.joinedLate || introDone === arena.roundIndex
   const answers: AnswerCardProps[] = arena.answers.map(({ choice, label }) => {
     const mine = arena.yourPick === choice || arena.pendingChoice === choice
@@ -202,7 +204,7 @@ export function DuelPage() {
   const gaugeThem = arena.gauge.them === 'idle' ? 'rest' : arena.gauge.them
 
   return (
-    <Dark>
+    <Stage>
       {/* Coupure réseau : la bande globale se pose en haut de l'arène (plus de `ReconnectCountdown`). */}
       {connectionBanner && <div className="absolute inset-x-0 top-0 z-10">{connectionBanner}</div>}
       {inRound && (
@@ -216,7 +218,7 @@ export function DuelPage() {
           />
           <DuelHeader
             me={{ name: myName, src: mySeat.src, score: arena.myScore, tier: mySeat.tier, scoreState: gaugeYou, premium: mySeat.premium }}
-            opponent={{ name: opponentName, src: opponentSeat.src, score: arena.theirScore, scoreState: gaugeThem, premium: opponentSeat.premium }}
+            opponent={{ name: opponentName, src: opponentSeat.src, score: arena.theirScore, tier: opponentSeat.tier, scoreState: gaugeThem, premium: opponentSeat.premium }}
             seconds={seconds}
             timerState={timerState}
             className="flex-none"
@@ -232,7 +234,7 @@ export function DuelPage() {
                 meta={t('duel.meta', { topic, round: roundNumber, total: ROUNDS })}
                 image={arena.imageUrl ?? undefined}
                 imageAlt={arena.imageAlt ?? undefined}
-                answers={answersMounted ? answers : undefined}
+                answers={answers}
                 answersShown={answersShown}
                 details={answerDetails}
                 animated={animateQuestion && scene.kind === 'question'}
@@ -291,7 +293,6 @@ export function DuelPage() {
       <Dialog
         open={confirmOpen}
         onClose={closeConfirm}
-        sheet
         tone="danger"
         icon={FlagIcon}
         title={t('duel.abandonTitle')}
@@ -301,6 +302,6 @@ export function DuelPage() {
           { label: t('duel.continue'), variant: 'filled', onClick: closeConfirm },
         ]}
       />
-    </Dark>
+    </Stage>
   )
 }

@@ -8,7 +8,6 @@ import { GameGroups } from '@/features/history'
 import { usePlayerIdentity } from '@/features/me'
 import { useChallengePlayer } from '@/features/play'
 import { titleLabel } from '@/features/profile'
-import { ReportPlayerSheet } from '@/features/result'
 import { TabNav } from '@/features/shell'
 import { formatNumber } from '@/features/topic'
 import { TopicPickerSheet } from '@/features/topics'
@@ -34,6 +33,7 @@ import {
   TitleRibbon,
   tokens,
 } from '@/ui'
+import { useConfirmUnfollow } from '../hooks/use-confirm-unfollow'
 import { presenceLine } from '../lib/presence'
 
 /** Bannière de 336 px, comme le Profil (`fiche-joueur.md`). */
@@ -58,12 +58,11 @@ export function PlayerPage() {
   const data = screen.data
   const block = useBlockPlayer({ playerId, pseudonym: data?.player.pseudonym ?? '' })
   const confirmBlock = useConfirmBlock()
+  const confirmUnfollow = useConfirmUnfollow()
   const src = usePlayerAvatar(data?.player)
   const [challengeOpen, setChallengeOpen] = useState(false)
   const [challengeKey, setChallengeKey] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [reportOpen, setReportOpen] = useState(false)
-  const [reportKey, setReportKey] = useState(0)
 
   const rating = data?.rating ?? null
   const tier = rating === null ? undefined : tierOf(rating)
@@ -84,8 +83,10 @@ export function PlayerPage() {
   const askBlock = () => confirmBlock(name, () => block.block(true))
   const toggleFollow = () => {
     if (!data || followPlayer.isPending || unfollowPlayer.isPending) return
-    const next = !data.following
-    ;(next ? followPlayer : unfollowPlayer).mutate({ path: { playerId } }, { onError: () => toast.error(t(next ? 'player.followError' : 'player.unfollowError'), t('home.errorText')) })
+    const send = (next: boolean) =>
+      (next ? followPlayer : unfollowPlayer).mutate({ path: { playerId } }, { onError: () => toast.error(t(next ? 'player.followError' : 'player.unfollowError'), t('home.errorText')) })
+    if (!data.following) return send(true)
+    confirmUnfollow(name, () => send(false))
   }
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.social, { replace: true }))
 
@@ -120,14 +121,14 @@ export function PlayerPage() {
               {!suspended && !blocked && <span className="jo-type-caption text-jo-muted">{presenceLine(data.presence, data.lastSeenAt, t)}</span>}
             </div>
             {blocked && (
-              <Button full variant="gray" tone="neutral" loading={block.isPending} onClick={() => block.block(false)}>
+              <Button full variant="gray" tone="neutral" loading={block.isPending} onClick={() => void block.block(false)}>
                 {t('player.unblock')}
               </Button>
             )}
             {canAct && (
               <div className="grid grid-cols-[65fr_35fr] gap-2">
                 {/* 65 / 35 : le défi est l'action principale (décision du 2026-11-06). */}
-                <Button full icon={LightningIcon} variant="filled" tone="accent" onClick={openChallenge}>
+                <Button full icon={LightningIcon} variant="filled" tone="accent" disabled={followPlayer.isPending || unfollowPlayer.isPending} onClick={openChallenge}>
                   {t('player.challenge')}
                 </Button>
                 <Button
@@ -136,6 +137,7 @@ export function PlayerPage() {
                   variant={data.following ? 'gray' : 'tinted'}
                   tone={data.following ? 'neutral' : 'accent'}
                   aria-pressed={data.following}
+                  loading={followPlayer.isPending || unfollowPlayer.isPending}
                   onClick={toggleFollow}
                 >
                   {t(data.following ? 'player.followed' : 'player.follow')}
@@ -158,10 +160,7 @@ export function PlayerPage() {
                     {
                       label: t('player.report'),
                       icon: FlagIcon,
-                      onClick: () => {
-                        setReportKey((value) => value + 1)
-                        setReportOpen(true)
-                      },
+                      onClick: () => void navigate(ROUTES.reportPlayer(playerId)),
                     },
                     ...(blocked ? [] : [{ label: t('player.block'), icon: ProhibitIcon, destructive: true, onClick: askBlock }]),
                   ]}
@@ -177,7 +176,6 @@ export function PlayerPage() {
               onClose={() => setChallengeOpen(false)}
               onPick={(topic) => challenge.start({ topic, opponent: data.player }, { onSuccess: () => setChallengeOpen(false) })}
             />
-            <ReportPlayerSheet key={reportKey} open={reportOpen} onClose={() => setReportOpen(false)} playerId={playerId} name={name} subtitle={t('player.reportSubtitle')} onBlock={blocked ? undefined : askBlock} />
           </>
         ) : undefined
       }

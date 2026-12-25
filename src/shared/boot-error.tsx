@@ -1,12 +1,11 @@
-import { useState } from 'react'
 import { useT } from '@/lib/i18n'
-import { logout } from '@/lib/session'
+import { useLogout } from '@/shared/use-logout'
 import { Button, Notice, Screen } from '@/ui'
 
 /** `GET /api/me` a échoué au démarrage : réessayer, ou se déconnecter (session incohérente après un reset). */
 export function BootError({ onRetry, retrying = false }: { onRetry: () => void; retrying?: boolean }) {
   const t = useT()
-  const [leaving, setLeaving] = useState(false)
+  const logout = useLogout()
   return (
     <Screen>
       <div className="flex min-h-full flex-col justify-center gap-4 px-4 pt-8 pb-6">
@@ -18,11 +17,8 @@ export function BootError({ onRetry, retrying = false }: { onRetry: () => void; 
           full
           variant="plain"
           tone="neutral"
-          loading={leaving}
-          onClick={() => {
-            setLeaving(true)
-            void logout()
-          }}
+          loading={logout.isPending || logout.isSuccess}
+          onClick={() => logout.mutate()}
         >
           {t('onboarding.ended.logout')}
         </Button>

@@ -184,7 +184,6 @@ export function QuestionReportsPage() {
   const currentPage = pages.indexOf(current)
   const confirmClose = () =>
     showDialog({
-      sheet: true,
       icon: CheckCircleIcon,
       title: t(open.length > 1 ? 'workshop.closeTitleMany' : 'workshop.closeTitleOne', { count: open.length }),
       message: t('workshop.closeText'),
@@ -247,7 +246,7 @@ export function QuestionReportsPage() {
                 <Button full variant="gray" tone="neutral" loading={close.pending} onClick={confirmClose}>
                   {t('workshop.close')}
                 </Button>
-                <Button full icon={PencilSimpleIcon} onClick={() => void navigate(ROUTES.questionEditor(topicId, current, true))}>
+                <Button full icon={PencilSimpleIcon} disabled={close.pending} onClick={() => void navigate(ROUTES.questionEditor(topicId, current, true))}>
                   {t('workshop.edit')}
                 </Button>
               </div>

@@ -1,4 +1,4 @@
-import { CaretRightIcon, type Icon } from '@phosphor-icons/react'
+import { CaretRightIcon, CircleNotchIcon, type Icon } from '@phosphor-icons/react'
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '../lib/cn'
 import { tierColor } from '../lib/tokens'
@@ -22,14 +22,16 @@ export type PlayerRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'name
   rank?: number
   /** Valeur en mono à droite, par exemple un Elo. */
   trail?: string
-  cta?: { label: string; variant?: ButtonProps['variant']; onClick?: () => void }
-  ctaIcon?: { icon: Icon; label: string; onClick?: () => void }
+  cta?: { label: string; variant?: ButtonProps['variant']; onClick?: () => void; loading?: boolean; disabled?: boolean }
+  ctaIcon?: { icon: Icon; label: string; onClick?: () => void; loading?: boolean; disabled?: boolean }
   chevron?: boolean
   /** Ligne du joueur connecté. */
   highlight?: boolean
   /** Atténue un joueur hors ligne. */
   dimOffline?: boolean
   last?: boolean
+  /** Envoi déclenché par la ligne : spinner à la place du chevron, ligne désactivée. */
+  loading?: boolean
 }
 
 /** L'action nomme le joueur, sauf si son libellé le fait déjà. */
@@ -50,6 +52,8 @@ export function PlayerRow({
   highlight = false,
   dimOffline = false,
   last = false,
+  loading = false,
+  disabled,
   className,
   type = 'button',
   ...props
@@ -69,6 +73,8 @@ export function PlayerRow({
       <button
         type={type}
         className="jo-transition jo-focus-inset flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pl-4 text-left jo-pressed:opacity-60"
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
         {...props}
       >
         {rank !== undefined && (
@@ -85,14 +91,18 @@ export function PlayerRow({
           {sub && <span className="jo-type-caption truncate text-jo-muted">{sub}</span>}
         </span>
         {trail && <span className="jo-type-callout flex-none font-mono font-semibold">{trail}</span>}
-        {chevron && <CaretRightIcon size={20} className="flex-none text-jo-muted" aria-hidden />}
+        {loading ? (
+          <CircleNotchIcon size={20} className="jo-spin flex-none text-jo-muted" aria-hidden />
+        ) : (
+          chevron && <CaretRightIcon size={20} className="flex-none text-jo-muted" aria-hidden />
+        )}
       </button>
       {cta && (
-        <Button size="S" variant={cta.variant ?? 'gray'} tone={(cta.variant ?? 'gray') === 'filled' ? 'accent' : 'neutral'} onClick={cta.onClick} aria-label={withName(cta.label, name)}>
+        <Button size="S" variant={cta.variant ?? 'gray'} tone={(cta.variant ?? 'gray') === 'filled' ? 'accent' : 'neutral'} onClick={cta.onClick} loading={cta.loading} disabled={cta.disabled} aria-label={withName(cta.label, name)}>
           {cta.label}
         </Button>
       )}
-      {ctaIcon && !cta && <IconButton icon={ctaIcon.icon} label={withName(ctaIcon.label, name)} variant="tinted" tone="accent" onClick={ctaIcon.onClick} />}
+      {ctaIcon && !cta && <IconButton icon={ctaIcon.icon} label={withName(ctaIcon.label, name)} variant="tinted" tone="accent" onClick={ctaIcon.onClick} loading={ctaIcon.loading} disabled={ctaIcon.disabled} />}
     </div>
   )
 }

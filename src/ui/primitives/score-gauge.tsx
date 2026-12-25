@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from '../lib/cn'
 
-const FILLS = { rest: 'bg-jo-accent', correct: 'bg-jo-correct', wrong: 'bg-jo-wrong' }
+const FILLS = { rest: 'bg-jo-accent-ink', correct: 'bg-jo-correct', wrong: 'bg-jo-wrong' }
 
 export type ScoreGaugeProps = {
   value: number

@@ -11,16 +11,21 @@ export function DialogHost() {
   const close = useDialogStore((state) => state.close)
   const layer = useTopSheetLayer()
   if (!current) return null
+  // Ce dialogue-là seulement : son action peut en avoir ouvert un autre.
+  const dismiss = () => {
+    if (useDialogStore.getState().current === current) close()
+  }
   const dialog = (
     <Dialog
       {...current}
       open
-      onClose={close}
+      onClose={dismiss}
       actions={current.actions.map((action) => ({
         ...action,
         onClick: () => {
-          close()
-          action.onClick?.()
+          const result = action.onClick?.()
+          if (!(result instanceof Promise)) dismiss()
+          return result
         },
       }))}
     />

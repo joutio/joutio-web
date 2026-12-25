@@ -28,6 +28,11 @@
   --color-jo-on-wrong: var(--jo-on-wrong);
   --color-jo-glass: var(--jo-glass);
   --color-jo-scrim: var(--jo-scrim);
+  --color-jo-on-media: var(--jo-on-media);
+  --color-jo-media-scrim: var(--jo-media-scrim);
+  --color-jo-map-land: var(--jo-map-land);
+  --color-jo-answer: var(--jo-answer);
+  --color-jo-answer-ring: var(--jo-answer-ring);
 
   --radius-jo-xs: var(--jo-radius-xs);
   --radius-jo-sm: var(--jo-radius-sm);

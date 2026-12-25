@@ -4,7 +4,7 @@ import { MAX_REPORT_COMMENT, questionReportSchema, useReportQuestion, type Quest
 import { Controller, useForm } from 'react-hook-form'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { toast } from '@/shared/toast'
-import { Button, Field, ListRow, MobileSheet } from '@/ui'
+import { Button, Field, FormScreen, ListRow } from '@/ui'
 
 const PLAYER_REASONS: PlayerReportReason[] = ['HARASSMENT', 'HATE_SPEECH', 'INAPPROPRIATE_CONTENT', 'CHEATING', 'SPAM', 'OTHER']
 const QUESTION_REASONS: QuestionReportReason[] = ['QUESTION', 'IMAGE', 'ANSWERS']
@@ -12,7 +12,7 @@ const QUESTION_REASONS: QuestionReportReason[] = ['QUESTION', 'IMAGE', 'ANSWERS'
 function Reasons<T extends string>({ items, value, onChange, label, prefix }: { items: readonly T[]; value: readonly T[]; onChange: (next: T[]) => void; label: string; prefix: string }) {
   const t = useT()
   return (
-    <div role="group" aria-label={label} className="overflow-hidden rounded-jo-lg bg-jo-raised">
+    <div role="group" aria-label={label} className="overflow-hidden rounded-jo-lg bg-jo-surface">
       {items.map((item, index) => (
         <ListRow
           key={item}
@@ -44,9 +44,9 @@ function CommentField({ value, onChange, placeholder }: { value: string; onChang
   )
 }
 
-/** Formulaire remis à zéro à chaque ouverture : la feuille est montée à neuf (clé changée par l'appelant). */
-export type ReportPlayerSheetProps = {
-  open: boolean
+export type ReportPlayerScreenProps = {
+  /** Nom de la page d'origine, pour le retour. */
+  back: string
   onClose: () => void
   playerId: string
   name: string
@@ -54,7 +54,7 @@ export type ReportPlayerSheetProps = {
   gameId?: string
   /** Contexte, par exemple « Ce duel · Rois de France ». */
   subtitle: string
-  /** Proposé après l'envoi : ferme la feuille puis demande confirmation du blocage. Absent si déjà bloqué. */
+  /** Proposé après l'envoi : revient puis demande confirmation du blocage. Absent si déjà bloqué. */
   onBlock?: () => void
 }
 
@@ -62,7 +62,7 @@ export type ReportPlayerSheetProps = {
  * Signaler un joueur, depuis le résultat (le duel en contexte) ou sa fiche (`resultat.md` § Signalements). Après
  * l'envoi : « Bloquer {pseudo} » ou « Fermer ».
  */
-export function ReportPlayerSheet({ open, onClose, playerId, name, gameId, subtitle, onBlock }: ReportPlayerSheetProps) {
+export function ReportPlayerScreen({ back, onClose, playerId, name, gameId, subtitle, onBlock }: ReportPlayerScreenProps) {
   const t = useT()
   const form = useForm({ resolver: zodResolver(playerReportSchema), mode: 'onChange', defaultValues: { reasons: [] as PlayerReportReason[], comment: '' } })
   const report = useReportPlayer()
@@ -74,11 +74,11 @@ export function ReportPlayerSheet({ open, onClose, playerId, name, gameId, subti
   }
   const sent = report.isSuccess
   return (
-    <MobileSheet
-      open={open}
-      onClose={onClose}
+    <FormScreen
       title={sent ? t('report.sent') : t('report.playerTitle', { name })}
       subtitle={sent ? undefined : subtitle}
+      back={back}
+      onBack={onClose}
       footer={
         sent ? (
           onBlock ? (
@@ -104,7 +104,7 @@ export function ReportPlayerSheet({ open, onClose, playerId, name, gameId, subti
             </Button>
           )
         ) : (
-          <Button full disabled={!form.formState.isValid} loading={report.isPending} onClick={() => void form.handleSubmit(send)()}>
+          <Button full size="L" disabled={!form.formState.isValid} loading={report.isPending} onClick={() => void form.handleSubmit(send)()}>
             {t('report.send')}
           </Button>
         )
@@ -113,7 +113,7 @@ export function ReportPlayerSheet({ open, onClose, playerId, name, gameId, subti
       {sent ? (
         <p className="jo-type-callout m-0 text-center text-pretty text-jo-muted">{t(onBlock ? 'report.thanksBlock' : 'report.playerThanks')}</p>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
           <Controller
             control={form.control}
             name="reasons"
@@ -123,12 +123,11 @@ export function ReportPlayerSheet({ open, onClose, playerId, name, gameId, subti
           <p className="jo-type-caption m-0 text-center text-jo-muted">{t('report.anonymous', { name })}</p>
         </div>
       )}
-    </MobileSheet>
+    </FormScreen>
   )
 }
 
-export type ReportQuestionSheetProps = {
-  open: boolean
+export type ReportQuestionScreenProps = {
   onClose: () => void
   questionId: string | null
   gameId: string
@@ -139,7 +138,7 @@ export type ReportQuestionSheetProps = {
 }
 
 /** Signaler une question depuis Détails du duel : plusieurs motifs, le créateur du sujet ne voit pas qui signale. */
-export function ReportQuestionSheet({ open, onClose, questionId, gameId, hasImage, subtitle, onSent }: ReportQuestionSheetProps) {
+export function ReportQuestionScreen({ onClose, questionId, gameId, hasImage, subtitle, onSent }: ReportQuestionScreenProps) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const form = useForm({ resolver: zodResolver(questionReportSchema), mode: 'onChange', defaultValues: { reasons: [] as QuestionReportReason[], comment: '' } })
@@ -153,11 +152,11 @@ export function ReportQuestionSheet({ open, onClose, questionId, gameId, hasImag
   const sent = report.isSuccess
   const items = QUESTION_REASONS.filter((reason) => hasImage || reason !== 'IMAGE')
   return (
-    <MobileSheet
-      open={open}
-      onClose={onClose}
+    <FormScreen
       title={sent ? t('report.sent') : t('report.questionTitle')}
       subtitle={sent ? undefined : subtitle}
+      back={t('result.details')}
+      onBack={onClose}
       footer={
         sent ? (
           <Button full variant="gray" tone="neutral" onClick={onClose}>
@@ -166,6 +165,7 @@ export function ReportQuestionSheet({ open, onClose, questionId, gameId, hasImag
         ) : (
           <Button
             full
+            size="L"
             disabled={!form.formState.isValid || !questionId}
             loading={report.isPending}
             onClick={() => void form.handleSubmit((values) => questionId && send(questionId, values))()}
@@ -188,6 +188,6 @@ export function ReportQuestionSheet({ open, onClose, questionId, gameId, hasImag
           <Controller control={form.control} name="comment" render={({ field }) => <CommentField value={field.value} onChange={field.onChange} placeholder={t('report.questionPlaceholder')} />} />
         </div>
       )}
-    </MobileSheet>
+    </FormScreen>
   )
 }

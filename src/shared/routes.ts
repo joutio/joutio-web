@@ -33,6 +33,17 @@ export const ROUTES = {
   deleteAccount: '/me/settings/delete',
   /** Création : Mes sujets = onglet Création de l'Accueil (2026-11-13) ; l'atelier reste sous `/me/topics/{id}`. */
   myTopics: '/?tab=creation',
+  /** Formulaires, chacun son écran (`formulaires.md` § FormScreen). */
+  newTopic: '/me/topics/new',
+  topicName: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/name`,
+  topicDescription: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/description`,
+  topicTitles: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/titles`,
+  rejectQuestion: (topicId: string, questionId: string) => `/me/topics/${encodeURIComponent(topicId)}/moderation/reject/${encodeURIComponent(questionId)}`,
+  birthDate: '/me/settings/account/birth-date',
+  reportTopic: (topicId: string) => `/topics/${encodeURIComponent(topicId)}/report`,
+  reportPlayer: (userId: string) => `/players/${encodeURIComponent(userId)}/report`,
+  reportResultPlayer: (gameId: string) => `/games/${encodeURIComponent(gameId)}/result/report-player`,
+  reportResultQuestion: (gameId: string, round: number) => `/games/${encodeURIComponent(gameId)}/result/report-question/${round}`,
   myTopic: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}`,
   topicQuestions: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/questions`,
   /** Éditeur de question ; `resolve` : enregistrer clôt les signalements ouverts (ouvert depuis les Signalements). */
@@ -46,7 +57,6 @@ export const ROUTES = {
   /** Signalements de la question d'un signalement, ouverts depuis une notification (`notifications.md` § 2). */
   questionReport: (reportId: string) => `/me/reports/${encodeURIComponent(reportId)}`,
   /** Série et Sujets joués : écrans poussés du Profil, absents de `web.md` § 2. */
-  myStreak: '/me/streak',
   myPlayedTopics: '/me/played',
   /** Le BFF n'expose pas de slug de joueur : la fiche s'adresse par son identifiant. */
   player: (userId: string) => `/players/${encodeURIComponent(userId)}`,

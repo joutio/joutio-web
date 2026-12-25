@@ -15,17 +15,6 @@
     --jo-safe-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /*
-   * Couleurs du thème environnant, figées là où il est posé (une variable est résolue où elle est déclarée) : le compteur
-   * d'un bouton sur une image (`IconButton` `media`, thème sombre forcé) les garde, comme le `CountBadge` mobile.
-   */
-  :root,
-  [data-jo-theme]:not([data-jo-media]) {
-    --jo-app-bg: var(--jo-bg);
-    --jo-app-accent: var(--jo-accent);
-    --jo-app-on-accent: var(--jo-on-accent);
-  }
-
   html,
   body,
   #root {
@@ -42,7 +31,6 @@
     color: var(--jo-text);
     font-family: var(--jo-font-sans);
     -webkit-font-smoothing: antialiased;
-    overscroll-behavior: none;
   }
 }
 
@@ -177,24 +165,25 @@
 }
 
 @keyframes jo-map-pin {
+  /* Invisible au début du cycle : l'épingle change de place à ce moment-là, avant de surgir. */
   0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  15% {
     animation-timing-function: var(--jo-motion-celebration-easing);
     opacity: 0;
     transform: scale(0);
   }
 
-  100% {
-    opacity: 0;
-    transform: scale(0);
-  }
-
-  15%,
-  70% {
+  30%,
+  85% {
     opacity: 1;
     transform: scale(1);
   }
 
-  85% {
+  100% {
     opacity: 0;
     transform: scale(0.6);
   }
@@ -203,15 +192,13 @@
 .jo-parallax {
   --jo-parallax-scroll: 0px;
   --jo-parallax-progress: 0;
-  /* Figé ici : les boutons forcent le thème sombre, pour rester lisibles sur l'image. */
-  --jo-parallax-ink: var(--jo-text);
 }
 
 /* Sur l'image, pastille et icône claire. Sur la barre, sans pastille et à la couleur du thème. */
 .jo-parallax-buttons button {
   --jo-parallax-bar-amount: min(1, calc(var(--jo-parallax-progress) * 1.3));
-  background-color: color-mix(in oklab, var(--jo-scrim) calc((1 - var(--jo-parallax-bar-amount)) * 100%), transparent);
-  color: color-mix(in oklab, var(--jo-parallax-ink) calc(var(--jo-parallax-bar-amount) * 100%), var(--jo-text));
+  background-color: color-mix(in oklab, var(--jo-media-scrim) calc((1 - var(--jo-parallax-bar-amount)) * 100%), transparent);
+  color: color-mix(in oklab, var(--jo-text) calc(var(--jo-parallax-bar-amount) * 100%), var(--jo-on-media));
 }
 
 .jo-parallax-image {
@@ -221,6 +208,10 @@
 
 .jo-parallax-title {
   opacity: calc(1 - var(--jo-parallax-progress) * 1.6);
+}
+
+.jo-parallax-scrim {
+  opacity: calc(1 - var(--jo-parallax-progress) * 1.3);
 }
 
 /* Opaque avant que le contenu passe dessous. */
@@ -267,6 +258,13 @@
     animation-range: 0 var(--jo-parallax-distance);
   }
 
+  .jo-parallax-scrim {
+    opacity: 1;
+    animation: jo-parallax-scrim linear both;
+    animation-timeline: --jo-parallax;
+    animation-range: 0 var(--jo-parallax-distance);
+  }
+
   .jo-parallax-buttons button {
     animation: jo-parallax-button linear both;
     animation-timeline: --jo-parallax;
@@ -297,6 +295,17 @@
   }
 }
 
+@keyframes jo-parallax-scrim {
+  from {
+    opacity: 1;
+  }
+
+  77%,
+  to {
+    opacity: 0;
+  }
+}
+
 /* `progress × 1,3` : opaque à 77 % de la course, avant que le contenu passe dessous. */
 @keyframes jo-parallax-bar {
   from {
@@ -312,14 +321,14 @@
 /* Pastille claire sur l'image, puis sans fond et à la couleur du thème sur la barre. */
 @keyframes jo-parallax-button {
   from {
-    background-color: var(--jo-scrim);
-    color: var(--jo-text);
+    background-color: var(--jo-media-scrim);
+    color: var(--jo-on-media);
   }
 
   77%,
   to {
     background-color: transparent;
-    color: var(--jo-parallax-ink);
+    color: var(--jo-text);
   }
 }
 
@@ -871,3 +880,11 @@
     opacity: 0;
   }
 }
+
+/* Emplacement flottant (FloatingSlot) : entrée en léger ressort depuis le coin bas droit, sortie brève. */
+.jo-float-in { animation: jo-float-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+.jo-float-out { animation: jo-float-out 140ms ease-in both; pointer-events: none; }
+@keyframes jo-float-in { from { opacity: 0; transform: translateY(16px) scale(0.9); } }
+@keyframes jo-float-out { to { opacity: 0; transform: translateY(12px) scale(0.94); } }
+/* Durée quasi nulle plutôt qu'aucune animation : la fin de la sortie doit toujours arriver. */
+@media (prefers-reduced-motion: reduce) { .jo-float-in, .jo-float-out { animation-duration: 1ms; } }

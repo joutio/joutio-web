@@ -17,11 +17,12 @@ export type TitleUnlockProps = {
   nextRule?: string
   /** Porté : « Porter ce titre » laisse place à la pastille « Titre porté ». */
   worn?: boolean
+  wearing?: boolean
   onWear?: () => void
 }
 
 /** Un déblocage par titre gagné, dans `UnlockSequence` : le ruban se déroule. */
-export function TitleUnlock({ tier, title, topic, text, next, nextRule, worn = false, onWear }: TitleUnlockProps) {
+export function TitleUnlock({ tier, title, topic, text, next, nextRule, worn = false, wearing = false, onWear }: TitleUnlockProps) {
   const t = useT()
   return (
     <UnlockContent
@@ -38,7 +39,7 @@ export function TitleUnlock({ tier, title, topic, text, next, nextRule, worn = f
             {t('ds.titleWorn')}
           </Pill>
         ) : (
-          <Button variant="gray" tone="neutral" size="S" icon={CheckCircleIcon} onClick={onWear}>
+          <Button variant="gray" tone="neutral" size="S" icon={CheckCircleIcon} loading={wearing} onClick={onWear}>
             {t('ds.wearTitle')}
           </Button>
         )

@@ -10,6 +10,8 @@ export type ModerationCardProps = {
   answers: readonly string[]
   /** Index de la bonne réponse. */
   correct: number
+  /** Décision en cours d'envoi : son bouton charge, les autres sont désactivés. */
+  busy?: 'approve' | 'reject'
   onApprove?: () => void
   onReject?: () => void
   onEdit?: () => void
@@ -17,7 +19,7 @@ export type ModerationCardProps = {
 }
 
 /** Question proposée par un rédacteur, à valider. */
-export function ModerationCard({ author, question, answers, correct, onApprove, onReject, onEdit, className }: ModerationCardProps) {
+export function ModerationCard({ author, question, answers, correct, busy, onApprove, onReject, onEdit, className }: ModerationCardProps) {
   const t = useT()
   return (
     <article className={cn('grid gap-3 rounded-jo-lg bg-jo-surface p-4', className)}>
@@ -33,14 +35,14 @@ export function ModerationCard({ author, question, answers, correct, onApprove, 
         ))}
       </ul>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="tinted" tone="destructive" size="M" full onClick={onReject}>
+        <Button variant="tinted" tone="destructive" size="M" full loading={busy === 'reject'} disabled={busy !== undefined} onClick={onReject}>
           {t('workshop.reject')}
         </Button>
-        <Button size="M" full onClick={onApprove}>
+        <Button size="M" full loading={busy === 'approve'} disabled={busy !== undefined} onClick={onApprove}>
           {t('ds.approve')}
         </Button>
       </div>
-      <Button variant="plain" tone="neutral" size="M" full onClick={onEdit}>
+      <Button variant="plain" tone="neutral" size="M" full disabled={busy !== undefined} onClick={onEdit}>
         {t('ds.editBeforeApprove')}
       </Button>
     </article>

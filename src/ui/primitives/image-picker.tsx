@@ -17,13 +17,15 @@ export type ImagePickerProps = {
    * consigne dit alors l'avancement (« Envoi de l'image · 42 % »).
    */
   progress?: number
+  /** Envoi ou retrait en cours : choix et retrait inactifs, la corbeille charge. */
+  busy?: boolean
   onPick?: () => void
   onRemove?: () => void
   className?: string
 }
 
 /** Choix d'une image, facultative. Le sélecteur de fichier appartient à l'écran. */
-export function ImagePicker({ image, hint: ownHint, error, progress, onPick, onRemove, className }: ImagePickerProps) {
+export function ImagePicker({ image, hint: ownHint, error, progress, busy = false, onPick, onRemove, className }: ImagePickerProps) {
   const t = useT()
   const hint = ownHint ?? t('ds.addImage')
   const uploading = progress !== undefined
@@ -32,7 +34,7 @@ export function ImagePicker({ image, hint: ownHint, error, progress, onPick, onR
       {image ? (
         <div className="relative h-40 overflow-hidden rounded-jo-md">
           <img src={image} alt="" className="size-full object-cover" />
-          {!uploading && <IconButton icon={TrashIcon} label={t('ds.removeImage')} media size="S" className="absolute top-2 right-2" onClick={onRemove} />}
+          {!uploading && <IconButton icon={TrashIcon} label={t('ds.removeImage')} media size="S" className="absolute top-2 right-2" loading={busy} onClick={onRemove} />}
           {uploading && (
             <div className="absolute inset-x-2 bottom-2 grid gap-1 rounded-jo-sm bg-jo-surface/90 px-3 py-2 text-jo-text">
               <span className="jo-type-caption">{hint}</span>
@@ -44,8 +46,8 @@ export function ImagePicker({ image, hint: ownHint, error, progress, onPick, onR
         <button
           type="button"
           onClick={onPick}
-          disabled={uploading}
-          aria-busy={uploading || undefined}
+          disabled={uploading || busy}
+          aria-busy={uploading || busy || undefined}
           style={{ backgroundImage: HATCH }}
           className={cn('jo-transition jo-focus jo-type-caption grid h-24 w-full cursor-pointer place-items-center gap-1 rounded-jo-md px-4 text-center text-jo-muted jo-pressed:opacity-70', error && 'ring-2 ring-jo-wrong')}
         >

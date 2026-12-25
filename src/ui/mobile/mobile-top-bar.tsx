@@ -2,12 +2,11 @@ import { CaretLeftIcon } from '@phosphor-icons/react'
 import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { useT } from '@/lib/i18n'
 import { cn } from '../lib/cn'
-import { Button } from '../primitives/button'
 import { IconButton } from '../primitives/icon-button'
 
 /**
  * Hauteur contractuelle : 64 px sur **toutes** les plateformes (standard Android, jeton `size.topBar`,
- * `navigation.md` § MobileTopBar). Stricte sur `inline`, `modal` et `media` ; plancher sur `large`, seule
+ * `navigation.md` § MobileTopBar). Stricte sur `inline` et `media` ; plancher sur `large`, seule
  * variante à porter un sous-titre sur plusieurs lignes.
  */
 const BAR = 'h-[var(--jo-size-top-bar)]'
@@ -42,22 +41,10 @@ type LargeBar = Common & { variant?: 'large'; title: string; subtitle?: string; 
  */
 type InlineBar = Common & { variant: 'inline'; title?: string; subtitle?: string; back?: string; onBack?: () => void; left?: ReactNode; right?: ReactNode }
 
-/** Saisie plein écran : Annuler et Confirmer, jamais tronqués ; le titre cède la place, ellipse. */
-type ModalBar = Common & {
-  variant: 'modal'
-  title: string
-  cancel?: string
-  confirm?: string
-  confirmDisabled?: boolean
-  confirmLoading?: boolean
-  onCancel?: () => void
-  onConfirm?: () => void
-}
-
 /** Sur une image : boutons en pastille, sans fond de barre — `glass` sans effet. */
 type MediaBar = Common & { variant: 'media'; onBack?: () => void; right?: ReactNode }
 
-export type MobileTopBarProps = LargeBar | InlineBar | ModalBar | MediaBar
+export type MobileTopBarProps = LargeBar | InlineBar | MediaBar
 
 export function MobileTopBar(props: MobileTopBarProps) {
   const t = useT()
@@ -68,28 +55,6 @@ export function MobileTopBar(props: MobileTopBarProps) {
       <header className={cn('flex items-center justify-between px-3', BAR, props.className)}>
         <IconButton icon={CaretLeftIcon} label={t('topic.back')} media className="rtl:[&>svg]:rotate-180" onClick={props.onBack} />
         {props.right && <div className="flex gap-2">{props.right}</div>}
-      </header>
-    )
-  }
-
-  if (props.variant === 'modal') {
-    const { title, cancel = t('topic.cancel'), confirm = t('ds.keyboardDone'), confirmDisabled, confirmLoading, onCancel, onConfirm } = props
-    return (
-      <header className={cn(BAR, 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 pr-3 pl-2', glass, props.className)}>
-        <Button variant="plain" size="M" className="justify-self-start font-normal" onClick={onCancel}>
-          {cancel}
-        </Button>
-        <h1 className="jo-type-headline mx-auto max-w-[200px] min-w-0 truncate text-center">{title}</h1>
-        <Button
-          variant="plain"
-          size="M"
-          className="justify-self-end font-semibold"
-          loading={confirmLoading}
-          disabled={confirmDisabled}
-          onClick={onConfirm}
-        >
-          {confirm}
-        </Button>
       </header>
     )
   }

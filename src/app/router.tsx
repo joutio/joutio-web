@@ -8,17 +8,30 @@ import { HistoryPage } from '@/features/history'
 import { HomePage } from '@/features/home'
 import { NotificationsPage } from '@/features/notifications'
 import { JoinPage, MatchmakingPage, RoomPage } from '@/features/play'
-import { PlayerPage } from '@/features/player'
+import { PlayerPage, ReportPlayerPage } from '@/features/player'
 import { PremiumRoute } from '@/features/premium'
-import { PlayedTopicsPage, ProfilePage, StreakPage, TitlesPage } from '@/features/profile'
-import { ResultPage } from '@/features/result'
+import { PlayedTopicsPage, ProfilePage, TitlesPage } from '@/features/profile'
+import { ResultPage, ResultReportPlayerPage, ResultReportQuestionPage } from '@/features/result'
 import { EditProfilePage } from '@/features/profile-edit'
-import { AvatarEditorPage, BlockedPlayersPage, DeleteAccountPage, SettingsCategoryPage, SettingsPage } from '@/features/settings'
+import { AvatarEditorPage, BirthDatePage, BlockedPlayersPage, DeleteAccountPage, SettingsCategoryPage, SettingsPage } from '@/features/settings'
 import { SearchPage } from '@/features/search'
 import { SocialPage } from '@/features/social'
-import { LeaderboardPage, TopicPage } from '@/features/topic'
+import { LeaderboardPage, ReportTopicPage, TopicPage } from '@/features/topic'
 import { TopicsPage } from '@/features/topics'
-import { ModerationPage, MyTopicPage, QuestionEditorPage, QuestionReportsPage, QuestionsPage, ReportLinkPage, TeamPage } from '@/features/workshop'
+import {
+  ModerationPage,
+  MyTopicPage,
+  NewTopicPage,
+  QuestionEditorPage,
+  QuestionReportsPage,
+  QuestionsPage,
+  RejectQuestionPage,
+  ReportLinkPage,
+  TeamPage,
+  TopicDescriptionPage,
+  TopicNamePage,
+  TopicTitlesPage,
+} from '@/features/workshop'
 import { AppFrame, AuthenticatedLayout, CallbackPage, LoginRedirect } from '@/features/shell'
 import { PersonalRuntime } from './personal-runtime'
 
@@ -44,18 +57,29 @@ export const router = createBrowserRouter([
               { path: '/topics', element: <TopicsPage /> },
               { path: '/topics/:topicId', element: <TopicPage /> },
               { path: '/topics/:topicId/leaderboard', element: <LeaderboardPage /> },
+              { path: '/topics/:topicId/report', element: <ReportTopicPage /> },
               { path: '/me/games', element: <HistoryPage /> },
               { path: '/me/titles', element: <TitlesPage /> },
-              { path: '/me/streak', element: <StreakPage /> },
+              { path: '/me/streak', element: <Navigate to={`${ROUTES.me}?tab=streak`} replace /> },
               { path: '/me/played', element: <PlayedTopicsPage /> },
               { path: '/me/settings', element: <SettingsPage /> },
               { path: '/me/settings/avatar', element: <AvatarEditorPage /> },
               { path: '/me/settings/delete', element: <DeleteAccountPage /> },
               { path: '/me/settings/privacy/blocked', element: <BlockedPlayersPage /> },
               { path: '/me/settings/:page', element: <SettingsCategoryPage /> },
+              { path: '/me/settings/account/birth-date', element: <BirthDatePage /> },
               { path: '/me/edit', element: <EditProfilePage /> },
               { path: '/players/:userId', element: <PlayerPage /> },
-              { path: '/games/:gameId/result', element: <ResultPage /> },
+              { path: '/players/:userId/report', element: <ReportPlayerPage /> },
+              {
+                path: '/games/:gameId/result',
+                element: <ResultPage />,
+                // Posés au-dessus du résultat, qui reste monté.
+                children: [
+                  { path: 'report-player', element: <ResultReportPlayerPage /> },
+                  { path: 'report-question/:index', element: <ResultReportQuestionPage /> },
+                ],
+              },
               { path: '/games/:gameId', element: <DuelPage /> },
               { path: '/rooms/:roomId', element: <RoomPage /> },
               { path: '/play', element: <MatchmakingPage /> },
@@ -63,7 +87,12 @@ export const router = createBrowserRouter([
               { path: '/notifications', element: <NotificationsPage /> },
               // Mes sujets vit dans l'onglet Création de l'Accueil (2026-11-13) : l'ancienne URL y mène.
               { path: '/me/topics', element: <Navigate to={ROUTES.myTopics} replace /> },
+              { path: '/me/topics/new', element: <NewTopicPage /> },
               { path: '/me/topics/:topicId', element: <MyTopicPage /> },
+              { path: '/me/topics/:topicId/name', element: <TopicNamePage /> },
+              { path: '/me/topics/:topicId/description', element: <TopicDescriptionPage /> },
+              { path: '/me/topics/:topicId/titles', element: <TopicTitlesPage /> },
+              { path: '/me/topics/:topicId/moderation/reject/:questionId', element: <RejectQuestionPage /> },
               { path: '/me/topics/:topicId/questions', element: <QuestionsPage /> },
               { path: '/me/topics/:topicId/questions/:questionId', element: <QuestionEditorPage /> },
               { path: '/me/topics/:topicId/team', element: <TeamPage /> },

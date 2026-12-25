@@ -28,7 +28,7 @@ import { showDialog } from '@/shared/dialog'
 import { isAcceptedImage, uploadImage, withImageRights } from '@/shared/media'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
-import { Avatar, Field, IconButton, ListRow, MobileTopBar, ProgressBar, Screen } from '@/ui'
+import { Avatar, Button, Field, FormScreen, IconButton, ListRow, ProgressBar } from '@/ui'
 
 /**
  * Profil et bannière : la bannière est une URL déjà envoyée, sans règle de saisie. Les règles du pseudonyme sont
@@ -92,7 +92,6 @@ export function EditProfilePage() {
   useEffect(() => {
     if (blocker.state !== 'blocked') return
     showDialog({
-      sheet: true,
       icon: WarningIcon,
       title: t('editProfile.discardTitle'),
       message: t('editProfile.discardText'),
@@ -138,23 +137,21 @@ export function EditProfilePage() {
     } catch (error) {
       // La page reste ouverte avec le brouillon.
       saveError(error)
-    } finally {
+      // Seul un refus rend la main : un succès garde le spinner jusqu'au départ de l'écran.
       setSaving(false)
     }
   })
 
   return (
-    <Screen
-      header={
-        <MobileTopBar
-          variant="modal"
-          title={t('editProfile.title')}
-          cancel={t('common.cancel')}
-          confirm={t('settings.save')}
-          confirmDisabled={!dirty || !pseudonymOk || !isValid || uploading || saving}
-          onCancel={close}
-          onConfirm={() => void save()}
-        />
+    <FormScreen
+      title={t('editProfile.title')}
+      back={t('nav.profile')}
+      onBack={close}
+      fill
+      footer={
+        <Button full size="L" loading={saving} disabled={!dirty || !pseudonymOk || !isValid || uploading || saving} onClick={() => void save()}>
+          {t('settings.save')}
+        </Button>
       }
       overlay={<CountryPicker open={countryOpen} onClose={() => setCountryOpen(false)} value={draft.country} onChange={(country) => setCountry(country)} />}
     >
@@ -233,6 +230,6 @@ export function EditProfilePage() {
           />
         </div>
       </div>
-    </Screen>
+    </FormScreen>
   )
 }

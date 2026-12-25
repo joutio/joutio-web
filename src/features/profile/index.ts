@@ -1,6 +1,5 @@
 export { PlayedTopicsPage } from './components/played-topics-page'
 export { ProfilePage } from './components/profile-page'
-export { StreakPage } from './components/streak-page'
 export { badgeUnlockOf } from './lib/badges'
 export { titleLabel } from './lib/ranks'
 export { TitlesPage } from './components/titles-page'

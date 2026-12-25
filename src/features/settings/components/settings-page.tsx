@@ -12,9 +12,9 @@ import { useSessionScreen } from '@joutio/client/account'
 import { useNavigate } from 'react-router-dom'
 import { showPremium } from '@/features/premium'
 import { useT } from '@/lib/i18n'
-import { logout } from '@/lib/session'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES, type SettingsPage as Category } from '@/shared/routes'
+import { useLogout } from '@/shared/use-logout'
 import { ListRow, Notice } from '@/ui'
 import { useSettingsOrigin } from '../lib/settings-options'
 import { Group, SettingsScreen } from './settings-screen'
@@ -28,17 +28,17 @@ export function SettingsPage() {
   const t = useT()
   const navigate = useNavigate()
   const from = useSettingsOrigin()
+  const logout = useLogout()
   const premium = useSessionScreen().data?.premium != null
   const open = (page: Category) => () => void navigate(ROUTES.settingsPage(page), { state: { from } })
 
   const confirmLogout = () =>
     showDialog({
-      sheet: true,
       icon: SignOutIcon,
       title: t('settings.logoutTitle'),
       message: t('settings.logoutText'),
       actions: [
-        { label: t('settings.logout'), variant: 'tinted', tone: 'destructive', onClick: () => void logout() },
+        { label: t('settings.logout'), variant: 'tinted', tone: 'destructive', onClick: () => logout.mutateAsync() },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
     })

@@ -22,7 +22,6 @@ export function withImageRights(open: () => void) {
   if (rightsDeclared()) return open()
   const t = (key: Parameters<typeof translate>[1]) => translate(useLanguageStore.getState().language, key)
   showDialog({
-    sheet: true,
     title: t('rights.required'),
     message: t('rights.declaration'),
     actions: [

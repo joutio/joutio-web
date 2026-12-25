@@ -12,8 +12,15 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
 - **Le lab fait foi** : textes, composants, comportements. Son code se **porte** (même API, mêmes
   classes, mêmes jetons) mais ne s'importe jamais (`eslint` l'interdit). En cas d'écart, on corrige
   l'app ; un manque du lab se règle d'abord dans le lab.
+- **Tout changement du lab est porté ici et dans joutio-mobile dans la même tâche** (`design/AGENTS.md`, règle 10).
+- **Aucun composant HTML « natif »** là où un composant Joutio existe (`window.confirm`, `<select>`, etc.). Restent
+  natifs, faute de composant Joutio : le champ date (`Field type="date"`) et le sélecteur de fichiers.
+- **Aucun formulaire dans une feuille** : toute saisie au clavier ou tout envoi a sa route, en `FormScreen`
+  (`design/specs/components/formulaires.md`, gardé par `src/form-sheets.test.ts`). `MobileSheet` : choix, menus, Premium.
+- **Enregistrer en barre basse** (pied de `FormScreen`), jamais dans la barre du haut ; contenu par langue : `FormScreen`
+  `tabs`, libellés nommant la langue.
 - **Domaine, données et textes** : `@joutio/client` (pin exact) : écrans
-  assemblés par le BFF, actions, fil personnel et canaux de jeu, brouillons et schémas de l'atelier, et
+  assemblés par le BFF, actions et temps réel, brouillons et schémas de l'atelier, et
   `@joutio/client/core/i18n`. Aucune règle métier dupliquée ici : le serveur juge (droits, plafonds, gel, `actions` des
   écrans).
 - **Cadre** (D16, `design/specs/platforms/desktop.md`) : plein écran sur téléphone ; `WebFrame` en iPhone Duo
@@ -50,7 +57,7 @@ src/
   styles/       index.css + fichiers synchronisés du lab (ne pas éditer)
   ui/           design system porté du lab (barrel `@/ui`) : lib/ brand/ primitives/ mobile/ web/ site/
   lib/          config (Zod), endpoints, api (HTTP + RFC 7807, `http` : HttpClient de la lib), session (OIDC PKCE
-                maison), realtime (STOMP, `realtime` : RealtimeTransport de la lib, horloge serveur), i18n, telemetry
+                maison), realtime (`createRealtime` de la lib, horloge serveur), i18n, telemetry
   shared/       routes, stores, toasts, dialogues, avatars, utilitaires
   features/<f>/ components/ hooks/ lib/ index.ts (import par le barrel uniquement)
 ```
@@ -61,6 +68,10 @@ Routes notables :
 - `/me/edit` ;
 - `/me/settings[/{account,privacy,notifications,game,display,help}]`, `/me/settings/privacy/blocked` ;
 - `/join/:roomId` ;
+- formulaires : `/me/topics/new`, `/me/topics/:topicId/{name,description,titles}`,
+  `/me/topics/:topicId/moderation/reject/:questionId`, `/me/settings/account/birth-date`, `/topics/:topicId/report`,
+  `/players/:userId/report`, `/games/:gameId/result/{report-player,report-question/:index}` (enfants du résultat, qui
+  reste monté) ;
 - `/me/reports/:reportId` : signalement ouvert depuis une notification, remplacé par les Signalements de sa question ;
 - `/dev/ui` : vitrine du socle, en dev seulement.
 
@@ -70,8 +81,8 @@ Routes notables :
   `design.css`), `tokens.generated.ts` et `public/brand/`. Jamais d'édition à la main.
 - Aucun dossier de `public/` ne porte le nom d'une route : nginx répondrait `403` au rechargement.
 - Typographie en `cqw` (relative à la colonne). Thème `data-jo-theme` sur `<html>`, posé avant le
-  premier rendu (préférence `joutio-theme`) ; les écrans toujours sombres le forcent sur leur
-  sous-arbre.
+  premier rendu (préférence `joutio-theme`). Aucun sous-arbre ne force un thème : tous les écrans suivent la
+  préférence (Système, Clair, Sombre) ; sur une image, `onMedia` et `mediaScrim`.
 - **Session** : OIDC Authorization Code + PKCE maison (`lib/session/oauth.ts`), client public `web`.
   - Renouvellement en single-flight (`navigator.locks`) à l'échéance, au retour d'onglet et au
     retour réseau.
@@ -84,11 +95,18 @@ Routes notables :
   de `@joutio/client`, l'identifiant du joueur lu dans la session (`selectUserId`). ESLint interdit
   `@tanstack/react-query`.
   - Un hook par écran (`useHomeScreen`, `useWorkshopTopicScreen`…), relu à l'ouverture, au retour sur l'onglet et sur
-    un signal du fil tant qu'il est visible : `AuthenticatedLayout` monte `useFeed()`. Une liste paginée par le serveur
+    un signal du fil tant qu'il est visible : `AuthenticatedLayout` monte `useRealtime()`. Une liste paginée par le serveur
     se lit par `useScreenPages` et `contentOfPages`, et finit par `FeedFooter` (`feedFooterProps`).
+  - Le contrôle pressé charge et se désactive (`loading`), ses voisins sont désactivés ; la durée minimale vient de la
+    lib (500 ms), aucun minuteur d'écran. Un dialog de
+    confirmation se ferme au choix et l'attente se montre sur le contrôle d'origine (rien à rendre, `run` de l'atelier) ;
+    sans contrôle d'origine (menu, sortie d'écran), il reçoit la promesse (`mutateAsync`, `confirm`, `leave`)
+    (`design/specs/components/button.md` § Attente d'une action).
   - Aucune action optimiste : le bouton attend la réponse. Toasts et navigation passent à `mutate(v, { onSuccess,
     onError })`. L'atelier enveloppe ses commandes dans `useWorkshopCommand` (une ou plusieurs actions, feuille Premium
-    sur un refus de plafond). Une sortie d'écran (supprimer, annuler un salon, accepter un défi) se fait dès l'appel.
+    sur un refus de plafond). Une
+    sortie d'écran (supprimer, archiver, annuler un salon) attend la réponse, spinner jusqu'au départ (`leave` de
+    l'atelier).
   - Exceptions tenues ici : envoi d'images (`shared/media`, progression d'envoi) ; rafale `/api/clock` de l'horloge
     serveur (`lib/realtime/server-clock`) ; connexion identity (`useCommand` de la lib, hors BFF).
   - La coque (`useShellScreen`) porte la pastille des notifications, celle des défis reçus, la revanche reçue et les
@@ -96,18 +114,17 @@ Routes notables :
     `NotificationsRuntime`).
 - **Compte** : `useSessionScreen` n'est lu que sous session (`AppFrame`, `AuthenticatedLayout`, parcours d'entrée et
   `JoinPage` séparent leur partie connectée) ; `useAccountLanguage` applique la langue de l'écran de session.
-- **Temps réel** : connexion STOMP unique, suspendue quand l'onglet est caché, avec backoff croissant ; bannière
-  `connection`. Les canaux de jeu (salon, recherche, duel) sont ouverts par l'écran qui les affiche
-  (`useRoomScreen`, `useDuelScreen`…) ; l'arène relit la partie (`refresh`) quand une transition serveur ou l'écho d'une
+- **Temps réel** : Une connexion (`lib/realtime`), fermée quand l'onglet
+  est caché, reconnexion à délais croissants ; bannière `connection` (`useConnectionStatus`). Aucun écran ne s'abonne ;
+  l'arène relit la partie (`refresh`) quand une transition serveur ou l'écho d'une
   réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, le suivi d'un défi accepté
   (`AcceptedChallengeRuntime`), la revanche reçue (`RematchHost`), la feuille Premium et le bandeau « Partie en cours ».
 - **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; compteurs de l'écran). Accepter =
   `useAcceptChallenge` puis le salon que matchmaking ouvre (`useAcceptedChallengeStore.follow`, salon ouvert par
   `AcceptedChallengeRuntime`). Revanche : `useRematchRequest` (`useIssueChallenge`, puis `useSentChallenge`, échéance du
   serveur ; acceptée, suivie par `AcceptedChallengeRuntime`) ; reçue : `RematchHost` (`incomingRematch` de la coque).
-- **Salon** : `useRoomScreen(roomId)` (écran, puis canal du salon dont l'abonnement vaut présence) ; refus d'entrée
-  `useRoomRefusal`, « Réessayer » remonte le salon (clé `attempt`) pour rouvrir son canal ; relance de l'absent sur
-  `reminderState`.
+- **Salon** : `useRoomScreen(roomId)` (écran ordinaire) et `useRoomPresence(roomId)`
+  (entre et sort ; `refusal`, « Réessayer » = `retry`) ; relance de l'absent sur `reminderState`.
 - **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion.
 - **Notifications** : uniquement dans l'app (boîte, cloche, toasts du flux personnel). Pas de Web Push, pas de Service
   Worker.
@@ -119,7 +136,7 @@ Routes notables :
 
 ## Configuration
 
-`VITE_API_URL` (BFF ; le WebSocket en dérive : `ws(s)://…/ws/websocket`),
+`VITE_API_URL` (BFF ; le WebSocket en dérive : `ws(s)://…/ws`),
 `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID` (`web`), `VITE_OIDC_REDIRECT_URI` (défaut
 `origin/callback`). Elles sont inlinées au build de l'image.
 

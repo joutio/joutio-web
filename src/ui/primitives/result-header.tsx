@@ -4,6 +4,8 @@ import { Avatar, type AvatarProps } from './avatar'
 import { PlayerLink, PlayerName } from './player-name'
 import type { MatchOutcome } from './match-row'
 import { RoundDots, type RoundResult } from './round-dots'
+import { TopicChip } from './topic-chip'
+import type { CategoryCode } from '../tokens.generated'
 import { useT, type MessageKey } from '@/lib/i18n'
 
 const OUTCOMES: Record<MatchOutcome, { label: MessageKey; className: string; me: string; opponent: string }> = {
@@ -18,8 +20,6 @@ export type ResultPlayer = Pick<AvatarProps, 'src' | 'tier'> & {
   score: number
   /** Résultat de chaque manche, une pastille par entrée. */
   streak: readonly RoundResult[]
-  /** Ligne sous le nom, par exemple le niveau du bot (`Niveau normal`). */
-  meta?: string
   /** `PremiumBadge` après le pseudonyme. */
   premium?: boolean
   /** Avatar et pseudonyme ouvrent la fiche du joueur. */
@@ -32,7 +32,6 @@ function PlayerLabel({ player }: { player: ResultPlayer }) {
       <PlayerLink onOpen={player.onOpen} name={player.name} className="flex justify-center">
         <PlayerName name={player.name} premium={player.premium} className="jo-type-headline justify-center" />
       </PlayerLink>
-      {player.meta && <span className="jo-type-caption whitespace-nowrap text-jo-muted">{player.meta}</span>}
       <RoundDots results={player.streak} size={10} className="mt-1" />
     </div>
   )
@@ -41,19 +40,20 @@ function PlayerLabel({ player }: { player: ResultPlayer }) {
 export type ResultHeaderProps = {
   outcome: MatchOutcome
   topic: string
+  category: CategoryCode
   me: ResultPlayer
   opponent: ResultPlayer
   className?: string
 }
 
-export function ResultHeader({ outcome, topic, me, opponent, className }: ResultHeaderProps) {
+export function ResultHeader({ outcome, topic, category, me, opponent, className }: ResultHeaderProps) {
   const t = useT()
   const { label, className: outcomeClass, me: myScore, opponent: opponentScore } = OUTCOMES[outcome]
   return (
     <div className={cn('grid w-full gap-4', className)}>
       <div className="grid justify-items-center gap-1 text-center">
         <h1 className={cn('jo-type-hero', outcomeClass)}>{t(label)}</h1>
-        <span className="jo-type-callout text-jo-muted">{topic}</span>
+        <TopicChip topic={topic} category={category} />
       </div>
       <div className="grid grid-cols-[72px_minmax(0,1fr)_72px] items-center gap-3">
         <PlayerLink onOpen={me.onOpen} name={me.name} className="rounded-jo-full">

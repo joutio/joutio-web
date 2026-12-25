@@ -38,7 +38,6 @@ import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES, type SettingsPage } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { ListRow, MobileSheet, RadioGroup } from '@/ui'
-import { BirthDateSheet } from './birth-date-sheet'
 import { APPEARANCE, LANGUAGES, useSettingsOrigin } from '../lib/settings-options'
 import { Group, SettingsScreen } from './settings-screen'
 
@@ -73,15 +72,14 @@ function AccountPage() {
   const from = useSettingsOrigin()
   const language = useLanguageStore((state) => state.language)
   const settings = useSettingsScreen().data
-  const [birthOpen, setBirthOpen] = useState(false)
   const birthDate = settings?.birthDate ? new Date(`${settings.birthDate}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' }) : t('account.birthDateEmpty')
   return (
-    <SettingsScreen title={t('settings.account')} overlay={<BirthDateSheet open={birthOpen} value={settings?.birthDate ?? undefined} onClose={() => setBirthOpen(false)} />}>
+    <SettingsScreen title={t('settings.account')}>
       <Group title={t('account.connection')}>
         <ListRow icon={EnvelopeSimpleIcon} label={t('account.email')} value={settings?.email} control="value" last />
       </Group>
       <Group footer={t('account.birthDateFooter')}>
-        <ListRow icon={CakeIcon} label={t('account.birthDate')} value={birthDate} control="chevron" onClick={() => setBirthOpen(true)} last />
+        <ListRow icon={CakeIcon} label={t('account.birthDate')} value={birthDate} control="chevron" onClick={() => void navigate(ROUTES.birthDate)} last />
       </Group>
       <Group>
         <ListRow icon={CrownSimpleIcon} label="Premium" value={t(settings?.premium ? 'settings.premiumActive' : 'settings.premiumSoon')} control="chevron" onClick={() => showPremium()} last />
@@ -125,16 +123,18 @@ function NotificationsPage() {
   const disable = useDisableNotificationCategory()
   // Préférences serveur, activées par défaut (`reglages.md` § 5), communes à tous les appareils.
   const enabled = (category: NotificationCategory) => !disabled.includes(category)
+  const sending = (category: NotificationCategory) => [enable, disable].some((action) => action.isPending && action.variables?.path.category === category)
+  const busy = enable.isPending || disable.isPending
   const toggle = (category: NotificationCategory) => (on: boolean) =>
     (on ? enable : disable).mutate({ path: { category } }, { onError: () => toast.error(t('settings.preferenceError')) })
 
   return (
     <SettingsScreen title={t('home.notifications')}>
       <Group title={t('notifications.when')}>
-        <ListRow icon={LightningIcon} label={t('settings.notifyChallenges')} sub={t('notifications.challengesSub')} control="toggle" on={enabled('ROOM')} onToggle={toggle('ROOM')} />
-        <ListRow icon={ArrowCounterClockwiseIcon} label={t('settings.notifyRematches')} sub={t('notifications.rematchesSub')} control="toggle" on={enabled('REMATCH')} onToggle={toggle('REMATCH')} />
-        <ListRow icon={UserPlusIcon} label={t('settings.notifyFollowers')} sub={t('notifications.followersSub')} control="toggle" on={enabled('FOLLOW')} onToggle={toggle('FOLLOW')} />
-        <ListRow icon={FlagIcon} label={t('settings.notifyReports')} sub={t('notifications.reportsSub')} control="toggle" on={enabled('QUESTION')} onToggle={toggle('QUESTION')} last />
+        <ListRow icon={LightningIcon} label={t('settings.notifyChallenges')} sub={t('notifications.challengesSub')} control="toggle" loading={sending('ROOM')} disabled={busy} on={enabled('ROOM')} onToggle={toggle('ROOM')} />
+        <ListRow icon={ArrowCounterClockwiseIcon} label={t('settings.notifyRematches')} sub={t('notifications.rematchesSub')} control="toggle" loading={sending('REMATCH')} disabled={busy} on={enabled('REMATCH')} onToggle={toggle('REMATCH')} />
+        <ListRow icon={UserPlusIcon} label={t('settings.notifyFollowers')} sub={t('notifications.followersSub')} control="toggle" loading={sending('FOLLOW')} disabled={busy} on={enabled('FOLLOW')} onToggle={toggle('FOLLOW')} />
+        <ListRow icon={FlagIcon} label={t('settings.notifyReports')} sub={t('notifications.reportsSub')} control="toggle" loading={sending('QUESTION')} disabled={busy} on={enabled('QUESTION')} onToggle={toggle('QUESTION')} last />
       </Group>
     </SettingsScreen>
   )
@@ -152,7 +152,7 @@ function GamePage() {
         <ListRow icon={CheckCircleIcon} label={t('settings.answerDetails')} sub={t('settings.answerDetailsSub')} control="toggle" on={device.answerDetails} onToggle={(on) => device.set('answerDetails', on)} last />
       </Group>
       <Group title={t('game.matchmaking')}>
-        <ListRow icon={RobotIcon} label={t('settings.autoTrain')} sub={t('settings.autoTrainSub')} control="toggle" on={autoTrain.enabled} onToggle={autoTrain.set} last />
+        <ListRow icon={RobotIcon} label={t('settings.autoTrain')} sub={t('settings.autoTrainSub')} control="toggle" loading={autoTrain.pending} on={autoTrain.enabled} onToggle={autoTrain.set} last />
       </Group>
     </SettingsScreen>
   )
@@ -177,9 +177,14 @@ function DisplayPage() {
                   label={option.label}
                   control="radio"
                   on={language === option.value}
+                  loading={saveLanguage.isPending && saveLanguage.variables?.body.language === option.value}
+                  disabled={saveLanguage.isPending}
                   onToggle={() => {
-                    if (option.value !== language) saveLanguage.mutate({ body: { language: option.value } }, { onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })
-                    setSheet(undefined)
+                    if (option.value === language) return setSheet(undefined)
+                    saveLanguage.mutate(
+                      { body: { language: option.value } },
+                      { onSuccess: () => setSheet(undefined), onError: () => toast.error(t('settings.saveError'), t('home.errorText')) },
+                    )
                   }}
                   last={index === LANGUAGES.length - 1}
                 />

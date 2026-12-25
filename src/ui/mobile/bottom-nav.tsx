@@ -41,14 +41,14 @@ export function BottomNav<K extends string>({ items, active, onChange, className
             aria-label={badge ? t('ds.navNew', { label, count: badge > 9 ? t('ds.moreThan9') : badge }) : undefined}
             onClick={() => onChange?.(key)}
             className={cn(
-              'jo-transition jo-focus relative grid h-[var(--jo-tab-bar-height,80px)] jo-regular:h-[68px] cursor-pointer content-center justify-items-center gap-[var(--jo-tab-bar-gap,4px)] jo-pressed:scale-[.94]',
+              'jo-transition jo-focus relative grid h-20 jo-regular:h-[68px] cursor-pointer content-center justify-items-center gap-1 jo-pressed:scale-[.94]',
               isActive ? 'text-jo-accent-ink' : 'text-jo-muted',
             )}
           >
             <IconComponent size={24} weight={isActive ? 'fill' : 'regular'} aria-hidden />
             <span className={cn('jo-type-caption', isActive && 'font-semibold')}>{label}</span>
             {badge !== undefined && badge > 0 && (
-              <span className="jo-type-caption absolute top-[var(--jo-tab-bar-badge-top,14px)] left-[calc(50%+4px)] h-[18px] min-w-[18px] rounded-jo-full bg-jo-accent px-1 text-center leading-[18px] font-semibold text-jo-on-accent ring-2 ring-jo-bg">
+              <span className="jo-type-caption absolute top-[14px] left-[calc(50%+4px)] h-[18px] min-w-[18px] rounded-jo-full bg-jo-accent px-1 text-center leading-[18px] font-semibold text-jo-on-accent ring-2 ring-jo-bg">
                 {badge > 9 ? '9+' : badge}
               </span>
             )}

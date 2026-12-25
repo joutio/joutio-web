@@ -15,7 +15,7 @@ if (!existsSync(lab)) {
 
 const copies = [
   // Même sortie que le lab : tailles fluides en `cqw` (conteneur = colonne de WebFrame) et `data-jo-theme`
-  // applicable à un sous-arbre (écrans toujours sombres). Pas `tokens.web.css`, propre à la landing.
+  // posé sur `<html>`. Pas `tokens.web.css`, propre à la landing.
   ['src/styles/tokens.generated.css', 'src/styles/tokens.generated.css'],
   ['src/styles/site.css', 'src/styles/design.css'],
   ['src/design-system/tokens.generated.ts', 'src/ui/tokens.generated.ts'],

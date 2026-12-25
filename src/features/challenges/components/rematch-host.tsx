@@ -45,6 +45,7 @@ export function RematchHost() {
         premium={request.challenger.premium}
         src={src}
         topic={request.topic.name}
+        category={request.topic.category}
         seconds={seconds}
         onAccept={() => accept.mutate({ path }, { onSuccess: () => follow(request.challengeId), onError: () => toast.error(t('challenges.acceptError')) })}
         onDecline={() => decline.mutate({ path }, { onError: () => toast.error(t('challenges.declineError'), t('challenges.retryText')) })}

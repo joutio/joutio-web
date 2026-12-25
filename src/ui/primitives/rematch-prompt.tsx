@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef } from 'react'
 import { trapTab } from '../lib/focus'
 import { cn } from '../lib/cn'
-import type { TierCode } from '../tokens.generated'
+import type { CategoryCode, TierCode } from '../tokens.generated'
 import { PremiumBadge } from '../brand/premium-badge'
 import { Avatar } from './avatar'
 import { Button } from './button'
 import { isTimerUrgent } from './timer-bar'
+import { TopicChip } from './topic-chip'
 import { useT } from '@/lib/i18n'
 
 export type RematchPromptProps = {
@@ -14,6 +15,7 @@ export type RematchPromptProps = {
   tier?: TierCode
   src?: string
   topic: string
+  category: CategoryCode
   /** Secondes restantes, calculées par l'appelant. */
   seconds: number
   /** Délai de la proposition. */
@@ -28,7 +30,7 @@ export type RematchPromptProps = {
 }
 
 /** Proposition de revanche, posée par l'écran au-dessus d'un voile. */
-export function RematchPrompt({ name, premium = false, tier, src, topic, seconds, total = 10, low = false, lowAt = 3, onAccept, onDecline, className }: RematchPromptProps) {
+export function RematchPrompt({ name, premium = false, tier, src, topic, category, seconds, total = 10, low = false, lowAt = 3, onAccept, onDecline, className }: RematchPromptProps) {
   const t = useT()
   // L'anneau vise la fin de la seconde en cours (transition linéaire de 1 s) : il se vide en continu, sans saut au tic.
   const percent = Math.min(100, Math.max(0, ((seconds - 1) / total) * 100))
@@ -64,7 +66,9 @@ export function RematchPrompt({ name, premium = false, tier, src, topic, seconds
         {name}
         {premium && <PremiumBadge size={22} className="ml-1 align-[-3px]" />} {t('ds.wantsRematch')}
       </strong>
-      <span id={topicId} className="jo-type-callout text-jo-muted">{t('ds.sameTopic')} {topic}</span>
+      <span id={topicId} className="jo-type-callout flex max-w-full flex-wrap items-center justify-center gap-2 text-jo-muted">
+        {t('ds.sameTopic')} <TopicChip topic={topic} category={category} />
+      </span>
       <div className="mt-2 grid w-full grid-cols-2 gap-2">
         <Button variant="tinted" tone="destructive" full onClick={onDecline}>
           {t('challenges.decline')}

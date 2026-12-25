@@ -3,7 +3,7 @@ import { nextStreakMilestone, type BadgeItem } from '@joutio/client/player'
 import { titleLabel, type MasteryTier } from '@joutio/client/topics'
 import { FlagIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
 import { usePlayerIdentity } from '@/features/me'
 import { useBotDifficulty, useStartMatchmaking, useStartTraining } from '@/features/play'
@@ -13,7 +13,7 @@ import { formatNumber, useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
-import { tierOf } from '@/shared/tier'
+import { botTier, tierOf } from '@/shared/tier'
 import { useCompactHeight } from '@/shared/use-compact-height'
 import {
   BadgeUnlock,
@@ -42,7 +42,7 @@ import {
 import { useRematchRequest } from '../hooks/use-result'
 import { celebrated } from '../lib/celebrated'
 import { DuelReview } from './duel-review'
-import { ReportPlayerSheet, ReportQuestionSheet } from './report-sheets'
+import type { ResultReportContext } from './report-pages'
 
 /** Hauteur des pages sous laquelle le résultat passe en compact (`resultat.md` § 4 bis) : l'iPhone Duo plié y passe. */
 const COMPACT_RESULT_HEIGHT = 640
@@ -168,15 +168,15 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   // Zone des pages trop courte (iPhone Duo plié) : résultat compact (`resultat.md` § 4 bis).
   const [pagesRef, compact] = useCompactHeight(COMPACT_RESULT_HEIGHT)
   const regular = useRegular()
-  const [reportOpen, setReportOpen] = useState(false)
-  const [questionReport, setQuestionReport] = useState<{ round: ReviewRound; index: number; count: number } | null>(null)
   const [reportedRounds, setReportedRounds] = useState<readonly number[]>([])
 
   // Elo du bilan de la partie, à défaut l'Elo courant (le serveur choisit) ; le cadre de rang s'en déduit.
   const rating = data.elo?.rating ?? me.rating ?? 0
   const myTier = data.elo || me.rating !== null ? tierOf(rating) : undefined
   const opponentRating = data.elo?.opponentRated ? data.elo.opponentRating : null
-  const opponentTier = opponentRating === null ? undefined : tierOf(opponentRating)
+  const ratedTier = opponentRating === null ? undefined : tierOf(opponentRating)
+  // Le robot n'a pas d'Elo : son cadre suit sa difficulté.
+  const opponentTier = data.botDifficulty ? botTier(data.botDifficulty) : ratedTier
   const unlocks = celebrate && !sequenceDone ? unlocksOf(data) : []
   const mastery = data.mastery
 
@@ -231,6 +231,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           next={next}
           nextRule={next && mastery ? t('result.titleNext', { xp: formatNumber(mastery.xp + mastery.remainingXp, language) }) : undefined}
           worn={wornTier === unlock.tier}
+          wearing={wear.wearing?.topicId === topic.topicId && wear.wearing.tier === unlock.tier}
           onWear={() => wear.mutate({ topicId: topic.topicId, tier: unlock.tier }, { onSuccess: () => setWornTier(unlock.tier) })}
         />
       )
@@ -259,14 +260,15 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const hasReview = !cancelled && data.rounds.length > 0
   // Un compte supprimé n'a plus de carte : ni fiche, ni signalement, ni revanche.
   const canReport = !bot && !cancelled && opponentId !== null
-  const botLevel = t(data.botDifficulty === 'EASY' ? 'result.botEasy' : data.botDifficulty === 'HARD' ? 'result.botHard' : 'result.botNormal')
 
   // Résultat (en-tête, Elo, maîtrise, actions) : page 1 du pager, ou volet gauche en largeur « regular ».
   const summary = (
-    <div className={cn('flex min-h-0 flex-1 flex-col justify-between px-4 pb-2', compact ? 'gap-5' : 'gap-4')}>
+    // Trois zones à place fixe (`resultat.md` § 4) : en-tête en haut, actions en bas, progression dans le reste.
+    <div className="flex min-h-0 flex-1 flex-col px-4 pb-2">
       <ResultHeader
         outcome={cancelled ? 'draw' : outcome}
         topic={topic.name}
+        category={topic.category}
         me={{
           name: myName,
           src: myAvatar,
@@ -282,12 +284,12 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           tier: opponentTier,
           score: data.opponentScore,
           streak: streakOf(data.rounds, 'opponentAnswer'),
-          meta: bot ? botLevel : undefined,
           premium: opponent?.player.premium ?? false,
           // Le robot et un compte supprimé n'ont pas de fiche.
           onOpen: opponentId ? () => identity.open(opponentId) : undefined,
         }}
       />
+      <div className={cn('flex min-h-0 flex-1 flex-col justify-evenly', compact ? 'gap-5 py-5' : 'gap-4 py-4')}>
       {bot || cancelled ? (
         <Notice tone="training" title={t(cancelled ? 'result.cancelled' : 'result.training')} message={t(cancelled ? 'result.cancelledText' : 'result.trainingText')} />
       ) : (
@@ -306,9 +308,10 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           />
         </div>
       )}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         {bot ? (
-          <Button full icon={LightningIcon} loading={training.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
+          <Button full icon={LightningIcon} loading={training.isPending} disabled={matchmaking.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
             {t('result.replay')}
           </Button>
         ) : (
@@ -320,7 +323,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
                 : t('result.rematch')}
           </Button>
         )}
-        <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} onClick={() => matchmaking.start(topic.topicId)}>
+        <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId)}>
           {t('result.newOpponent')}
         </Button>
       </div>
@@ -333,72 +336,57 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
       myName={myName}
       opponentName={opponentName}
       reported={reportedRounds}
-      onReport={(round, index, count) => setQuestionReport({ round, index, count })}
+      onReport={(_round, index) => void navigate(ROUTES.reportResultQuestion(gameId, index))}
     />
   )
 
   return (
     <Screen
       overlay={
-        <>
-          {hasReview && (
-            <ReportQuestionSheet
-              key={questionReport ? `question-${questionReport.index}` : 'question'}
-              open={questionReport !== null}
-              onClose={() => setQuestionReport(null)}
-              questionId={questionReport?.round.question.questionId ?? null}
-              gameId={gameId}
-              hasImage={Boolean(questionReport?.round.question.imageUrl)}
-              subtitle={questionReport ? t('result.questionOf', { index: questionReport.index + 1, total: questionReport.count }) : ''}
-              onSent={() => questionReport && setReportedRounds([...reportedRounds, questionReport.index])}
-            />
-          )}
-          {canReport && opponentId && (
-            <ReportPlayerSheet
-              key={String(reportOpen)}
-              open={reportOpen}
-              onClose={() => setReportOpen(false)}
-              playerId={opponentId}
-              name={opponentName}
-              gameId={gameId}
-              subtitle={t('result.reportContext', { topic: topic.name })}
-              onBlock={() => confirmBlock(opponentName, () => block.block(true))}
-            />
-          )}
-        </>
+        <Outlet
+          context={
+            {
+              topicName: topic.name,
+              rounds: data.rounds,
+              opponent: canReport && opponentId ? { playerId: opponentId, name: opponentName } : null,
+              onQuestionSent: (index) => setReportedRounds((reported) => [...reported, index]),
+              onBlock: () => confirmBlock(opponentName, () => block.block(true)),
+            } satisfies ResultReportContext
+          }
+        />
       }
     >
       <div className="flex h-full flex-col">
         <div className="flex h-[var(--jo-size-top-bar)] flex-none items-center justify-between px-2">
           <div className="flex gap-1">
-            {canReport && <IconButton icon={FlagIcon} label={t('result.reportPlayer', { name: opponentName })} variant="plain" tone="neutral" onClick={() => setReportOpen(true)} />}
+            {canReport && <IconButton icon={FlagIcon} label={t('result.reportPlayer', { name: opponentName })} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.reportResultPlayer(gameId))} />}
           </div>
           <IconButton icon={XIcon} label={t('result.quit')} variant="plain" tone="neutral" onClick={quit} />
         </div>
         <div ref={pagesRef} className="min-h-0 flex-1">
-        {regular && hasReview ? (
+        {regular ? (
           // Largeur « regular » (cadre paysage, tablette en paysage, 2026-11-16, `resultat.md` § 4 ter) : deux volets,
           // le résultat à gauche, les Détails du duel ouverts à droite ; ni pager ni bandeau à glisser.
           <div className="grid h-full grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <div className="flex h-full min-h-0 flex-col overflow-hidden">{summary}</div>
-            <div className="min-h-0 border-l border-jo-border pt-1">{review}</div>
+            <div className="min-h-0 border-l border-jo-border pt-1">{hasReview ? review : null}</div>
           </div>
         ) : (
         <ResultPages page={page} onPageChange={setPage} enabled={hasReview}>
         {/* Page 1 : jamais de défilement ni de débordement, le geste vertical ouvre les détails. */}
-        <div className={cn('flex h-full flex-col overflow-hidden', !hasReview && 'pb-2')}>
+        <div className="flex h-full flex-col overflow-hidden">
         {summary}
         {/* Bandeau : annonce la page Détails du duel ; un tap y descend, comme le glissé vers le haut. */}
-        {hasReview && (
-          <SwipeHint
-            direction="up"
-            title={t('result.details')}
-            hint={t('result.swipeUp')}
-            label={t('result.openDetails')}
-            onClick={() => setPage(1)}
-            className="flex-none pt-3 pb-2"
-          />
-        )}
+        {/* Sans manche à revoir, il garde sa place : les actions ne descendent pas. */}
+        <SwipeHint
+          direction="up"
+          empty={!hasReview}
+          title={t('result.details')}
+          hint={t('result.swipeUp')}
+          label={t('result.openDetails')}
+          onClick={() => setPage(1)}
+          className="flex-none pt-3 pb-2"
+        />
         </div>
         {hasReview ? review : null}
         </ResultPages>

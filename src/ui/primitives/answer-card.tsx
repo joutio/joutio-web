@@ -8,12 +8,12 @@ export type AnswerState = 'rest' | 'pending' | 'correct' | 'wrong' | 'unchosen' 
 export type AnswerNotch = 'none' | 'me' | 'opp' | 'both'
 
 const STATES: Record<AnswerState, string> = {
-  rest: 'bg-jo-raised text-jo-text jo-pressed:bg-jo-hover',
+  rest: 'bg-jo-answer text-jo-text ring-1 ring-jo-answer-ring ring-inset jo-pressed:bg-jo-hover',
   pending: 'bg-jo-border text-jo-text',
   correct: 'bg-jo-correct text-jo-on-correct',
   wrong: 'bg-jo-wrong text-jo-on-wrong',
-  unchosen: 'bg-jo-raised text-jo-muted',
-  disabled: 'bg-jo-raised text-jo-text opacity-40',
+  unchosen: 'bg-jo-answer text-jo-muted ring-1 ring-jo-answer-ring ring-inset',
+  disabled: 'bg-jo-answer text-jo-text ring-1 ring-jo-answer-ring ring-inset opacity-40',
 }
 
 const LEFT = '0 calc(50% + 16px),14px 50%,0 calc(50% - 16px)'

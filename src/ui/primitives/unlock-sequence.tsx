@@ -25,12 +25,12 @@ export type UnlockSequenceProps = {
 
 /**
  * Plein écran de la séquence de déblocages après un duel : points, « Tout passer », puis Partager et
- * Continuer autour du déblocage courant. Toujours sombre : le héros y brille mieux.
+ * Continuer autour du déblocage courant.
  */
 export function UnlockSequence({ slides, onStepChange, step = 0, steps = 1, last = false, onContinue, onSkip, onShare, className }: UnlockSequenceProps) {
   const t = useT()
   return (
-    <div data-jo-theme="dark" className={cn('relative isolate flex h-full flex-col overflow-hidden bg-jo-bg pt-[var(--jo-safe-top,0px)] text-jo-text', className)}>
+    <div className={cn('relative isolate flex h-full flex-col overflow-hidden bg-jo-bg pt-[var(--jo-safe-top,0px)] text-jo-text', className)}>
       <div className="relative grid h-[var(--jo-size-top-bar)] flex-none grid-cols-[1fr_auto_1fr] items-center pr-2 pl-4">
         <span />
         <PageDots count={steps} index={step} />

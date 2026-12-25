@@ -13,9 +13,9 @@ export function TabNav({ active, onReselect }: { active: TabKey; onReselect?: ()
   const t = useT()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  // Pastille de l'onglet Défis : ce qui y attend le joueur, servi par la coque.
-  const challenges = useShellScreen().data?.challengesBadge
-  const badges: Partial<Record<TabKey, number>> = { challenges }
+  // Pastilles des onglets Accueil (modération) et Défis : ce qui y attend le joueur, servi par la coque.
+  const shell = useShellScreen().data
+  const badges: Partial<Record<TabKey, number>> = { home: shell?.moderationBadge, challenges: shell?.challengesBadge }
   return (
     <BottomNav
       items={TABS.map((item) => ({ key: item.key, label: t(item.label), icon: item.icon, badge: badges[item.key] }))}

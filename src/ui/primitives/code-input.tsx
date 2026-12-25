@@ -1,3 +1,4 @@
+import { CircleNotchIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { cn } from '../lib/cn'
 import { useT } from '@/lib/i18n'
@@ -13,16 +14,18 @@ export type CodeInputProps = {
   focused?: boolean
   /** Focus à l'ouverture de l'écran. */
   autoFocus?: boolean
+  /** Code en cours de vérification : spinner sous les cases. */
+  loading?: boolean
   className?: string
 }
 
 /** Code à usage unique : un seul champ réel, posé sur les cases affichées. */
-export function CodeInput({ value, onChange, length = 6, error = false, label, focused = false, autoFocus = false, className }: CodeInputProps) {
+export function CodeInput({ value, onChange, length = 6, error = false, label, focused = false, autoFocus = false, loading = false, className }: CodeInputProps) {
   const t = useT()
   const [hasFocus, setHasFocus] = useState(false)
   const showCaret = (focused || hasFocus) && !error
 
-  return (
+  const cells = (
     <div
       className={cn('relative grid w-full gap-2', className)}
       style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 1fr))` }}
@@ -56,6 +59,12 @@ export function CodeInput({ value, onChange, length = 6, error = false, label, f
         onBlur={() => setHasFocus(false)}
         className="absolute inset-0 cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
       />
+    </div>
+  )
+  return (
+    <div className="grid w-full justify-items-center gap-4">
+      {cells}
+      {loading && <CircleNotchIcon size={24} weight="bold" className="jo-spin text-jo-muted" role="progressbar" aria-label={t('home.loading')} />}
     </div>
   )
 }

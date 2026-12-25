@@ -1,18 +1,16 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useSessionScreen } from '@joutio/client/account'
 import { contentOfPages } from '@joutio/client/core'
 import { QUESTION_CHOICES } from '@joutio/client/game'
-import { MAX_REJECT, rejectQuestionSchema, useApproveQuestion, useModerationScreen, useRejectQuestion, type ModerationQuestionItem, type ReportedQuestionItem, type WorkshopQuestionView } from '@joutio/client/workshop'
+import { useApproveQuestion, useModerationScreen, type ModerationQuestionItem, type ReportedQuestionItem, type WorkshopQuestionView } from '@joutio/client/workshop'
 import { CheckCircleIcon, ProhibitIcon, WarningCircleIcon, WarningIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useT, type Translator } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Field, JoutioTabs, ListRow, MobileSheet, MobileTopBar, ModerationCard, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, ListRow, MobileTopBar, ModerationCard, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { reasonsLabel, reportsLabel } from '../lib/labels'
 
@@ -45,22 +43,10 @@ export function ModerationPage() {
   const pseudonym = useSessionScreen().data?.player?.pseudonym ?? ''
   const moderation = useModerationScreen(topicId)
   const approveQuestion = useApproveQuestion()
-  const rejectQuestion = useRejectQuestion()
   const approve = useWorkshopCommand({ success: 'workshop.approved', error: 'workshop.approveError' })
-  const reject = useWorkshopCommand({ success: 'workshop.rejected', error: 'workshop.rejectError' })
   const [tab, setTab] = useTabParam<Tab>(['pending', 'reports'], 'pending')
   const [reportPages, setReportPages] = useState(1)
-  const [rejecting, setRejecting] = useState<ModerationQuestionItem>()
-  const rejectForm = useForm({ resolver: zodResolver(rejectQuestionSchema), mode: 'onChange', defaultValues: { reason: '' } })
-  const onReject = rejectForm.handleSubmit(({ reason }) => {
-    if (!rejecting) return
-    const { questionId } = rejecting.question
-    reject.run(
-      () => rejectQuestion.mutateAsync({ path: { questionId }, body: { reason } }),
-      () => setRejecting(undefined),
-    )
-  })
-
+  const [approving, setApproving] = useState<string>()
   const first = moderation.data?.pages[0]
   const pending = useMemo(() => contentOfPages(moderation.data?.pages, (page) => page.pending), [moderation.data])
   const pendingTotal = first?.pending.totalElements ?? 0
@@ -93,38 +79,10 @@ export function ModerationPage() {
   return (
     <Screen
       header={<MobileTopBar variant="inline" back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back} />}
-      overlay={
-        <MobileSheet
-          open={rejecting !== undefined}
-          onClose={() => setRejecting(undefined)}
-          title={t('workshop.rejectTitle')}
-          footer={
-            <Button full variant="tinted" tone="destructive" disabled={!rejectForm.formState.isValid} loading={reject.pending} onClick={() => void onReject()}>
-              {t('workshop.reject')}
-            </Button>
-          }
-        >
-          <Controller
-            control={rejectForm.control}
-            name="reason"
-            render={({ field }) => (
-              <Field
-                label={t('workshop.rejectReason')}
-                placeholder={t('workshop.rejectPlaceholder')}
-                multiline
-                value={field.value}
-                maxLength={MAX_REJECT}
-                counter={`${field.value.length} / ${MAX_REJECT}`}
-                onChange={(event) => field.onChange(event.target.value)}
-              />
-            )}
-          />
-        </MobileSheet>
-      }
     >
       <div className="flex min-h-full flex-col">
         <StickyBar className="flex-none px-4 pt-1 pb-3">
-          <JoutioTabs
+          <Segmented tabs
             label={t('workshop.moderation')}
             value={tab}
             onChange={setTab}
@@ -157,11 +115,12 @@ export function ModerationPage() {
                           question={item.question.text}
                           answers={answersOf(item.question)}
                           correct={QUESTION_CHOICES.indexOf(item.correctAnswer)}
-                          onApprove={() => approve.run(() => approveQuestion.mutateAsync({ path: { questionId } }))}
-                          onReject={() => {
-                            rejectForm.reset()
-                            setRejecting(item)
+                          busy={approve.pending && approving === questionId ? 'approve' : undefined}
+                          onApprove={() => {
+                            setApproving(questionId)
+                            approve.run(() => approveQuestion.mutateAsync({ path: { questionId } }))
                           }}
+                          onReject={() => void navigate(ROUTES.rejectQuestion(topicId, questionId))}
                           onEdit={() => void navigate(ROUTES.questionEditor(topicId, questionId))}
                         />
                       )

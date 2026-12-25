@@ -27,7 +27,7 @@ const SORTS: readonly { value: QuestionSort; label: MessageKey }[] = [
   { value: 'OLDEST', label: 'workshop.sortOldest' },
   { value: 'ALPHABETICAL', label: 'workshop.sortAlpha' },
 ]
-/** « Tous les statuts » laisse de côté les archivées : on les retrouve par leur filtre. */
+/** « Tous les statuts » montre aussi les archivées, reconnaissables à leur pastille. */
 const STATUSES: readonly StatusFilter[] = ['ALL', 'APPROVED', 'PENDING', 'REJECTED', 'SUSPENDED', 'ARCHIVED']
 const TRANSLATIONS: readonly { value: TranslationFilter; label: MessageKey }[] = [
   { value: 'ALL', label: 'workshop.translationAll' },

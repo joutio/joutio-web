@@ -1,6 +1,7 @@
 import { CaretLeftIcon } from '@phosphor-icons/react'
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useCallback, useEffect, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
+import { attachDockSnap } from '../lib/dock-snap'
 import { setStyleVar, supportsScrollTimeline } from '../lib/style-var'
 import { OfficialBadge, PremiumBadge } from '../brand/premium-badge'
 import { useBannerPresence, useGlobalBanner } from '../primitives/banner'
@@ -91,6 +92,17 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     return () => observer.disconnect()
   }, [])
 
+  // Onglets aimantés : au relâcher juste avant leur collage, la page s'y cale.
+  const snaps = Boolean(sticky)
+  useEffect(() => {
+    const scroller = main.current
+    if (!scroller || !snaps) return
+    return attachDockSnap(scroller, () => {
+      const top = stickyBlock.current ? Number.parseFloat(getComputedStyle(stickyBlock.current).top) || 0 : 0
+      return Math.max(0, (stickyStart.current?.offsetTop ?? 0) - top)
+    })
+  }, [snaps])
+
   const resetScroll = useCallback(() => {
     const scroller = main.current
     const block = stickyBlock.current
@@ -109,7 +121,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     const block = stickyBlock.current
     const barTop = block ? Number.parseFloat(getComputedStyle(block).top) || 0 : 0
     const distanceToDock = Math.max(0, (stickyStart.current?.offsetTop ?? 0) - barTop)
-    const dock = String(block ? Math.max(0, Math.min(1, 1 - (distanceToDock - top) / Math.min(8, distanceToDock || 8))) : 0)
+    const dock = block && top >= distanceToDock - 0.5 ? '1' : '0'
     const progress = Math.min(1, Math.max(0, top / distance))
     const edge = progress * 1.3 >= 1 ? '1' : '0'
     for (const element of [block, bar.current]) {
@@ -140,8 +152,6 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
         <div className="relative overflow-hidden bg-jo-surface" style={{ height: heroHeight }}>
           {image && <img ref={heroImage} src={image} alt="" className="jo-parallax-image absolute inset-0 size-full object-cover" />}
           <div className="absolute inset-0 bg-linear-to-t from-jo-bg via-jo-bg/40 to-transparent" />
-          {/* La barre d'état doit rester lisible : la bannière peut être n'importe quelle image. */}
-          <div className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-jo-bg/80 to-transparent" />
           {/* Identité centrée (Profil, Fiche joueur) : 24 px entre l'avatar, dont le cadre de rang déborde, et le pseudonyme. */}
           <div ref={heroTitle} className={cn('jo-parallax-title absolute inset-x-4 bottom-3 grid', centered ? 'gap-6 justify-items-center text-center' : 'gap-1')}>
             {eyebrow && <div className="jo-type-caption font-semibold">{eyebrow}</div>}
@@ -169,6 +179,9 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       {floating && <div className="absolute right-4 bottom-4 z-10">{floating}</div>}
       </div>
       <div ref={bar} className="pointer-events-none absolute inset-x-0 top-0 z-20" style={{ height: barHeight }}>
+        {/* La barre d'état reste lisible sur n'importe quelle image : voile épinglé à l'écran, qui ne suit ni le tiré ni
+            l'image, et s'efface quand la barre devient opaque. */}
+        <div aria-hidden className="jo-parallax-scrim absolute inset-x-0 top-0 h-28 bg-linear-to-b from-jo-bg/80 to-transparent" />
         <div className="jo-parallax-bar absolute inset-0 bg-jo-bg" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-jo-border" style={{ opacity: 'calc(var(--jo-header-edge, 0) * (1 - var(--jo-tabs-dock, 0)))' }} />
         <div className={cn('jo-parallax-buttons absolute inset-x-0 bottom-0 grid h-[var(--jo-size-top-bar)] items-center gap-2 px-3', barTitleStart ? 'grid-cols-[auto_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(max-content,1fr)]')}>

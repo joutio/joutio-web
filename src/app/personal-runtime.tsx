@@ -5,7 +5,7 @@ import { OngoingRuntime } from '@/features/ongoing'
 import { PremiumHost } from '@/features/premium'
 
 /**
- * App connectée, montée une fois sous la session (dont le fil, `useFeed`) : les notifications reçues s'annoncent en
+ * App connectée, montée une fois sous la session (dont le temps réel, `useRealtime`) : les notifications reçues s'annoncent en
  * toast, un défi accepté ouvre son salon, la revanche reçue s'ouvre au-dessus de toute page, la feuille Premium s'ouvre de partout et le bandeau
  * « Partie en cours » suit la coque. Aucun polling.
  */

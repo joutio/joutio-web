@@ -7,23 +7,21 @@ import { GameGroups } from '@/features/history'
 import { dayLabel, formatNumber, useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
-import { BadgeFamilyRow, Button, EmptyState, OutcomeBar, ProgressBar, SectionHeader, Skeleton, Stat, Streak, TitleRow, TopicsDonut, categoryColor, type TierCode } from '@/ui'
+import { BadgeFamilyRow, Button, EmptyState, OutcomeBar, ProgressBar, SectionHeader, Stat, TitleRow, TopicsDonut, categoryColor, type TierCode } from '@/ui'
 import type { BadgeFamilySummary } from '../lib/badges'
 import { rankProgress, titleLabel } from '../lib/ranks'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
 export type StatsTabProps = {
-  /** Série et semaine, lues sur l'écran Série (partagé avec le calendrier) ; absentes pendant la lecture. */
-  streak?: { count: number; hint: string; week: Parameters<typeof Streak>[0]['week'] }
   tier: TierCode | undefined
   rating: number
   statistics: ProfileScreen['statistics']
   onRanks: () => void
 }
 
-/** Onglet Statistiques : série, rang, bilan et sujets joués (`profil.md` § 2). */
-export function StatsTab({ streak, tier, rating, statistics, onRanks }: StatsTabProps) {
+/** Onglet Statistiques : bilan, rang et sujets joués (`profil.md` § 2). */
+export function StatsTab({ tier, rating, statistics, onRanks }: StatsTabProps) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
@@ -42,21 +40,21 @@ export function StatsTab({ streak, tier, rating, statistics, onRanks }: StatsTab
 
   return (
     <div className="grid gap-6 px-4 pt-1 pb-8">
-      <section className="grid gap-3">
-        <SectionHeader
-          title={t('profile.streak')}
-          action={
-            <Button variant="plain" size="S" onClick={() => void navigate(ROUTES.myStreak)}>
-              {t('profile.calendar')}
-            </Button>
-          }
-        />
-        <div className="rounded-jo-lg bg-jo-surface p-4">{streak ? <Streak count={streak.count} hint={streak.hint} week={streak.week} /> : <Skeleton shape="card" />}</div>
-      </section>
       {!played ? (
         <EmptyState icon={ChartLineUpIcon} title={t('profile.noStatsTitle')} description={t('profile.noStatsText')} />
       ) : (
         <>
+          <section className="grid gap-3">
+            <SectionHeader title={t('profile.outcomes')} />
+            <div className="grid grid-cols-3 gap-2">
+              <Stat label={t('profile.wins')} value={formatNumber(wins, language)} tone="up" compact />
+              <Stat label={t(draws > 1 ? 'profile.draws' : 'profile.draw')} value={formatNumber(draws, language)} compact />
+              <Stat label={t('profile.losses')} value={formatNumber(losses, language)} tone="down" compact />
+            </div>
+            <div className="rounded-jo-lg bg-jo-surface p-4">
+              <OutcomeBar wins={wins} draws={draws} losses={losses} />
+            </div>
+          </section>
           <section className="grid gap-3">
             <SectionHeader
               title={t('profile.rank')}
@@ -73,17 +71,6 @@ export function StatsTab({ streak, tier, rating, statistics, onRanks }: StatsTab
                   <span className="jo-type-caption text-jo-muted">{rank.next}</span>
                 </>
               )}
-            </div>
-          </section>
-          <section className="grid gap-3">
-            <SectionHeader title={t('profile.outcomes')} />
-            <div className="grid grid-cols-3 gap-2">
-              <Stat label={t('profile.wins')} value={formatNumber(wins, language)} tone="up" compact />
-              <Stat label={t(draws > 1 ? 'profile.draws' : 'profile.draw')} value={formatNumber(draws, language)} compact />
-              <Stat label={t('profile.losses')} value={formatNumber(losses, language)} tone="down" compact />
-            </div>
-            <div className="rounded-jo-lg bg-jo-surface p-4">
-              <OutcomeBar wins={wins} draws={draws} losses={losses} />
             </div>
           </section>
           <section className="grid gap-3">
@@ -159,6 +146,8 @@ export function TitlesTab({ titles, equipped }: { titles: readonly TitleItem[]; 
                   title={titleLabel(title, language)}
                   topic={title.topic?.name}
                   worn={worn}
+                  wearing={(worn && wear.takingOff) || (wear.wearing !== null && sameTitle(title, wear.wearing))}
+                  disabled={wear.isPending}
                   onWear={() => {
                     if (!wear.isPending) wear.mutate(worn ? null : { topicId: title.topicId, tier: title.tier })
                   }}
@@ -173,8 +162,8 @@ export function TitlesTab({ titles, equipped }: { titles: readonly TitleItem[]; 
   )
 }
 
-/** Onglet Historique : les dernières parties, groupées par jour. */
-export function HistoryTab({ games }: { games: readonly MatchItem[] }) {
+/** Onglet Parties : les 10 dernières, groupées par jour. */
+export function GamesTab({ games }: { games: readonly MatchItem[] }) {
   const t = useT()
   const navigate = useNavigate()
   return (

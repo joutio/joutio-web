@@ -1,5 +1,5 @@
 import { countryFlag, countryName } from '@joutio/client/core/geo'
-import { streakHint, useProfileScreen, useStreakScreen, weekOf } from '@joutio/client/player'
+import { useProfileScreen } from '@joutio/client/player'
 import { GearSixIcon, PencilSimpleIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -18,7 +18,7 @@ import {
   Button,
   EmptyState,
   IconButton,
-  JoutioTabs,
+  Segmented,
   MobileSheet,
   ParallaxScreen,
   Pill,
@@ -32,15 +32,17 @@ import {
 } from '@/ui'
 import { badgesSummary, familiesOf, type BadgeFamilySummary } from '../lib/badges'
 import { RANKS, rankRule, titleLabel } from '../lib/ranks'
-import { BadgesTab, HistoryTab, StatsTab, TitlesTab } from './profile-tabs'
+import { BadgesTab, GamesTab, StatsTab, TitlesTab } from './profile-tabs'
+import { StreakTab } from './streak-tab'
 
-type Tab = 'stats' | 'badges' | 'titles' | 'history'
+type Tab = 'games' | 'stats' | 'streak' | 'badges' | 'titles'
 
 const TABS: readonly { value: Tab; label: MessageKey }[] = [
+  { value: 'games', label: 'profile.tabGames' },
   { value: 'stats', label: 'profile.tabStats' },
+  { value: 'streak', label: 'profile.streak' },
   { value: 'badges', label: 'profile.tabBadges' },
   { value: 'titles', label: 'profile.tabTitles' },
-  { value: 'history', label: 'profile.tabHistory' },
 ]
 
 /** Bannière de 336 px : avatar de 88 px, même distance sous la barre que la Fiche sujet (`profil.md` § 7). */
@@ -72,20 +74,19 @@ function Ranks({ name, src, tier }: { name: string; src?: string; tier?: TierCod
 
 /**
  * Profil (`design/specs/screens/profil.md`, lab `/screens/profil?view=compact`) : bannière en parallaxe, avatar et
- * pseudonyme centrés, titre porté, rang, pays et compteurs, puis onglets Statistiques, Badges, Titres et Historique.
- * Éditer le profil et Partager (lien universel, `partage.md`) avant les compteurs. Tout se lit sur `ProfileScreen` ; la
- * semaine de série vient de l'écran Série, partagé avec le calendrier.
+ * pseudonyme centrés, titre porté, rang, pays et compteurs, puis onglets Parties, Statistiques, Série, Badges et Titres.
+ * Éditer le profil et Partager (lien universel, `partage.md`) avant les compteurs. Tout se lit sur `ProfileScreen`, sauf
+ * l'onglet Série (écran Série).
  */
 export function ProfilePage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   const screen = useProfileScreen()
-  const activity = useStreakScreen()
   const data = screen.data
   const player = data?.player ?? null
   const src = usePlayerAvatar(player)
-  const [tab, setTab] = useTabParam<Tab>(['stats', 'badges', 'titles', 'history'], 'stats')
+  const [tab, setTab] = useTabParam<Tab>(['games', 'stats', 'streak', 'badges', 'titles'], 'games')
   const [ranksOpen, setRanksOpen] = useState(false)
   const [family, setFamily] = useState<BadgeFamilySummary>()
   const [familyOpen, setFamilyOpen] = useState(false)
@@ -178,7 +179,7 @@ export function ProfilePage() {
           </div>
         </div>
       }
-      sticky={<JoutioTabs label={t('profile.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} />}
+      sticky={<Segmented tabs label={t('profile.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />}
       bottomNav={<TabNav active="profile" />}
       overlay={
         <>
@@ -206,11 +207,11 @@ export function ProfilePage() {
           value={tab}
           onChange={setTab}
           pages={[
+            { value: 'games', content: <GamesTab games={data.recentGames} /> },
             {
               value: 'stats',
               content: (
                 <StatsTab
-                  streak={activity.data ? { count: activity.data.currentStreak, hint: streakHint(activity.data, t, new Date()), week: weekOf(activity.data, new Date()) } : undefined}
                   tier={tier}
                   rating={rating ?? 0}
                   statistics={data.statistics}
@@ -218,6 +219,7 @@ export function ProfilePage() {
                 />
               ),
             },
+            { value: 'streak', content: <StreakTab /> },
             {
               value: 'badges',
               content: (
@@ -232,7 +234,6 @@ export function ProfilePage() {
               ),
             },
             { value: 'titles', content: <TitlesTab titles={data.recentTitles} equipped={worn} /> },
-            { value: 'history', content: <HistoryTab games={data.recentGames} /> },
           ]}
         />
       )}

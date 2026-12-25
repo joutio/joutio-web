@@ -186,6 +186,8 @@ export function ProgressTab({ topicId, topicName, mastery, titles }: { topicId: 
             progress={progressOf(title, index)}
             locked={title.unlockedAt === null}
             worn={title.worn}
+            wearing={(title.worn && wear.takingOff) || (wear.wearing?.topicId === topicId && wear.wearing.tier === title.tier)}
+            disabled={wear.isPending}
             onWear={() => {
               if (!wear.isPending) wear.mutate(title.worn ? null : { topicId, tier: title.tier })
             }}

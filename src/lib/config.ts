@@ -24,7 +24,7 @@ export const config = {
   /** Origine du BFF : seule surface REST + WebSocket. */
   apiUrl: env.VITE_API_URL.replace(/\/$/, ''),
   /** Origine STOMP, dérivée du BFF (`http` → `ws`). */
-  wsUrl: `${env.VITE_API_URL.replace(/\/$/, '').replace(/^http/, 'ws')}/ws/websocket`,
+  wsUrl: `${env.VITE_API_URL.replace(/\/$/, '').replace(/^http/, 'ws')}/ws`,
   /** Issuer OIDC (`joutio-identity`) : connexion, échange et renouvellement des jetons. */
   oidcAuthority: env.VITE_OIDC_AUTHORITY.replace(/\/$/, ''),
   oidcClientId: env.VITE_OIDC_CLIENT_ID,

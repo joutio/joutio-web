@@ -42,8 +42,8 @@ export function useResolvedTheme(): ResolvedTheme {
 }
 
 /**
- * Applique le thème résolu sur `<html>` (`data-jo-theme`, comme le lab) et la couleur de la barre du navigateur. Les
- * écrans toujours sombres (duel, intros, déblocages, reconnexion) posent `data-jo-theme="dark"` sur leur sous-arbre.
+ * Applique le thème résolu sur `<html>` (`data-jo-theme`, comme le lab) et la couleur de la barre du navigateur. Tous
+ * les écrans suivent ce thème : aucun sous-arbre ne le force.
  */
 export function useApplyTheme(): void {
   const theme = useResolvedTheme()

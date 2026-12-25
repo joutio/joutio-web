@@ -9,7 +9,7 @@ import { useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton, TitleRow, tokens } from '@/ui'
+import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton, TitleRow, tokens } from '@/ui'
 import { titleLabel } from '../lib/ranks'
 
 type Sort = NonNullable<TitlesFilters['sort']>
@@ -43,6 +43,7 @@ export function TitlesPage() {
   const failed = titles.isError && !titles.isFetchNextPageError
   // Le filtre reste offert dès qu'un titre existe, même si le rang choisi n'en a aucun.
   const hasTitles = filtered || total > 0
+  const sortLabel = t(sort === 'OLDEST' ? 'titles.sortOldest' : 'titles.sortRecent')
   const reset = () => {
     setTier(undefined)
     setSort('RECENT')
@@ -52,10 +53,13 @@ export function TitlesPage() {
   return (
     <Screen
       header={
-        <>
-          <MobileTopBar variant="inline" back={t('nav.profile')} title={t('titles.title')} onBack={back} />
-          {hasTitles && !failed && (
-            <div className="flex justify-end px-4 py-2">
+        <MobileTopBar
+          variant="inline"
+          back={t('nav.profile')}
+          title={t('titles.title')}
+          onBack={back}
+          right={
+            hasTitles && !failed ? (
               <IconButton
                 icon={SlidersHorizontalIcon}
                 label={t('titles.filter')}
@@ -64,9 +68,9 @@ export function TitlesPage() {
                 badge={filtered ? 'dot' : undefined}
                 onClick={() => setSheetOpen(true)}
               />
-            </div>
-          )}
-        </>
+            ) : undefined
+          }
+        />
       }
       bottomNav={<TabNav active="profile" />}
       overlay={
@@ -87,14 +91,6 @@ export function TitlesPage() {
         >
           <div className="grid gap-6">
             <section className="grid gap-3">
-              <SectionHeader title={t('titles.sort')} />
-              <RadioGroup label={t('titles.sort')} className="overflow-hidden rounded-jo-lg bg-jo-raised">
-                {SORTS.map((option, index) => (
-                  <ListRow key={option.value} label={t(option.label)} control="radio" on={sort === option.value} onToggle={() => setSort(option.value)} last={index === SORTS.length - 1} />
-                ))}
-              </RadioGroup>
-            </section>
-            <section className="grid gap-3">
               <SectionHeader title={t('titles.rank')} />
               <RadioGroup label={t('titles.rank')} className="overflow-hidden rounded-jo-lg bg-jo-raised">
                 {[undefined, ...MASTERY_TIERS].map((item, index) => (
@@ -106,6 +102,14 @@ export function TitlesPage() {
                     onToggle={() => setTier(item)}
                     last={index === MASTERY_TIERS.length}
                   />
+                ))}
+              </RadioGroup>
+            </section>
+            <section className="grid gap-3">
+              <SectionHeader title={t('titles.sort')} />
+              <RadioGroup label={t('titles.sort')} className="overflow-hidden rounded-jo-lg bg-jo-raised">
+                {SORTS.map((option, index) => (
+                  <ListRow key={option.value} label={t(option.label)} control="radio" on={sort === option.value} onToggle={() => setSort(option.value)} last={index === SORTS.length - 1} />
                 ))}
               </RadioGroup>
             </section>
@@ -133,7 +137,7 @@ export function TitlesPage() {
           <EmptyState icon={CrownSimpleIcon} title={t('titles.noRank')} action={<Button onClick={reset}>{t('topics.reset')}</Button>} />
         ) : (
           <>
-            <span className="jo-type-caption text-jo-muted">{count}</span>
+            <ListSummary count={count} sort={sortLabel} onSort={() => setSheetOpen(true)} />
             <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
               {items.map((title, index) => {
                 const worn = sameTitle(title, equipped)
@@ -144,6 +148,8 @@ export function TitlesPage() {
                     title={titleLabel(title, language)}
                     topic={title.topic?.name}
                     worn={worn}
+                    wearing={(worn && wear.takingOff) || (wear.wearing !== null && sameTitle(title, wear.wearing))}
+                    disabled={wear.isPending}
                     onWear={() => {
                       if (!wear.isPending) wear.mutate(worn ? null : { topicId: title.topicId, tier: title.tier })
                     }}

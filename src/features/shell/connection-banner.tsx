@@ -1,5 +1,6 @@
+import { useConnectionStatus } from '@joutio/client/core'
 import { useEffect, useState, type ReactNode } from 'react'
-import { reconnectStomp, useConnectionStore } from '@/lib/realtime'
+import { realtime } from '@/lib/realtime'
 import { Banner, GlobalBannerContext, type BannerConnection } from '@/ui'
 
 /** Durée d'affichage de « Connexion rétablie ». */
@@ -10,29 +11,20 @@ const RESTORED_MS = 2500
  * la place tout en haut ; les écrans immersifs (duel, matchmaking) l'ignorent.
  */
 export function ConnectionBanner({ children }: { children: ReactNode }) {
-  const status = useConnectionStore((state) => state.status)
-  const restoredAt = useConnectionStore((state) => state.restoredAt)
-  // Dernier retour en ligne dont la bande « rétablie » a déjà disparu.
-  const [dismissed, setDismissed] = useState<number | null>(null)
+  const status = useConnectionStatus()
+  const [connection, setConnection] = useState<BannerConnection | null>(null)
+
+  // État ajusté pendant le rendu (motif React « état dérivé ») : une perte s'affiche aussitôt, son retour se dit une fois.
+  const next = status === 'offline' || status === 'reconnecting' ? status : status === 'online' && connection !== null ? 'restored' : connection
+  if (next !== connection) setConnection(next)
 
   useEffect(() => {
-    if (restoredAt == null) return
-    const timer = window.setTimeout(() => setDismissed(restoredAt), Math.max(0, restoredAt + RESTORED_MS - Date.now()))
+    if (connection !== 'restored') return
+    const timer = window.setTimeout(() => setConnection(null), RESTORED_MS)
     return () => window.clearTimeout(timer)
-  }, [restoredAt])
-
-  const connection: BannerConnection | null =
-    status === 'offline'
-      ? 'offline'
-      : status === 'reconnecting'
-        ? 'reconnecting'
-        : status === 'online' && restoredAt != null && dismissed !== restoredAt
-          ? 'restored'
-          : null
+  }, [connection])
 
   return (
-    <GlobalBannerContext.Provider value={connection && <Banner connection={connection} onRetry={() => void reconnectStomp()} />}>
-      {children}
-    </GlobalBannerContext.Provider>
+    <GlobalBannerContext.Provider value={connection && <Banner connection={connection} onRetry={realtime.restart} />}>{children}</GlobalBannerContext.Provider>
   )
 }

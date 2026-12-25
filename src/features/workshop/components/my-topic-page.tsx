@@ -1,21 +1,14 @@
 import {
-  changedTitleLanguages,
   customizedTierCount,
-  tierTitlesOf,
   useClearTopicBanner,
-  useClearTopicDescription,
   useClearTopicPictogram,
   useDeleteTopic,
   usePublishTopic,
   useUnpublishTopic,
   useUpdateTopicBanner,
   useUpdateTopicCategory,
-  useUpdateTopicDescription,
-  useUpdateTopicName,
   useUpdateTopicPictogram,
-  useUpdateTopicTitles,
   useWorkshopTopicScreen,
-  type Localized,
   type TopicAction,
 } from '@joutio/client/workshop'
 import { CrownSimpleIcon, FileDashedIcon, ImageIcon, ListChecksIcon, PencilSimpleIcon, ShieldCheckIcon, SquaresFourIcon, StickerIcon, TextAlignLeftIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
@@ -28,11 +21,11 @@ import { useBack } from '@/shared/use-back'
 import { Button, EmptyState, ListRow, Notice, ParallaxScreen, Pill, ProgressBar, SectionHeader, Skeleton, tokens } from '@/ui'
 import { useCreationQuota, useWorkshopCommand } from '../hooks/use-workshop'
 import { FrozenNotice } from './frozen-notice'
-import { DescriptionSheet, LocalizedFieldSheet, TopicImageSheet, TopicTitlesSheet, UniverseSheet } from './workshop-sheets'
+import { TopicImageSheet, UniverseSheet } from './workshop-sheets'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
-type Sheet = 'name' | 'description' | 'universe' | 'image' | 'pictogram' | 'titles'
+type Sheet = 'universe' | 'image' | 'pictogram'
 
 /**
  * Mon sujet (`creation.md` § 1, `WorkshopTopicScreen`), comme le mobile : même page en brouillon et publié, sans bottom
@@ -50,41 +43,29 @@ export function MyTopicPage() {
   const screen = useWorkshopTopicScreen(topicId)
   const data = screen.data
   const quota = useCreationQuota()
-  const updateName = useUpdateTopicName()
-  const updateDescription = useUpdateTopicDescription()
-  const clearDescription = useClearTopicDescription()
   const updateCategory = useUpdateTopicCategory()
   const updateBanner = useUpdateTopicBanner()
   const clearBanner = useClearTopicBanner()
   const updatePictogram = useUpdateTopicPictogram()
   const clearPictogram = useClearTopicPictogram()
-  const updateTitles = useUpdateTopicTitles()
   const publishTopic = usePublishTopic()
   const unpublishTopic = useUnpublishTopic()
   const deleteTopic = useDeleteTopic()
-  const rename = useWorkshopCommand({ error: 'workshop.nameError' })
-  const describe = useWorkshopCommand({ error: 'workshop.descriptionError' })
   const categorize = useWorkshopCommand({ error: 'workshop.categoryError' })
   const banner = useWorkshopCommand({ error: 'workshop.imageError' })
   const pictogram = useWorkshopCommand({ error: 'workshop.pictogramError' })
-  const titlesCommand = useWorkshopCommand({ success: 'workshop.titlesSaved', error: 'workshop.titlesError' })
   const publish = useWorkshopCommand({ success: 'workshop.published', error: 'workshop.publishError', description: 'workshop.publishErrorText' })
   const unpublish = useWorkshopCommand({ success: 'workshop.drafted', error: 'workshop.draftError' })
   const remove = useWorkshopCommand({ success: 'workshop.deleted', error: 'workshop.deleteError' })
   const [sheet, setSheet] = useState<Sheet>()
-  // Chaque feuille de saisie repart des valeurs enregistrées à son ouverture.
-  const [sheetKey, setSheetKey] = useState(0)
-  const open = (next: Sheet) => {
-    setSheetKey((key) => key + 1)
-    setSheet(next)
-  }
   const close = () => setSheet(undefined)
   const path = { topicId }
 
   if (!data)
     return (
       <div className="grid h-full content-start gap-3 p-4">
-        {screen.isError ? (
+        {/* Un sujet supprimé se relit avant le départ de l'écran : ce qui est déjà lu reste affiché. */}
+        {screen.isError && !screen.data ? (
           <EmptyState
             className="pt-16"
             icon={WarningCircleIcon}
@@ -111,10 +92,9 @@ export function MyTopicPage() {
       </div>
     )
 
-  const names: Localized = { fr: data.names.fr ?? '', en: data.names.en ?? '' }
+  const names = { fr: data.names.fr ?? '', en: data.names.en ?? '' }
   const name = data.names[language] || names.fr
-  const descriptions: Localized = { fr: data.descriptions.fr ?? '', en: data.descriptions.en ?? '' }
-  const description = data.descriptions[language] || descriptions.fr
+  const description = data.descriptions[language] || (data.descriptions.fr ?? '')
   const category = data.category
   const draft = data.status === 'DRAFT'
   const can = (action: TopicAction) => data.actions.includes(action)
@@ -127,7 +107,6 @@ export function MyTopicPage() {
 
   const confirmUnpublish = () =>
     showDialog({
-      sheet: true,
       icon: FileDashedIcon,
       title: t('workshop.unpublishTitle'),
       message: t('workshop.unpublishText'),
@@ -138,7 +117,6 @@ export function MyTopicPage() {
     })
   const confirmDelete = () =>
     showDialog({
-      sheet: true,
       tone: 'danger',
       icon: TrashIcon,
       title: t('workshop.deleteTitle', { name }),
@@ -148,11 +126,8 @@ export function MyTopicPage() {
           label: t('workshop.delete'),
           variant: 'filled',
           tone: 'destructive',
-          // Sortie d'écran dès l'appel : le sujet disparaît de Mes sujets à son signal.
-          onClick: () => {
-            remove.run(() => deleteTopic.mutateAsync({ path }))
-            void navigate(ROUTES.myTopics, { replace: true })
-          },
+          // Le dialog attend la réponse, puis l'écran se ferme.
+          onClick: () => remove.leave(() => deleteTopic.mutateAsync({ path }), () => void navigate(ROUTES.myTopics, { replace: true })),
         },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
@@ -201,49 +176,12 @@ export function MyTopicPage() {
       overlay={
         manager ? (
           <>
-            <LocalizedFieldSheet
-              key={`name-${sheetKey}`}
-              open={sheet === 'name'}
-              title={t('workshop.name')}
-              label={t('workshop.name')}
-              initial={names}
-              placeholder={{ fr: t('workshop.namePlaceholder'), en: 'For example, Loire Valley castles' }}
-              saving={rename.pending}
-              onClose={close}
-              onSave={(next) => {
-                // Une action par langue modifiée (l'anglais vide reste tel quel) ; la feuille se ferme quand toutes sont acceptées.
-                const changed = (['fr', 'en'] as const).filter((code) => next[code] !== '' && next[code] !== names[code])
-                if (changed.length === 0) return close()
-                rename.run(() => Promise.all(changed.map((code) => updateName.mutateAsync({ path: { topicId, language: code }, body: { name: next[code] } }))), close)
-              }}
-            />
-            <DescriptionSheet
-              key={`description-${sheetKey}`}
-              open={sheet === 'description'}
-              initial={descriptions}
-              saving={describe.pending}
-              onClose={close}
-              onSave={(changes) => {
-                if (changes.length === 0) return close()
-                // Une action par langue modifiée (vide : la description de la langue est effacée).
-                describe.run(
-                  () =>
-                    Promise.all(
-                      changes.map(({ language: code, description: text }) =>
-                        text === null
-                          ? clearDescription.mutateAsync({ path: { topicId, language: code } })
-                          : updateDescription.mutateAsync({ path: { topicId, language: code }, body: { description: text } }),
-                      ),
-                    ),
-                  close,
-                )
-              }}
-            />
             <UniverseSheet
               open={sheet === 'universe'}
               value={category}
+              busy={categorize.pending}
               onClose={close}
-              onChange={(next) => next !== category && categorize.run(() => updateCategory.mutateAsync({ path, body: { category: next } }))}
+              onChange={(next) => (next !== category ? categorize.confirm(() => updateCategory.mutateAsync({ path, body: { category: next } })) : undefined)}
             />
             <TopicImageSheet
               open={sheet === 'image'}
@@ -251,6 +189,7 @@ export function MyTopicPage() {
               subtitle={t('workshop.optional')}
               hint={t('settings.bannerHint')}
               image={data.bannerUrl}
+              busy={banner.pending}
               onClose={close}
               onChange={(url) => banner.run(() => (url ? updateBanner.mutateAsync({ path, body: { url } }) : clearBanner.mutateAsync({ path })), close)}
             />
@@ -263,28 +202,6 @@ export function MyTopicPage() {
               png
               onClose={close}
               onChange={(url) => pictogram.run(() => (url ? updatePictogram.mutateAsync({ path, body: { url } }) : clearPictogram.mutateAsync({ path })), close)}
-            />
-            <TopicTitlesSheet
-              key={`titles-${sheetKey}`}
-              open={sheet === 'titles'}
-              topicName={name}
-              titles={data.titles}
-              tiers={data.tiers}
-              saving={titlesCommand.pending}
-              onClose={close}
-              onSave={(next) =>
-                // Une action par langue modifiée (vide : les titres de la langue sont retirés) ; la feuille se ferme quand
-                // toutes sont acceptées.
-                titlesCommand.run(
-                  () =>
-                    Promise.all(
-                      changedTitleLanguages(data.titles, next).map((code) =>
-                        updateTitles.mutateAsync({ path: { topicId, language: code }, body: { titles: tierTitlesOf(next, code) } }),
-                      ),
-                    ),
-                  close,
-                )
-              }
             />
           </>
         ) : undefined
@@ -304,7 +221,7 @@ export function MyTopicPage() {
                 disabled={!editable}
                 value={name}
                 sub={names.en ? `English : ${names.en}` : t('workshop.englishOptional')}
-                onClick={() => open('name')}
+                onClick={editable ? () => void navigate(ROUTES.topicName(topicId)) : undefined}
               />
               <ListRow
                 icon={TextAlignLeftIcon}
@@ -313,11 +230,11 @@ export function MyTopicPage() {
                 disabled={!editable}
                 value={t(description ? 'settings.bannerEdit' : 'settings.bannerAdd')}
                 sub={description || t('workshop.descriptionSub')}
-                onClick={() => open('description')}
+                onClick={editable ? () => void navigate(ROUTES.topicDescription(topicId)) : undefined}
               />
-              <ListRow icon={SquaresFourIcon} label={t('workshop.universe')} control={control} disabled={!editable} value={tokens.category[category].label} onClick={() => open('universe')} />
-              <ListRow icon={ImageIcon} label={t('workshop.thumbnail')} control={control} disabled={!editable} value={t(data.bannerUrl ? 'settings.bannerEdit' : 'settings.bannerAdd')} onClick={() => open('image')} />
-              <ListRow icon={StickerIcon} label={t('workshop.pictogram')} control={control} disabled={!editable} value={t(data.pictogramUrl ? 'settings.bannerEdit' : 'settings.bannerAdd')} onClick={() => open('pictogram')} />
+              <ListRow icon={SquaresFourIcon} label={t('workshop.universe')} control={control} disabled={!editable} value={tokens.category[category].label} onClick={() => setSheet('universe')} />
+              <ListRow icon={ImageIcon} label={t('workshop.thumbnail')} control={control} disabled={!editable} value={t(data.bannerUrl ? 'settings.bannerEdit' : 'settings.bannerAdd')} onClick={() => setSheet('image')} />
+              <ListRow icon={StickerIcon} label={t('workshop.pictogram')} control={control} disabled={!editable} value={t(data.pictogramUrl ? 'settings.bannerEdit' : 'settings.bannerAdd')} onClick={() => setSheet('pictogram')} />
               <ListRow
                 icon={CrownSimpleIcon}
                 label={t('workshop.titles')}
@@ -325,7 +242,7 @@ export function MyTopicPage() {
                 control={control}
                 disabled={!editable}
                 value={`${customizedTierCount(data.titles)} / ${data.tiers.length}`}
-                onClick={() => open('titles')}
+                onClick={editable ? () => void navigate(ROUTES.topicTitles(topicId)) : undefined}
                 last
               />
             </div>

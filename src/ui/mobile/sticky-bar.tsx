@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
+import { attachDockSnap } from '../lib/dock-snap'
 import { setStyleVar } from '../lib/style-var'
 
 export type StickyBarProps = {
@@ -25,21 +26,25 @@ export function StickyBar({ onStuckChange, className, children }: StickyBarProps
     if (!element) return
     const main = element.closest('main')
     // L'en-tête de `Screen`, sœur de `main` : jamais la racine de l'écran, dont dépend tout le contenu qui défile.
-    const header = element.closest('[data-jo-screen]')?.querySelector<HTMLElement>(':scope > [data-jo-screen-header]')
+    const header = element.closest('[data-jo-screen]')?.querySelector<HTMLElement>(':scope > div > [data-jo-screen-header]')
     if (!main) return
     const update = () => {
       const distance = Math.max(0, element.offsetTop - main.offsetTop)
-      const dock = String(Math.max(0, Math.min(1, 1 - (distance - main.scrollTop) / Math.min(8, distance || 8))))
+      // Bascule au collage, sans fondu : jamais deux filets, ni d'instant sans filet.
+      const dock = main.scrollTop >= distance - 0.5 ? '1' : '0'
       setStyleVar(header, '--jo-tabs-dock', dock)
       setStyleVar(bar.current, '--jo-tabs-dock', dock)
       setStyleVar(bar.current, '--jo-header-edge', String(Math.max(0, Math.min(1, main.scrollTop / 8))))
       setStuck(main.scrollTop >= distance)
     }
     update()
+    // Des onglets collants s'aimantent ; une recherche ou un filtre collant, non.
+    const detach = bar.current?.querySelector('[role="tablist"]') ? attachDockSnap(main, () => Math.max(0, element.offsetTop - main.offsetTop)) : undefined
     main.addEventListener('scroll', update, { passive: true })
     const observer = new ResizeObserver(update)
     observer.observe(main)
     return () => {
+      detach?.()
       main.removeEventListener('scroll', update)
       observer.disconnect()
       header?.style.removeProperty('--jo-tabs-dock')

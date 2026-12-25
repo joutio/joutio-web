@@ -1,4 +1,4 @@
-import { CaretRightIcon, TrashIcon, type Icon } from '@phosphor-icons/react'
+import { CaretRightIcon, CircleNotchIcon, TrashIcon, type Icon } from '@phosphor-icons/react'
 import { useRef, type ButtonHTMLAttributes, type PointerEvent } from 'react'
 import { cn } from '../lib/cn'
 import { useFrameScale } from '../web/web-frame'
@@ -17,6 +17,8 @@ export type NotificationRowProps = ButtonHTMLAttributes<HTMLButtonElement> & {
    * Révélée en balayant vers la gauche. Le bouton reste atteignable au clavier.
    */
   onDelete?: () => void
+  /** Suppression en cours : spinner à la place du chevron et dans le bouton, inactif. */
+  deleting?: boolean
   last?: boolean
   /** `false` : notification informative, le toucher ne fait que la marquer lue (pas de chevron). */
   chevron?: boolean
@@ -26,7 +28,7 @@ export type NotificationRowProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  * Ligne de la boîte de réception : toucher ouvre l'écran qui propose l'action (défis, salon, fiche joueur), balayer
  * révèle Supprimer. **Aucun bouton d'action dans la ligne** (2026-11-07) : la notification ne fait que rediriger.
  */
-export function NotificationRow({ title, sub, icon: IconComponent, player, unread = false, onDelete, last = false, chevron = true, className, type = 'button', ...props }: NotificationRowProps) {
+export function NotificationRow({ title, sub, icon: IconComponent, player, unread = false, onDelete, deleting = false, last = false, chevron = true, className, type = 'button', ...props }: NotificationRowProps) {
   const t = useT()
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null)
   // Cadre web réduit : les coordonnées du pointeur ramenées à celles de la mise en page.
@@ -68,7 +70,11 @@ export function NotificationRow({ title, sub, icon: IconComponent, player, unrea
       {unread && (
         <span role="img" aria-label={t('ds.unread')} className="size-2 flex-none rounded-jo-full bg-jo-accent" />
       )}
-      {chevron && <CaretRightIcon size={16} className="flex-none text-jo-muted" aria-hidden />}
+      {deleting ? (
+        <CircleNotchIcon size={16} className="jo-spin flex-none text-jo-muted" aria-hidden />
+      ) : (
+        chevron && <CaretRightIcon size={16} className="flex-none text-jo-muted" aria-hidden />
+      )}
     </button>
   )
 
@@ -90,8 +96,8 @@ export function NotificationRow({ title, sub, icon: IconComponent, player, unrea
         {content}
       </div>
       {onDelete && (
-        <button type="button" aria-label={t('ds.deleteItem', { title })} onClick={onDelete} className="jo-transition jo-focus-inset grid w-20 flex-none cursor-pointer snap-end place-items-center bg-jo-wrong text-jo-on-wrong jo-pressed:brightness-90">
-          <TrashIcon size={22} aria-hidden />
+        <button type="button" aria-label={t('ds.deleteItem', { title })} onClick={onDelete} disabled={deleting} aria-busy={deleting || undefined} className="jo-transition jo-focus-inset grid w-20 flex-none cursor-pointer snap-end place-items-center bg-jo-wrong text-jo-on-wrong jo-pressed:brightness-90">
+          {deleting ? <CircleNotchIcon size={22} className="jo-spin" aria-hidden /> : <TrashIcon size={22} aria-hidden />}
         </button>
       )}
     </div>

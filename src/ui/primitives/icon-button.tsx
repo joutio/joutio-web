@@ -1,4 +1,4 @@
-import type { Icon } from '@phosphor-icons/react'
+import { CircleNotchIcon, type Icon } from '@phosphor-icons/react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '../lib/cn'
@@ -23,8 +23,10 @@ export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'ari
     /** Nom accessible, obligatoire : le bouton n'a pas de texte visible. */
     label: string
     badge?: number | 'dot'
-    /** Sur une image : pastille sombre et icône blanche, dans les deux thèmes. */
+    /** Sur une image : pastille `mediaScrim` et icône blanche (`onMedia`), dans les deux thèmes. */
     media?: boolean
+    /** Action en cours : spinner à la place de l'icône, bouton désactivé. */
+    loading?: boolean
   }
 
 const ICON_SIZE = { L: 24, M: 22, S: 18 } as const
@@ -34,6 +36,8 @@ export function IconButton({
   label,
   badge,
   media = false,
+  loading = false,
+  disabled,
   variant,
   tone,
   size,
@@ -45,22 +49,24 @@ export function IconButton({
     <button
       type={type}
       aria-label={label}
-      data-jo-theme={media ? 'dark' : undefined}
-      data-jo-media={media || undefined}
-      className={cn(iconButtonStyles({ variant, tone, size }), media && 'bg-jo-scrim', className)}
+      className={cn(iconButtonStyles({ variant, tone, size }), media && 'bg-jo-media-scrim text-jo-on-media', className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
     >
-      <IconComponent size={ICON_SIZE[size ?? 'M']} aria-hidden />
+      {loading ? (
+        <CircleNotchIcon size={ICON_SIZE[size ?? 'M']} className="jo-spin" aria-hidden />
+      ) : (
+        <IconComponent size={ICON_SIZE[size ?? 'M']} aria-hidden />
+      )}
       {badge === 'dot' && (
         <span className="absolute top-2.5 right-2.5 size-2 rounded-jo-full bg-jo-wrong ring-2 ring-jo-bg" />
       )}
       {typeof badge === 'number' && badge > 0 && (
-        // Sur une image, le compteur garde les couleurs du thème de l'app, pas celles du thème sombre forcé du bouton
-        // (`CountBadge` de `ParallaxIconButton` sur mobile, 2026-11-15) : `--jo-app-*` sont figées à la racine.
         <span
           className={cn(
             'jo-type-caption absolute -top-0.5 -right-0.5 h-[18px] min-w-[18px] rounded-jo-full px-1 text-center leading-[18px] font-semibold ring-2',
-            media ? 'bg-(--jo-app-accent) text-(--jo-app-on-accent) ring-(--jo-app-bg)' : 'bg-jo-accent text-jo-on-accent ring-jo-bg',
+            'bg-jo-accent text-jo-on-accent ring-jo-bg',
           )}
         >
           {badge > 9 ? '9+' : badge}
