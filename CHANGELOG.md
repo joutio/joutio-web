@@ -1,3 +1,13 @@
+## [0.12.0](https://github.com/joutio/joutio-web/compare/v0.11.0...v0.12.0) (2026-12-25)
+
+### ⚠ BREAKING CHANGES
+
+* target joutio-app with screens, actions and the reworked design system
+
+### Features
+
+* target joutio-app with screens, actions and the reworked design system ([a5d1847](https://github.com/joutio/joutio-web/commit/a5d18471237a4ffe4e79bfd41e8a5d729eef6ec3))
+
 ## [0.11.0](https://github.com/joutio/joutio-web/compare/v0.10.0...v0.11.0) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES
