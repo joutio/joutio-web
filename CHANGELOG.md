@@ -1,3 +1,9 @@
+## [0.13.0](https://github.com/joutio/joutio-web/compare/v0.12.0...v0.13.0) (2026-12-25)
+
+### Features
+
+* keep the duel details reachable and add questions from a floating button ([1a6dbbb](https://github.com/joutio/joutio-web/commit/1a6dbbb7de14165dc336e7091c4a94e5245b8c4b))
+
 ## [0.12.0](https://github.com/joutio/joutio-web/compare/v0.11.0...v0.12.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES
