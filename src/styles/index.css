@@ -370,6 +370,21 @@ main[data-jo-morph]::before {
   height: var(--jo-morph-height);
 }
 
+/* Contenu court : la course reste au moins celle du titre, qui monte jusqu'au bout au lieu de s'arrêter à mi-hauteur. */
+main[data-jo-morph] {
+  position: relative;
+}
+
+main[data-jo-morph]::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + var(--jo-morph-height) - 1px);
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
 /* Hors d'un `Screen` (vitrine), rien ne défile : la place du grand titre reste sous la barre. */
 .jo-morph:not([data-jo-screen] .jo-morph) {
   margin-block-end: 52px;
