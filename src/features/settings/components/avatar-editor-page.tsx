@@ -9,7 +9,7 @@ import { avatarImage, loadAvatarStyle } from '@/shared/avatar'
 import { t as avatarLabel } from '@/shared/avatar/i18n'
 import { getAvatarStyle, humanizeVariant, isAvatarStyleLoaded, NONE_LABEL_KEY, type AvatarStyleSection } from '@/shared/avatar/styles'
 import { ROUTES } from '@/shared/routes'
-import { Avatar, ColorSwatch, Button, Segmented, FormScreen, OptionTile, RadioGroup, RewardCard, SectionHeader, TabsScrollView, type TabsScrollPage } from '@/ui'
+import { Avatar, ColorSwatch, Button, Segmented, FormScreen, OptionTile, RadioGroup, RewardCard, SectionHeader, TabPanel, type TabPage } from '@/ui'
 import { avatarStylesOf, BASE_AVATAR, withStyle } from '../lib/avatar-styles'
 import { toastError } from '@/shared/error'
 
@@ -111,7 +111,7 @@ export function AvatarEditorPage() {
   }
 
   const page = (content: ReactNode, gap = 'gap-6') => <div className={`grid min-w-0 content-start px-4 pb-4 ${gap}`}>{content}</div>
-  const allPages: readonly TabsScrollPage<string>[] = [
+  const allPages: readonly TabPage<string>[] = [
     {
       value: 'style',
       content: page(
@@ -167,7 +167,7 @@ export function AvatarEditorPage() {
           <Segmented tabs label={t('avatar.tabs')} options={tabs} value={current} onChange={setTab} scrollable={tabs.length > 4} />
         </div>
         <div className="jo-no-scrollbar min-h-0 flex-1 overflow-y-auto">
-          <TabsScrollView fill value={current} onChange={setTab} pages={pages} />
+          <TabPanel value={current} pages={pages} />
         </div>
       </div>
     </FormScreen>

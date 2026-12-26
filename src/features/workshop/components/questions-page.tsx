@@ -139,13 +139,13 @@ export function QuestionsPage() {
       }
     >
       {(total > 0 || searching) && (
-            <StickyBar search className="jo-search-row px-4 pt-1 pb-2">
-              <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} onCancel={() => setQuery('')} />
-              <div className="jo-search-aside">
-                <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
-              </div>
-            </StickyBar>
-          )}
+        <StickyBar className="jo-search-row px-4 pt-1 pb-2">
+          <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} onCancel={() => setQuery('')} />
+          <div className="jo-search-aside">
+            <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
+          </div>
+        </StickyBar>
+      )}
       <div className="grid gap-3 px-4 pt-1 pb-8">
         {list.isPending ? (
           [0, 1, 2, 3].map((index) => <Skeleton key={index} shape="row" />)

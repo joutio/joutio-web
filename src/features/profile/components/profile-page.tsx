@@ -25,7 +25,7 @@ import {
   RankLadder,
   Skeleton,
   Stat,
-  TabsScrollView,
+  TabPanel,
   TitleRibbon,
   tokens,
   type TierCode,
@@ -204,9 +204,8 @@ export function ProfilePage() {
           <Skeleton shape="card" />
         </div>
       ) : (
-        <TabsScrollView
+        <TabPanel
           value={tab}
-          onChange={setTab}
           pages={[
             { value: 'games', content: <GamesTab games={data.recentGames} /> },
             {

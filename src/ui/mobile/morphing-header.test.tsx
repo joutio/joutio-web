@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { headerEdge, MorphingHeader, stretchTitle } from './morphing-header'
+import { headerEdge, MorphingHeader } from './morphing-header'
 import { Screen } from './screen'
 
 describe('MorphingHeader', () => {
@@ -30,16 +30,9 @@ describe('MorphingHeader', () => {
   it('ne montre le filet qu’une fois le titre replié', () => {
     const main = document.createElement('main')
     main.dataset.joMorph = '52'
-    expect(headerEdge(main, 20)).toBe(0)
-    expect(headerEdge(main, 52)).toBe(1)
-  })
-
-  it('grossit le titre tiré jusqu’à 1,08, sans le déplacer sur un écran qui se rafraîchit', () => {
-    const title = document.createElement('h1')
-    stretchTitle(title, 300)
-    expect(title.style.scale).toBe('1.08')
-    expect(title.style.translate).toBe('0 300px')
-    stretchTitle(title, 50, { follows: false })
-    expect(title.style.translate).toBe('')
+    main.scrollTop = 20
+    expect(headerEdge(main)).toBe(0)
+    main.scrollTop = 52
+    expect(headerEdge(main)).toBe(1)
   })
 })

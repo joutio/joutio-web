@@ -1,7 +1,7 @@
 import { ShareNetworkIcon } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
-import { TabsScrollView } from '../mobile/tabs-scroll-view'
+import { SwipePages } from '../mobile/swipe-pages'
 import { Button } from './button'
 import { IconButton } from './icon-button'
 import { PageDots } from './page-dots'
@@ -43,8 +43,7 @@ export function UnlockSequence({ slides, onStepChange, step = 0, steps = 1, last
         )}
       </div>
       {/* Le déblocage tient entre les deux barres, sans défiler (2026-11-16) : son héros se comprime. */}
-      <TabsScrollView
-        contained
+      <SwipePages
         className="min-h-0 flex-1"
         value={String(step)}
         onChange={(next) => onStepChange?.(Number(next))}

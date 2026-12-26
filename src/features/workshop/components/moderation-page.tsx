@@ -10,7 +10,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Segmented, ListRow, MorphingHeader, ModerationCard, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, ListRow, MorphingHeader, ModerationCard, Screen, Skeleton, StickyBar, TabPanel } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { reasonsLabel, reportsLabel } from '../lib/labels'
 import { errorText } from '@/shared/error'
@@ -95,10 +95,8 @@ export function ModerationPage() {
           />
         </StickyBar>
         <div className="min-h-0 flex-1">
-          <TabsScrollView
-            fill
+          <TabPanel
             value={tab}
-            onChange={setTab}
             pages={[
               {
                 value: 'pending',

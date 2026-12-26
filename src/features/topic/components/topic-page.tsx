@@ -8,7 +8,7 @@ import { TabNav } from '@/features/shell'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, Dialog, EmptyState, IconButton, Segmented, Menu, ParallaxScreen, Pill, ProgressBar, Screen, Skeleton, Stat, TabsScrollView, tokens } from '@/ui'
+import { Button, Dialog, EmptyState, IconButton, Segmented, Menu, ParallaxScreen, Pill, ProgressBar, Screen, Skeleton, Stat, TabPanel, tokens } from '@/ui'
 import { useFollowTopic } from '../hooks/use-topic'
 import { formatNumber } from '../lib/format'
 import { BOARD_TOP, BoardTab, GamesTab, MyBoardRow, ProgressTab } from './topic-tabs'
@@ -203,10 +203,9 @@ export function TopicPage() {
         {!data ? (
           <Loading />
         ) : (
-          <TabsScrollView
+          <TabPanel
             className="*:pb-8"
             value={tab}
-            onChange={setTab}
             pages={[
               { value: 'games', content: <GamesTab topicId={topicId} games={data.recentGames} /> },
               { value: 'board', content: <BoardTab topicId={topicId} rows={data.leaderboard} me={data.me} /> },

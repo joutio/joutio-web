@@ -50,7 +50,9 @@ export function SearchField({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') event.currentTarget.parentElement?.parentElement?.querySelector<HTMLButtonElement>('[data-jo-search-cancel]')?.click()
+            if (event.key !== 'Escape' || !onCancel) return
+            onCancel()
+            event.currentTarget.blur()
           }}
           className="jo-type-body min-w-0 flex-1 bg-transparent text-jo-text outline-none placeholder:text-jo-muted [&::-webkit-search-cancel-button]:hidden"
         />

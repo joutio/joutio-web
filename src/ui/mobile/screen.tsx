@@ -44,7 +44,7 @@ export function Screen({ banner: own, header, bottomBar, bottomNav, floating, fo
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* Porte `--jo-header-edge` (écrit ici) et `--jo-tabs-dock` (écrit par `StickyBar`) : sœur de `main`, une écriture
           n'invalide que l'en-tête, jamais le contenu qui défile. */}
-      <div ref={head} data-jo-screen-header className={cn('relative flex-none', !banner && 'pt-[var(--jo-safe-top,0px)]')}>
+      <div ref={head} data-jo-screen-header className={cn('relative z-[11] flex-none', !banner && 'pt-[var(--jo-safe-top,0px)]')}>
         {banner && <div className="pointer-events-auto relative z-30 bg-jo-bg">{banner}</div>}
         {header}
         {header && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-jo-border" style={{ opacity: 'calc(var(--jo-header-edge, 0) * (1 - var(--jo-tabs-dock, 0)))' }} />}

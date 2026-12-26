@@ -21,7 +21,7 @@ import {
   FeedFooter,
   IconButton,
   Segmented,
-  TabsScrollView,
+  TabPanel,
   Logo,
   Pill,
   Rail,
@@ -114,7 +114,7 @@ function Followed() {
       />
     )
   return (
-    <div className="grid min-w-0 gap-3 pt-4 pb-8">
+    <div className="grid min-w-0 content-start gap-3 pt-4 pb-8">
       <div className="jo-no-scrollbar -my-1.5 flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
         <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
           {t('home.all')}
@@ -286,10 +286,8 @@ export function HomePage() {
           />
         </StickyBar>
         {/* Au moins la place restante, pour balayer aussi sous une page courte. */}
-        <TabsScrollView
-          fill
+        <TabPanel
           value={tab}
-          onChange={changeTab}
           pages={[
             { value: 'for-you', content: <ForYouTab home={home} /> },
             { value: 'followed', content: <Followed /> },

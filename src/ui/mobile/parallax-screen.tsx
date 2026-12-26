@@ -82,22 +82,25 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
   const trailing = useRef<HTMLSpanElement>(null)
   const rebound = useRef(false)
 
-  // Le contenu remplit juste l'espace sous le bloc collé : assez pour replier, sans scroll à vide.
+  // Le contenu remplit juste l'espace sous le bloc collé, ou sous la barre sans bloc collé : le titre peut toujours
+  // monter jusqu'au bout, même sous un contenu court.
+  const hasSticky = Boolean(sticky)
   useLayoutEffect(() => {
     const scroller = main.current
-    const block = stickyBlock.current
     const area = content.current
-    if (!scroller || !block || !area) return
+    if (!scroller || !area) return
+    const block = stickyBlock.current
     const update = () => {
-      const top = Number.parseFloat(getComputedStyle(block).top) || 0
-      area.style.minHeight = `${scroller.clientHeight - top - block.offsetHeight}px`
+      // Sans bloc collé, une demi-barre de marge couvre la course du titre, un peu plus longue que celle de l'image.
+      const taken = block ? (Number.parseFloat(getComputedStyle(block).top) || 0) + block.offsetHeight : BAR_HEIGHT / 2
+      area.style.minHeight = `${scroller.clientHeight - taken}px`
     }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(scroller)
-    observer.observe(block)
+    if (block) observer.observe(block)
     return () => observer.disconnect()
-  }, [])
+  }, [hasSticky])
 
   // Le titre est un seul élément, posé sur la barre à la place qu'un gabarit lui réserve sur l'image : il monte avec le
   // contenu puis reste dans la barre, à gauche. Mesuré à la mise en page seulement, jamais pendant le défilement.
@@ -211,14 +214,14 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
             </div>
           </>
         )}
-        {/* Colonne : des onglets à balayer (`TabsScrollView`) s'étirent jusqu'en bas, même sous une page courte. */}
+        {/* Colonne : la page d'onglet (`TabPanel`) s'étire jusqu'en bas, même sous un contenu court. */}
         <div ref={content} className="flex flex-col">
           <ParallaxScrollContext.Provider value={context}>{children}</ParallaxScrollContext.Provider>
         </div>
       </main>
       {floating && <div className={cn('absolute right-4 z-10', !bottomNav && !bottomBar ? FLOATING_WITHOUT_NAV : 'bottom-4')}>{floating}</div>}
       </div>
-      <div ref={bar} className="pointer-events-none absolute inset-x-0 top-0 z-20" style={{ height: barHeight }}>
+      <div ref={bar} className="pointer-events-none absolute inset-x-0 top-0 z-10" style={{ height: barHeight }}>
         {/* La barre d'état reste lisible sur n'importe quelle image : voile épinglé à l'écran, qui ne suit ni le tiré ni
             l'image, et s'efface quand la barre devient opaque. */}
         <div aria-hidden className="jo-parallax-scrim absolute inset-x-0 top-0 h-28 bg-linear-to-b from-jo-bg/80 to-transparent" />

@@ -12,7 +12,7 @@ import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, cn, EmptyState, FloatingButton, ListRow, MobileSheet, MorphingHeader, StickyBar, PlayerRow, Screen, SearchField, Segmented, Skeleton, TabsScrollView } from '@/ui'
+import { Button, cn, EmptyState, FloatingButton, ListRow, MobileSheet, MorphingHeader, StickyBar, PlayerRow, Screen, SearchField, Segmented, Skeleton, TabPanel } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { errorText } from '@/shared/error'
 
@@ -149,7 +149,7 @@ export function TeamPage() {
           }
         />
       )
-    return <TabsScrollView fill value={tab} onChange={setTab} pages={tabs.map(({ value }) => ({ value, content: page(value) }))} />
+    return <TabPanel value={tab} pages={tabs.map(({ value }) => ({ value, content: page(value) }))} />
   }
 
   return (

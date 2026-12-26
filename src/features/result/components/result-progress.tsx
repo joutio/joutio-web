@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react'
-import { PageDots, TabsScrollView } from '@/ui'
+import { PageDots, SwipePages } from '@/ui'
 
 /** Mesures de la mise en page (`resultat.md` § 4) : marges, filet, titre de la maîtrise, points et bornes de l'anneau. */
 const PROGRESS = { padding: 32, gap: 20, divider: 1, title: 36, dots: 22, ringStacked: 130, ringMin: 96, ringMax: 170 } as const
@@ -32,8 +32,7 @@ function Paged({ compact, rank, mastery, page, onPage }: PagedProps) {
   return (
     <div className={`flex min-h-0 flex-1 flex-col ${compact ? 'gap-1' : 'gap-4'}`}>
       {/* Tout l'espace entre l'en-tête et les actions : le bloc y est centré, les points restent en bas. */}
-      <TabsScrollView
-        contained
+      <SwipePages
         className="min-h-0 flex-1"
         value={page}
         onChange={onPage}

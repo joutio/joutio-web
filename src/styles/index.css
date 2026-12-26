@@ -214,7 +214,7 @@
 .jo-morph-subtitle {
   position: absolute;
   inset-inline-start: 16px;
-  z-index: 20;
+  z-index: 1;
   margin: 0;
   width: max-content;
   pointer-events: none;
@@ -271,23 +271,8 @@
   opacity: 0;
 }
 
-/* Recherche (`StickyBar search`) : l'en-tête passe sous la barre d'état, qui reste opaque, et ne prend plus de toucher. */
-[data-jo-screen-header][data-searching] {
-  z-index: 20;
-  pointer-events: none;
-}
-
-[data-jo-screen-header][data-searching]::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--jo-safe-top, 0px);
-  background: var(--jo-bg);
-  z-index: 30;
-}
-
-[data-jo-screen-header][data-searching] > [aria-hidden] {
-  display: none;
+.jo-morph[data-still] :is(.jo-morph-title, .jo-morph-subtitle, .jo-morph-brand) {
+  animation: none;
 }
 
 /*
@@ -364,6 +349,18 @@ main[data-jo-morph]:not([data-jo-morph='0']) .jo-sticky-mark {
   top: -1px;
 }
 
+/* Colonne : la page d'onglet prend la place qui reste sous ce qui la précède. */
+main[data-jo-morph] {
+  display: flex;
+  flex-direction: column;
+}
+
+main[data-jo-morph] > *,
+main[data-jo-morph]::before,
+main[data-jo-morph]::after {
+  flex-shrink: 0;
+}
+
 main[data-jo-morph]::before {
   content: '';
   display: block;
@@ -375,11 +372,11 @@ main[data-jo-morph]::before {
  * défiler. Un état vide seul dans son bloc s'y centre aussi.
  */
 main[data-jo-morph] > .min-h-full,
-main[data-jo-morph] > div:has(> .jo-empty:only-child) {
+main[data-jo-morph] > div:not([role=tabpanel]):has(> .jo-empty:only-child) {
   min-height: calc(100% - var(--jo-morph-height));
 }
 
-main[data-jo-morph] > div:has(> .jo-empty:only-child) {
+main[data-jo-morph] > div:not([role=tabpanel]):has(> .jo-empty:only-child) {
   display: flex;
   flex-direction: column;
 }

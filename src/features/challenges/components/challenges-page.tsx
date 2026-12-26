@@ -28,7 +28,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { CHALLENGES_TABS, ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, ChallengeListRow, EmptyState, FeedFooter, FloatingButton, Segmented, TabsScrollView, ListRow, MorphingHeader, Screen, SectionHeader, Skeleton, StickyBar } from '@/ui'
+import { Button, ChallengeListRow, EmptyState, FeedFooter, FloatingButton, Segmented, TabPanel, ListRow, MorphingHeader, Screen, SectionHeader, Skeleton, StickyBar } from '@/ui'
 import { useAcceptedChallengeStore } from '../accepted-challenge-store'
 import { errorText, toastError } from '@/shared/error'
 
@@ -333,10 +333,8 @@ export function ChallengesPage() {
         />
       )}
       {!loading && !failed && !empty && (
-        <TabsScrollView
-          fill
+        <TabPanel
           value={tab}
-          onChange={setTab}
           pages={[
             {
               value: 'received',

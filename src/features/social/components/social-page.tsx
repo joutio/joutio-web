@@ -14,7 +14,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Segmented, MorphingHeader, PlayerRow, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, MorphingHeader, PlayerRow, Screen, Skeleton, StickyBar, TabPanel } from '@/ui'
 import { errorText } from '@/shared/error'
 
 type Tab = 'following' | 'followers'
@@ -157,7 +157,7 @@ export function SocialPage() {
           />
         </div>
       </StickyBar>
-      <TabsScrollView fill value={tab} onChange={setTab} pages={pages} />
+      <TabPanel value={tab} pages={pages} />
     </Screen>
   )
 }

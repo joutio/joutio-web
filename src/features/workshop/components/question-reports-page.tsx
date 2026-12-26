@@ -7,7 +7,7 @@ import { useLanguageStore, useT, type Translator } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { Button, cn, DetentSheet, EmptyState, MorphingHeader, StickyBar, Pill, QuestionBlock, Screen, Segmented, Skeleton, TabsScrollView, type Detent } from '@/ui'
+import { Button, cn, DetentSheet, EmptyState, MorphingHeader, StickyBar, Pill, QuestionBlock, Screen, Segmented, Skeleton, SwipePages, type Detent } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { REASON_LABEL } from '../lib/labels'
 import { errorText } from '@/shared/error'
@@ -246,21 +246,20 @@ export function QuestionReportsPage() {
       }
     >
       {data.reported && (
-            <StickyBar className="px-4 pt-1 pb-2">
-              <Segmented
-                label={t('workshop.version')}
-                value={version}
-                onChange={setVersion}
-                options={[
-                  { value: 'current', label: t('workshop.versionCurrent') },
-                  { value: 'reported', label: t('workshop.versionReported') },
-                ]}
-              />
-            </StickyBar>
-          )}
+        <StickyBar className="px-4 pt-1 pb-2">
+          <Segmented
+            label={t('workshop.version')}
+            value={version}
+            onChange={setVersion}
+            options={[
+              { value: 'current', label: t('workshop.versionCurrent') },
+              { value: 'reported', label: t('workshop.versionReported') },
+            ]}
+          />
+        </StickyBar>
+      )}
       {/* File à balayer comme le lab : défilement horizontal natif aimanté. */}
-      <TabsScrollView
-        contained
+      <SwipePages
         className="h-full"
         value={current}
         onChange={select}

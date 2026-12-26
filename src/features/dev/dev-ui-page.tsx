@@ -19,7 +19,7 @@ import {
   MasteryRing,
   Menu,
   MobileSheet,
-  TabsScrollView,
+  SwipePages,
   MorphingHeader,
   Notice,
   PageDots,
@@ -59,7 +59,8 @@ export function DevUiPage() {
     <Screen
       header={
         <MorphingHeader
-          title="Socle"          rightAction={<IconButton icon={BellIcon} label="Notifications" badge={3} />}
+          title="Socle"
+          rightAction={<IconButton icon={BellIcon} label="Notifications" badge={3} />}
         />
       }
       bottomNav={<BottomNav items={TABS.map((item) => ({ key: item.key, label: item.key, icon: item.icon, badge: item.key === 'challenges' ? 2 : undefined }))} active={tab} onChange={setTab} />}
@@ -71,8 +72,7 @@ export function DevUiPage() {
           </MobileSheet>
           {/* Pages à balayer (défilement natif aimanté) dans une feuille haute (Vaul) : chaque page défile verticalement. */}
           <MobileSheet open={review} onClose={() => setReview(false)} title="Carrousel" subtitle={`Page ${slide + 1} sur 3`} tall>
-            <TabsScrollView
-              contained
+            <SwipePages
               className="-mx-4 h-full"
               value={String(slide)}
               onChange={(next) => setSlide(Number(next))}

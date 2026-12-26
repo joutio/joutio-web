@@ -223,7 +223,7 @@ export function TopicsPage() {
     >
       <div ref={container} className="flex min-h-full flex-col">
         <div ref={anchor} />
-        <StickyBar search className="flex-none">
+        <StickyBar className="flex-none">
           <div className="jo-search-row px-4 py-2">
             <SearchField value={query} onChange={setQuery} placeholder={t('topics.search')} label={t('topics.search')} onCancel={() => setQuery('')} />
             <div className="jo-search-aside">

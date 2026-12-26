@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Segmented } from '../primitives/segmented'
 import { StickyBar } from './sticky-bar'
-import { TabsScrollView } from './tabs-scroll-view'
 
 export type FormTabsProps<T extends string> = {
   /** Nom accessible de la barre d'onglets. */
@@ -16,7 +15,7 @@ export type FormTabsProps<T extends string> = {
 
 /**
  * Onglets de saisie (`formulaires.md` § Onglets de langue) : barre collée sous la barre du haut quand le formulaire
- * défile, pages à balayer. Toutes restent montées : la saisie est conservée d'une page à l'autre.
+ * défile, une page par onglet. Toutes restent montées : la saisie est conservée d'une page à l'autre.
  */
 export function FormTabs<T extends string>({ label, value, onChange, header, pages }: FormTabsProps<T>) {
   return (
@@ -25,14 +24,11 @@ export function FormTabs<T extends string>({ label, value, onChange, header, pag
       <StickyBar className="flex-none px-4 pt-1 pb-3">
         <Segmented tabs label={label} options={pages} value={value} onChange={onChange} />
       </StickyBar>
-      <div className="min-h-0 flex-1">
-        <TabsScrollView
-          fill
-          value={value}
-          onChange={onChange}
-          pages={pages.map((page) => ({ value: page.value, content: <div className="grid content-start gap-4 px-4 pt-1 pb-8">{page.content}</div> }))}
-        />
-      </div>
+      {pages.map((page) => (
+        <div key={page.value} role="tabpanel" hidden={page.value !== value} className="grid content-start gap-4 px-4 pt-1 pb-8">
+          {page.content}
+        </div>
+      ))}
     </div>
   )
 }

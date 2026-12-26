@@ -37,7 +37,7 @@ type Sheet = 'universe' | 'image' | 'pictogram'
  * nav. En-tête en parallaxe comme la Fiche sujet, statut (et rôle s'il n'est pas créateur) ; Sujet (nom FR/EN,
  * description, univers, vignette, pictogramme, titres) et Contenu (Questions, Équipe, Modération) ; en bas, l'avancement
  * « n / 7 » puis Publier, et Supprimer le brouillon, ou Repasser en brouillon. Chaque bouton suit les `actions` que le
- * serveur accorde au lecteur ; Un rédacteur voit son rôle, Questions, le sort de ses
+ * serveur accorde au lecteur . Un rédacteur voit son rôle, Questions, le sort de ses
  * propres questions et l'équipe en lecture seule. Tout membre hors créateur peut quitter le sujet : le rédacteur depuis
  * la barre basse, l'administrateur en fin de page.
  */
@@ -144,6 +144,46 @@ export function MyTopicPage() {
       ],
     })
 
+  /** Un rédacteur n'a qu'une action sur le sujet, le quitter ; les autres membres publient ou repassent en brouillon. */
+  const bottomBar = () => {
+    if (writer && can('LEAVE')) return <LeaveTopicButton topicId={topicId} name={name} />
+    if (!manager) return undefined
+    if (draft) {
+      // Tant qu'il manque quelque chose, ce qui manque remplace un bouton Publier inactif.
+      const progress = onlyQuestions ? (
+        <ProgressBar
+          className="py-2"
+          label={t('workshop.minimum', { count: playable.count, min: playable.minimum })}
+          value={playable.minimum > 0 ? Math.min(100, (playable.count * 100) / playable.minimum) : 0}
+        />
+      ) : (
+        <p className="jo-type-caption m-0 py-2 text-center text-pretty text-jo-muted">{t('workshop.missing', { items: missing.join(', ') })}</p>
+      )
+      return (
+        <div className="grid gap-1">
+          {missing.length === 0 ? (
+            <Button full size="L" loading={publish.pending} disabled={!can('PUBLISH')} onClick={() => publish.run(() => publishTopic.mutateAsync({ path }))}>
+              {t('workshop.publish')}
+            </Button>
+          ) : (
+            progress
+          )}
+          {can('DELETE') && (
+            <Button full variant="plain" tone="destructive" size="M" icon={TrashIcon} loading={remove.pending} onClick={confirmDelete}>
+              {t('workshop.deleteDraft')}
+            </Button>
+          )}
+        </div>
+      )
+    }
+    if (!can('UNPUBLISH')) return undefined
+    return (
+      <Button full size="L" variant="gray" tone="neutral" icon={FileDashedIcon} loading={unpublish.pending} onClick={confirmUnpublish}>
+        {t('workshop.unpublish')}
+      </Button>
+    )
+  }
+
   return (
     <ParallaxScreen
       image={data.bannerUrl ?? undefined}
@@ -156,38 +196,7 @@ export function MyTopicPage() {
           {data.role && data.role !== 'CREATOR' && <Pill tone="neutral">{t(data.role === 'ADMIN' ? 'workshop.roleAdmin' : 'workshop.roleWriter')}</Pill>}
         </div>
       }
-      bottomBar={
-        // Un rédacteur n'a qu'une action sur le sujet : le quitter.
-        writer && can('LEAVE') ? (
-          <LeaveTopicButton topicId={topicId} name={name} />
-        ) : !manager ? undefined : draft ? (
-          <div className="grid gap-1">
-            {/* Tant qu'il manque quelque chose, ce qui manque remplace un bouton Publier inactif. */}
-            {missing.length === 0 ? (
-              <Button full size="L" loading={publish.pending} disabled={!can('PUBLISH')} onClick={() => publish.run(() => publishTopic.mutateAsync({ path }))}>
-                {t('workshop.publish')}
-              </Button>
-            ) : !onlyQuestions ? (
-              <p className="jo-type-caption m-0 py-2 text-center text-pretty text-jo-muted">{t('workshop.missing', { items: missing.join(', ') })}</p>
-            ) : (
-              <ProgressBar
-                className="py-2"
-                label={t('workshop.minimum', { count: playable.count, min: playable.minimum })}
-                value={playable.minimum > 0 ? Math.min(100, (playable.count * 100) / playable.minimum) : 0}
-              />
-            )}
-            {can('DELETE') && (
-              <Button full variant="plain" tone="destructive" size="M" icon={TrashIcon} loading={remove.pending} onClick={confirmDelete}>
-                {t('workshop.deleteDraft')}
-              </Button>
-            )}
-          </div>
-        ) : !can('UNPUBLISH') ? undefined : (
-          <Button full size="L" variant="gray" tone="neutral" icon={FileDashedIcon} loading={unpublish.pending} onClick={confirmUnpublish}>
-            {t('workshop.unpublish')}
-          </Button>
-        )
-      }
+      bottomBar={bottomBar()}
       overlay={
         manager ? (
           <>
