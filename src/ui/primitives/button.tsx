@@ -6,7 +6,7 @@ import { buttonCompoundVariants, buttonVariantAxes } from './button-styles'
 
 /** Classes du bouton, aussi posées sur un lien (`<a>`) quand l’action navigue. */
 export const buttonStyles = cva(
-  'jo-transition jo-focus inline-flex min-w-11 items-center justify-center gap-2 rounded-jo-sm font-semibold whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-40 enabled:cursor-pointer jo-pressed:scale-[.98]',
+  'jo-transition jo-focus inline-flex min-w-11 items-center justify-center gap-2 rounded-jo-sm font-semibold whitespace-nowrap select-none disabled:cursor-not-allowed enabled:cursor-pointer jo-pressed:scale-[.98]',
   {
     variants: {
       ...buttonVariantAxes,

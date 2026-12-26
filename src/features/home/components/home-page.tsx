@@ -287,7 +287,7 @@ export function HomePage() {
         </StickyBar>
         {/* Au moins la place restante, pour balayer aussi sous une page courte. */}
         <TabsScrollView
-          className="shrink-0 grow"
+          fill
           value={tab}
           onChange={changeTab}
           pages={[

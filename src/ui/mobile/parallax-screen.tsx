@@ -16,7 +16,7 @@ const BAR_HEIGHT = tokens.size.topBar
 /** Taille du titre replié dans la barre. */
 const COLLAPSED_SIZE = 17
 /** Fin de la montée pendant laquelle le titre rejoint le bord et rétrécit. */
-const COLLAPSE_LENGTH = 80
+const COLLAPSE_LENGTH = 160
 
 /** Ramène le scroll au point où le bloc `sticky` se colle, s'il est dépassé. */
 const ParallaxScrollContext = createContext<(() => void) | null>(null)

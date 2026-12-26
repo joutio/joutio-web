@@ -53,8 +53,8 @@ function SealBadge({ size = 18, className, label, fill, ink }: SealProps) {
 
 /**
  * Marque des joueurs **Premium**, à droite du pseudonyme partout où un joueur est nommé (`marque.md` § PremiumBadge) :
- * sceau certifié `accent`, coche `onAccent`, reflet blanc qui le balaie toutes les 2 s environ (immobile sous mouvement
- * réduit). Annoncé « Premium ».
+ * sceau certifié `accent`, coche `onAccent`, reflet blanc qui le balaie deux fois à l'apparition puis s'arrête (jamais
+ * d'animation sans fin ; immobile sous mouvement réduit). Annoncé « Premium ».
  */
 export function PremiumBadge(props: PremiumBadgeProps) {
   const t = useT()

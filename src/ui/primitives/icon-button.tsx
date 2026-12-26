@@ -5,7 +5,7 @@ import { cn } from '../lib/cn'
 import { buttonCompoundVariants, buttonVariantAxes } from './button-styles'
 
 const iconButtonStyles = cva(
-  'jo-transition jo-focus relative grid flex-none place-items-center rounded-jo-full disabled:cursor-not-allowed disabled:opacity-40 enabled:cursor-pointer jo-pressed:scale-[.94]',
+  'jo-transition jo-focus relative grid flex-none place-items-center rounded-jo-full disabled:cursor-not-allowed enabled:cursor-pointer jo-pressed:scale-[.94]',
   {
     variants: {
       ...buttonVariantAxes,

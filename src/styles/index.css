@@ -370,19 +370,29 @@ main[data-jo-morph]::before {
   height: var(--jo-morph-height);
 }
 
-/* Contenu court : la course reste au moins celle du titre, qui monte jusqu'au bout au lieu de s'arrêter à mi-hauteur. */
-main[data-jo-morph] {
-  position: relative;
+/*
+ * Ce qui remplit l'écran (états vides, colonnes pleine hauteur) occupe la place libre sous le grand titre : rien à
+ * défiler. Un état vide seul dans son bloc s'y centre aussi.
+ */
+main[data-jo-morph] > .min-h-full,
+main[data-jo-morph] > div:has(> .jo-empty:only-child) {
+  min-height: calc(100% - var(--jo-morph-height));
 }
 
+main[data-jo-morph] > div:has(> .jo-empty:only-child) {
+  display: flex;
+  flex-direction: column;
+}
+
+main[data-jo-morph] > div > .jo-empty:only-child {
+  flex: 1;
+}
+
+/* Contenu qui dépasse de moins que la course du titre : `MorphingHeader` la complète (`--jo-morph-extra`). */
 main[data-jo-morph]::after {
   content: '';
-  position: absolute;
-  top: calc(100% + var(--jo-morph-height) - 1px);
-  left: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
+  display: block;
+  height: var(--jo-morph-extra, 0px);
 }
 
 /* Hors d'un `Screen` (vitrine), rien ne défile : la place du grand titre reste sous la barre. */
@@ -412,25 +422,36 @@ main[data-jo-morph]::after {
   }
 }
 
-/* Horizontal en sortie quadratique (le titre rejoint le bord avant d'arriver à sa hauteur), vertical linéaire. */
+/* Horizontale et échelle en sortie quadratique (le titre s'écarte et rétrécit avant d'arriver), verticale linéaire. */
 @keyframes jo-morph {
-  15% {
-    transform: translate(calc(var(--jo-morph-x) * 0.2775), calc(var(--jo-morph-y) * 0.15))
-      scale(calc(1 - (1 - var(--jo-morph-mid-scale)) * 0.5));
+  12.5% {
+    transform: translate(calc(var(--jo-morph-x) * 0.2344), calc(var(--jo-morph-y) * 0.125))
+      scale(calc(1 - (1 - var(--jo-morph-scale)) * 0.2344));
   }
 
-  30% {
-    transform: translate(calc(var(--jo-morph-x) * 0.51), calc(var(--jo-morph-y) * 0.3)) scale(var(--jo-morph-mid-scale));
+  25% {
+    transform: translate(calc(var(--jo-morph-x) * 0.4375), calc(var(--jo-morph-y) * 0.25))
+      scale(calc(1 - (1 - var(--jo-morph-scale)) * 0.4375));
+  }
+
+  37.5% {
+    transform: translate(calc(var(--jo-morph-x) * 0.6094), calc(var(--jo-morph-y) * 0.375))
+      scale(calc(1 - (1 - var(--jo-morph-scale)) * 0.6094));
   }
 
   50% {
     transform: translate(calc(var(--jo-morph-x) * 0.75), calc(var(--jo-morph-y) * 0.5))
-      scale(calc(var(--jo-morph-mid-scale) - (var(--jo-morph-mid-scale) - var(--jo-morph-scale)) * 0.2857));
+      scale(calc(1 - (1 - var(--jo-morph-scale)) * 0.75));
+  }
+
+  62.5% {
+    transform: translate(calc(var(--jo-morph-x) * 0.8594), calc(var(--jo-morph-y) * 0.625))
+      scale(calc(1 - (1 - var(--jo-morph-scale)) * 0.8594));
   }
 
   75% {
     transform: translate(calc(var(--jo-morph-x) * 0.9375), calc(var(--jo-morph-y) * 0.75))
-      scale(calc(var(--jo-morph-mid-scale) - (var(--jo-morph-mid-scale) - var(--jo-morph-scale)) * 0.6429));
+      scale(calc(1 - (1 - var(--jo-morph-scale)) * 0.9375));
   }
 
   to {
@@ -439,7 +460,7 @@ main[data-jo-morph]::after {
 }
 
 @keyframes jo-morph-brand {
-  50%,
+  30%,
   to {
     opacity: 0;
   }
@@ -1032,9 +1053,9 @@ main[data-jo-morph]::after {
   }
 }
 
-/* Reflet du `PremiumBadge` : un passage de 0,6 s toutes les 2,2 s. */
+/* Reflet du `PremiumBadge` : deux passages de 0,6 s à 2,2 s d'intervalle à l'apparition, puis plus rien. */
 .jo-premium-shine {
-  animation: jo-premium-shine 2.2s ease-in-out infinite;
+  animation: jo-premium-shine 2.2s ease-in-out 2;
 }
 
 @keyframes jo-premium-shine {

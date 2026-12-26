@@ -31,8 +31,6 @@ const SUBTITLE_RISE =
 /** Tiré vers le bas : course au bout de laquelle le titre a atteint sa plus grande taille (1,08). */
 const PULL_RANGE = 100
 const MAX_STRETCH = 0.08
-/** Part du repli pendant laquelle un titre trop large rétrécit pour passer sous les actions de droite. */
-const FIT_RANGE = 0.3
 /** Marge du titre, marges des actions, écart entre elles et entre le retour et le titre. */
 const GUTTER = 16
 const LEFT_EDGE = 8
@@ -46,8 +44,13 @@ const SNAP_OFFSET = 8
 const FIELD = 'input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=file]), textarea, [contenteditable="true"]'
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
-/** Le titre rejoint le bord gauche avant d'arriver à la hauteur de la barre. */
-const easeAcross = (progress: number) => 1 - (1 - progress) ** 2
+
+/**
+ * Annonce d'un changement de page d'un pager (`TabsScrollView`), avant que sa hauteur suive : l'en-tête garde son état.
+ * `height` : hauteur qu'aura le contenu de l'écran. `keep`, posé par l'en-tête, replace le défilement ensuite.
+ */
+export const PAGES_EVENT = 'jo-pages'
+export type PagesDetail = { height: number; keep?: () => void }
 
 /**
  * Opacité du filet sous l'en-tête d'un `Screen`. Sous un grand titre il n'apparaît qu'une fois le titre replié, sans
@@ -120,6 +123,12 @@ export function MorphingHeader({ title, subtitle, badge, back, onBack, leftActio
     let shift = 0
     let expand = 0
     let collapsed = compact
+    /** Replié parce que la page d'onglet affichée tient à l'écran : rien à défiler, le titre ne doit pas revenir. */
+    let held = false
+    /** Course ajoutée sous un contenu qui dépasse de moins que la course du titre. */
+    let extra = 0
+    /** Le pager n'a pas encore sa nouvelle hauteur : rien à mesurer. */
+    let paging = false
     let stretched = false
     // Le défilement est animé par la feuille de style : ici, on ne lit que la position et on n'écrit qu'aux changements
     // d'état (rebond de Safari ; sans `animation-timeline`, bascule unique repliée ou dépliée, en transition CSS).
@@ -133,6 +142,40 @@ export function MorphingHeader({ title, subtitle, badge, back, onBack, leftActio
       stretchTitle(text, pulled)
       if (second) second.style.translate = stretched ? `0 ${pulled}px` : ''
     }
+    // À chaque changement de mise en page, jamais au défilement : un contenu qui tient ne défile pas ; un contenu qui
+    // dépasse de moins que la course du titre la reçoit en entier, pour que le titre monte jusqu'au bout.
+    const fill = () => {
+      if (!scroller || paging) return
+      if (held && scroller.scrollHeight > scroller.clientHeight) {
+        held = false
+        collapsed = compact || taken(document.activeElement)
+        reserve()
+        if (!collapsed) scroller.scrollTop += range
+        return
+      }
+      const over = scroller.scrollHeight - extra - scroller.clientHeight
+      const next = !collapsed && over > 0 && over < range ? range - over : 0
+      if (next === extra) return
+      extra = next
+      setStyleVar(scroller, '--jo-morph-extra', `${next}px`)
+    }
+    // Changement d'onglet : replié, il le reste, que la nouvelle page soit longue ou tienne à l'écran.
+    const onPages = (event: Event) => {
+      if (!scroller || compact) return
+      const { detail } = event as CustomEvent<PagesDetail>
+      if (!held && scroller.scrollTop < range - 0.5) return
+      const top = held ? range + scroller.scrollTop : scroller.scrollTop
+      held = detail.height + (collapsed ? range : 0) <= scroller.clientHeight
+      collapsed = held || taken(document.activeElement)
+      paging = true
+      reserve()
+      detail.keep = () => {
+        paging = false
+        fill()
+        if (!collapsed) scroller.scrollTop = Math.max(range, top)
+        onScroll()
+      }
+    }
     // Replier rend la place du grand titre : la position suit, pour que rien ne glisse sous ce qui est collé.
     const reserve = () => {
       bar.toggleAttribute('data-collapsed', collapsed)
@@ -143,6 +186,7 @@ export function MorphingHeader({ title, subtitle, badge, back, onBack, leftActio
       scroller.dataset.joMorph = String(next)
       setStyleVar(scroller, '--jo-morph-height', `${next}px`)
       if (previous !== next) scroller.scrollTop = next === 0 ? Math.max(0, top - previous) : top > 0 ? top + next : 0
+      fill()
       onScroll()
     }
     const taken = (element: Element | null) => Boolean(element?.matches(FIELD) && !element.closest('[data-jo-search]') && scroller?.contains(element))
@@ -156,7 +200,7 @@ export function MorphingHeader({ title, subtitle, badge, back, onBack, leftActio
       clearTimeout(expand)
       expand = window.setTimeout(() => {
         if (taken(document.activeElement)) return
-        collapsed = compact
+        collapsed = compact || held
         reserve()
       }, EXPAND_DELAY)
     }
@@ -172,15 +216,7 @@ export function MorphingHeader({ title, subtitle, badge, back, onBack, leftActio
       text.style.maxWidth = `${Math.min(width - 2 * GUTTER, room / TITLE_SCALE)}px`
       if (second) second.style.maxWidth = `${Math.min(width - 2 * GUTTER, room / SUBTITLE_SCALE)}px`
       shift = (start - GUTTER) * (rtl ? -1 : 1)
-      // Échelle au premier tiers : la montée droite, ou moins si le titre toucherait les actions de droite.
-      const straight = 1 - (1 - TITLE_SCALE) * FIT_RANGE
-      const size = text.offsetWidth
-      const fit = trailing && size ? (width - end - GUTTER - Math.abs(shift) * easeAcross(FIT_RANGE)) / size : straight
-      const fitted = Math.max(TITLE_SCALE, Math.min(straight, fit))
-      for (const element of [text, second]) {
-        setStyleVar(element, '--jo-morph-x', `${shift}px`)
-        setStyleVar(element, '--jo-morph-mid-scale', String(element === text ? fitted : 1 - (1 - SUBTITLE_SCALE) * FIT_RANGE))
-      }
+      for (const element of [text, second]) setStyleVar(element, '--jo-morph-x', `${shift}px`)
     }
     for (const element of [text, second, mark]) setStyleVar(element, '--jo-morph-range', `${range}px`)
     setStyleVar(text, '--jo-morph-y', `${rise}px`)
@@ -188,12 +224,26 @@ export function MorphingHeader({ title, subtitle, badge, back, onBack, leftActio
     setStyleVar(second, '--jo-morph-y', `${SUBTITLE_RISE}px`)
     setStyleVar(second, '--jo-morph-scale', String(SUBTITLE_SCALE))
     measure()
+    // Contenu et fenêtre : tout ce qui change ce qui dépasse.
+    const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fill)
+    const watch = () => {
+      sizes?.disconnect()
+      if (!scroller) return
+      for (const element of [scroller, ...scroller.children]) sizes?.observe(element)
+    }
+    const children = new MutationObserver(() => {
+      watch()
+      fill()
+    })
     if (scroller) {
       scroller.addEventListener('scroll', onScroll, { passive: true })
+      scroller.addEventListener(PAGES_EVENT, onPages)
       screen?.addEventListener('focusin', onFocus)
       screen?.addEventListener('focusout', onBlur)
       collapsed = compact || taken(document.activeElement)
       reserve()
+      watch()
+      children.observe(scroller, { childList: true })
       // L'animation ne naît qu'une fois la chronologie déclarée : créée avant (un recalcul de style forcé ailleurs),
       // elle reste en pause, sur Chromium comme sur WebKit.
       for (const element of [text, second, mark]) element?.setAttribute('data-armed', '')
@@ -203,7 +253,10 @@ export function MorphingHeader({ title, subtitle, badge, back, onBack, leftActio
     return () => {
       clearTimeout(expand)
       observer?.disconnect()
+      sizes?.disconnect()
+      children.disconnect()
       if (!scroller) return
+      scroller.removeEventListener(PAGES_EVENT, onPages)
       delete scroller.dataset.joMorph
       for (const element of [text, second, mark]) element?.removeAttribute('data-armed')
       scroller.removeEventListener('scroll', onScroll)
@@ -223,7 +276,11 @@ export function MorphingHeader({ title, subtitle, badge, back, onBack, leftActio
           {brand}
         </div>
       )}
-      <div ref={right} className="mr-3 ml-auto flex flex-none items-center gap-2 empty:mr-0">{rightAction}</div>
+      {/* Fond plein et fondu : un titre long passe dessous pendant sa montée, à vitesse constante. */}
+      <div
+        ref={right}
+        className="relative z-30 mr-3 ml-auto flex flex-none items-center gap-2 self-stretch bg-jo-bg empty:mr-0 has-[>*]:before:pointer-events-none has-[>*]:before:absolute has-[>*]:before:inset-y-0 has-[>*]:before:right-full has-[>*]:before:w-6 has-[>*]:before:bg-linear-to-r has-[>*]:before:from-jo-bg/0 has-[>*]:before:to-jo-bg"
+      >{rightAction}</div>
       {/* Après les actions dans le DOM, mais sans capter leurs clics (`pointer-events: none`). */}
       <h1 ref={heading} data-jo-morph-title className={cn('jo-morph-title', hasSubtitle && 'jo-morph-title-over')}>
         <span className="truncate">{title}</span>

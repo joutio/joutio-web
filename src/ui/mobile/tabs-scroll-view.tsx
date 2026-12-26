@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
+import { PAGES_EVENT, type PagesDetail } from './morphing-header'
 import { useParallaxScrollReset } from './parallax-screen'
 
 export type TabsScrollPage<T extends string> = {
@@ -34,6 +35,9 @@ export function TabsScrollView<T extends string>({ pages, value, onChange, onPos
    */
   const swiped = useRef<number | null>(null)
   const mounted = useRef(false)
+  /** Page dont la hauteur est appliquée, et application en attente de la fin du balayage. */
+  const shown = useRef<number | null>(null)
+  const settle = useRef<(() => void) | null>(null)
   const resetScroll = useParallaxScrollReset()
   const index = Math.max(0, pages.findIndex((page) => page.value === value))
 
@@ -65,22 +69,46 @@ export function TabsScrollView<T extends string>({ pages, value, onChange, onPos
     const element = scroller.current
     const page = element?.children[index]
     if (contained || !element || !(page instanceof HTMLElement)) return
-    const parent = element.parentElement
+    // Le conteneur qui défile, même à travers une colonne intermédiaire.
+    const parent = element.closest<HTMLElement>('.overflow-y-auto') ?? element.parentElement
     const update = () => {
-      // Sans hauteur, la page reprend sa taille naturelle : une page longue ne reste pas la référence.
-      if (fill) Object.assign(element.style, { height: '', paddingBottom: '', marginBottom: '' })
+      // Pendant le balayage la hauteur ne diminue pas : la page qui sort reste entière, rien ne saute sous le doigt.
+      if (Math.abs(Math.abs(element.scrollLeft) - index * element.clientWidth) > 1) {
+        element.style.height = `${Math.max(element.offsetHeight, page.offsetHeight)}px`
+        settle.current = update
+        return
+      }
+      settle.current = null
+      const changed = shown.current !== null && shown.current !== index
+      shown.current = index
+      // Sans hauteur ni minimum, la page reprend sa taille naturelle : une page longue ne reste pas la référence (WebKit
+      // rapporte sinon le minimum à la hauteur étirée du pager).
+      let natural = page.offsetHeight
+      if (fill) {
+        Object.assign(element.style, { height: '', paddingBottom: '', marginBottom: '' })
+        page.style.minHeight = '0'
+        natural = page.offsetHeight
+        page.style.minHeight = ''
+      }
+      const detail: PagesDetail = { height: 0 }
+      if (changed && parent) {
+        detail.height = element.offsetTop - parent.offsetTop + natural + (Number.parseFloat(getComputedStyle(parent).paddingBottom) || 0)
+        element.dispatchEvent(new CustomEvent(PAGES_EVENT, { bubbles: true, detail }))
+      }
+      apply(natural)
+      detail.keep?.()
+    }
+    const apply = (natural: number) => {
       if (!fill || !parent) {
-        element.style.height = `${page.offsetHeight}px`
+        element.style.height = `${natural}px`
         return
       }
       const style = getComputedStyle(parent)
-      const top = Number.parseFloat(style.paddingTop) || 0
       const bottom = Number.parseFloat(style.paddingBottom) || 0
-      // Sous un grand titre, la barre collée au-dessus des pages occupe aussi l'écran : seul le titre reste à défiler.
-      const docked = parent.dataset.joMorph !== undefined && element.previousElementSibling instanceof HTMLElement ? element.previousElementSibling.offsetHeight : 0
-      const room = parent.clientHeight - top - docked
-      if (page.offsetHeight > room - bottom) {
-        element.style.height = `${page.offsetHeight}px`
+      // Ce qui reste sous le pager, grand titre, barre collée et contenu au-dessus déduits.
+      const room = parent.clientHeight - (element.offsetTop - parent.offsetTop)
+      if (natural > room - bottom) {
+        element.style.height = `${natural}px`
         return
       }
       // Page courte : la zone balayable descend jusqu'en bas, marge du parent (place du bouton flottant) comprise, sans
@@ -99,6 +127,7 @@ export function TabsScrollView<T extends string>({ pages, value, onChange, onPos
     if (!element) return
     onPosition?.(element.scrollLeft / element.clientWidth)
     const current = Math.round(element.scrollLeft / element.clientWidth)
+    if (Math.abs(element.scrollLeft - current * element.clientWidth) < 2) settle.current?.()
     if (target.current !== null) {
       if (current === target.current && Math.abs(element.scrollLeft - current * element.clientWidth) < 2) target.current = null
       return
@@ -119,7 +148,7 @@ export function TabsScrollView<T extends string>({ pages, value, onChange, onPos
       className={cn('jo-no-scrollbar flex snap-x snap-mandatory overflow-x-auto', contained ? 'items-stretch' : 'shrink-0 grow items-start', 'overflow-y-hidden overscroll-x-contain [contain:inline-size] [-webkit-overflow-scrolling:touch]', className)}
     >
       {pages.map((page, pageIndex) => (
-        <section key={page.value} aria-hidden={pageIndex !== index} inert={pageIndex !== index} className={cn('w-full flex-none snap-start snap-always', fill && 'grid min-h-full', contained && 'min-h-0')}>
+        <section key={page.value} aria-hidden={pageIndex !== index} inert={pageIndex !== index} className={cn('w-full flex-none snap-start snap-always', fill && 'grid min-h-full [&>.jo-empty]:min-h-0', contained && 'min-h-0')}>
           {page.content}
         </section>
       ))}
