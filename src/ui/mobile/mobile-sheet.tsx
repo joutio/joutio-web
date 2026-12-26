@@ -1,9 +1,10 @@
 import { CaretLeftIcon, XIcon } from '@phosphor-icons/react'
-import { useCallback, useRef, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
 import { cn } from '../lib/cn'
 import { KeptWhileClosed } from '../lib/kept-while-closed'
 import { IconButton } from '../primitives/icon-button'
+import { pullAfterScroll } from './pull-after-scroll'
 import { layerInUse, SheetLayer } from './sheet-layer'
 import { useT } from '@/lib/i18n'
 
@@ -26,7 +27,7 @@ export type MobileSheetProps = {
 /**
  * Sheet rendue dans l'écran (absolute, sans portail : elle reste dans la colonne de `WebFrame`). Sur le web, le geste,
  * le voile, le focus et Échap viennent de Vaul (décision du 2026-11-12) : on la tire vers le bas pour la fermer, un
- * contenu qui défile ne la ferme qu'une fois revenu en haut. Une zone balayable horizontalement (carrousel) porte
+ * contenu qui défile ne la ferme qu'une fois revenu en haut, dans le même geste (`pullAfterScroll`). Une zone balayable horizontalement (carrousel) porte
  * `data-vaul-no-drag`. Un dialogue ouvert depuis la feuille se rend dans son calque (`SheetLayer`) : il reçoit clics et
  * focus, et Échap ou un toucher dans le dialogue ne ferment pas la feuille.
  */
@@ -35,6 +36,13 @@ export function MobileSheet({ open, onClose, title, subtitle, onBack, action, ta
   const layer = useRef<HTMLElement | null>(null)
   const onLayer = useCallback((node: HTMLElement | null) => {
     layer.current = node
+  }, [])
+  const close = useRef(onClose)
+  useLayoutEffect(() => {
+    close.current = onClose
+  })
+  const onScroller = useCallback((node: HTMLDivElement | null) => {
+    if (node) return pullAfterScroll(node, () => close.current())
   }, [])
   return (
     <Drawer.Root open={open} onOpenChange={(next) => !next && onClose()} noBodyStyles repositionInputs={false}>
@@ -65,7 +73,7 @@ export function MobileSheet({ open, onClose, title, subtitle, onBack, action, ta
             </span>
           </div>
         </div>
-        <div className={cn('jo-no-scrollbar min-h-0 flex-auto overflow-y-auto px-4', footer ? 'pb-2' : 'pb-4')}>{children}</div>
+        <div ref={onScroller} className={cn('jo-no-scrollbar min-h-0 flex-auto overflow-y-auto px-4', footer ? 'pb-2' : 'pb-4')}>{children}</div>
         {footer && <div className="flex-none px-4 pt-2 pb-4">{footer}</div>}
         </KeptWhileClosed>
         <SheetLayer onLayer={onLayer} />

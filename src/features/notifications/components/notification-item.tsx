@@ -47,8 +47,9 @@ export function NotificationItem({ notification, last }: { notification: Notific
 
   return (
     <NotificationRow
-      title={t(notificationTitleKey(notification), { name })}
-      sub={topic ? t('common.dotPair', { a: topic.name, b: when }) : when}
+      title={t(notificationTitleKey(notification), { name, topic: topic?.name ?? '' })}
+      // Le titre d'un ajout à une équipe nomme déjà le sujet.
+      sub={topic && notification.type !== 'TOPIC_MEMBER_ADDED' ? t('common.dotPair', { a: topic.name, b: when }) : when}
       icon={actor ? undefined : NOTIFICATION_ICONS[notification.type]}
       player={actor ? { name, src } : undefined}
       unread={!notification.read}

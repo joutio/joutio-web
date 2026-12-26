@@ -10,7 +10,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Segmented, ListRow, MobileTopBar, ModerationCard, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, ListRow, MorphingHeader, ModerationCard, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { reasonsLabel, reportsLabel } from '../lib/labels'
 import { errorText } from '@/shared/error'
@@ -63,7 +63,7 @@ export function ModerationPage() {
 
   if (moderation.isError && !first)
     return (
-      <Screen header={<MobileTopBar variant="inline" back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back} />}>
+      <Screen header={<MorphingHeader back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back} />}>
         <EmptyState
           className="pt-16"
           icon={WarningCircleIcon}
@@ -80,7 +80,7 @@ export function ModerationPage() {
 
   return (
     <Screen
-      header={<MobileTopBar variant="inline" back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back} />}
+      header={<MorphingHeader back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back} />}
     >
       <div className="flex min-h-full flex-col">
         <StickyBar className="flex-none px-4 pt-1 pb-3">

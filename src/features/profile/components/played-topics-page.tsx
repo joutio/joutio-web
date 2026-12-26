@@ -9,7 +9,7 @@ import { formatNumber } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, MobileTopBar, Screen, Skeleton, TopicRow, tokens } from '@/ui'
+import { Button, EmptyState, FeedFooter, MorphingHeader, Screen, Skeleton, TopicRow, tokens } from '@/ui'
 import { errorText } from '@/shared/error'
 
 /**
@@ -25,7 +25,7 @@ export function PlayedTopicsPage() {
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.me, { replace: true }))
 
   return (
-    <Screen header={<MobileTopBar variant="inline" back={t('nav.profile')} title={t('profile.playedTopics')} onBack={back} />} bottomNav={<TabNav active="profile" />}>
+    <Screen header={<MorphingHeader back={t('nav.profile')} title={t('profile.playedTopics')} onBack={back} />} bottomNav={<TabNav active="profile" />}>
       <div className="grid gap-4 px-4 pt-1 pb-8">
         {topics.isPending ? (
           <>

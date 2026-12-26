@@ -162,7 +162,7 @@ export function DuelPage() {
   const category = duel?.topic.category ?? 'GENERAL'
   const myName = duel?.me.player.pseudonym ?? ''
   const opponentName = bot ? t('duel.bot') : (duel?.opponent?.player.pseudonym ?? t('topic.opponent'))
-  const titleOf = (title: DuelScreen['myTitle'] | undefined) => (title ? { tier: title.tier, text: titleLabel({ tier: title.tier, topicName: title.topic?.name }, language) } : undefined)
+  const titleOf = (title: DuelScreen['myTitle'] | undefined) => (title ? { tier: title.tier, text: titleLabel({ tier: title.tier, topicName: title.topic?.name, custom: title.title }, language) } : undefined)
   const countryLabel = (code?: string | null) => (code ? `${countryFlag(code)} ${countryName(code, language)}` : undefined)
 
   // Adversaire sans connexion : compte à rebours jusqu'à son forfait, à l'horloge serveur, annoncé une seule fois.

@@ -2,13 +2,13 @@ import { contentOfPages } from '@joutio/client/core'
 import { useWorkshopQuestionsScreen, useWorkshopTopicScreen, type QuestionStatus, type WorkshopQuestionFilters, type WorkshopQuestionRow, workshopTopicName } from '@joutio/client/workshop'
 import { ArrowsDownUpIcon, ListChecksIcon, MagnifyingGlassIcon, PlusIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguageStore, useT, type MessageKey, type Translator } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, Chip, EmptyState, FeedFooter, FloatingButton, IconButton, ListRow, MobileSheet, MobileTopBar, Notice, ProgressBar, RadioGroup, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
+import { Button, Chip, EmptyState, FeedFooter, FloatingButton, IconButton, ListRow, MobileSheet, MorphingHeader, StickyBar, Notice, ProgressBar, RadioGroup, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
 import { useCreationQuota } from '../hooks/use-workshop'
 import { questionsLabel, reportsLabel, STATUS_LABEL } from '../lib/labels'
 import { FrozenNotice } from './frozen-notice'
@@ -72,7 +72,9 @@ export function QuestionsPage() {
   const quota = useCreationQuota()
   const [query, setQuery] = useState('')
   const q = useDebounced(query.trim(), 250)
-  const [status, setStatus] = useState<StatusFilter>('ALL')
+  // Mon sujet ouvre la liste d'un rédacteur déjà filtrée sur un statut.
+  const [params] = useSearchParams()
+  const [status, setStatus] = useState<StatusFilter>(() => STATUSES.find((value) => value === params.get('status')) ?? 'ALL')
   const [translation, setTranslation] = useState<TranslationFilter>('ALL')
   const [sort, setSort] = useState<QuestionSort>('RECENT')
   const [filterOpen, setFilterOpen] = useState(false)
@@ -111,23 +113,7 @@ export function QuestionsPage() {
           </FloatingButton>
         )
       }
-      header={
-        <>
-          <MobileTopBar
-            variant="inline"
-            back={t('workshop.topic')}
-            title={t('workshop.questions')}
-            subtitle={name}
-            onBack={back}
-          />
-          {(total > 0 || searching) && (
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-1 pb-2">
-              <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} />
-              <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
-            </div>
-          )}
-        </>
-      }
+      header={<MorphingHeader back={t('workshop.topic')} title={t('workshop.questions')} subtitle={name} onBack={back} />}
       overlay={
         <MobileSheet
           open={filterOpen}
@@ -152,6 +138,12 @@ export function QuestionsPage() {
         </MobileSheet>
       }
     >
+      {(total > 0 || searching) && (
+            <StickyBar search className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-1 pb-2">
+              <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} onCancel={() => setQuery('')} />
+              <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
+            </StickyBar>
+          )}
       <div className="grid gap-3 px-4 pt-1 pb-8">
         {list.isPending ? (
           [0, 1, 2, 3].map((index) => <Skeleton key={index} shape="row" />)

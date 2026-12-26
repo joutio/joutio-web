@@ -14,7 +14,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Segmented, MobileTopBar, PlayerRow, Screen, Skeleton, TabsScrollView } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, MorphingHeader, PlayerRow, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
 import { errorText } from '@/shared/error'
 
 type Tab = 'following' | 'followers'
@@ -119,25 +119,15 @@ export function SocialPage() {
   return (
     <Screen
       header={
-        <>
-          <MobileTopBar title={t('nav.social')} right={
-              <>
-                <NotificationBell />
-                <SettingsButton from="social" />
-              </>
-            } />
-          <div className="grid gap-3 px-4 pt-1 pb-2">
-            <Segmented tabs
-              label={t('social.tabs')}
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: 'following', label: t('social.following', { count: counts?.following ?? 0 }) },
-                { value: 'followers', label: t('social.followers', { count: counts?.followers ?? 0 }) },
-              ]}
-            />
-          </div>
-        </>
+        <MorphingHeader
+          title={t('nav.social')}
+          rightAction={
+            <>
+              <NotificationBell />
+              <SettingsButton from="social" />
+            </>
+          }
+        />
       }
       bottomNav={<TabNav active="social" />}
       overlay={
@@ -154,6 +144,19 @@ export function SocialPage() {
         </>
       }
     >
+      <StickyBar>
+        <div className="grid gap-3 px-4 pt-1 pb-2">
+          <Segmented tabs
+            label={t('social.tabs')}
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'following', label: t('social.following', { count: counts?.following ?? 0 }) },
+              { value: 'followers', label: t('social.followers', { count: counts?.followers ?? 0 }) },
+            ]}
+          />
+        </div>
+      </StickyBar>
       <TabsScrollView fill value={tab} onChange={setTab} pages={pages} />
     </Screen>
   )

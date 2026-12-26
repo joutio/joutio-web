@@ -12,7 +12,11 @@ import { errorText } from '@/shared/error'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
+/** Un sujet rédigé dit d'abord qui l'a créé : ce n'est pas celui du lecteur. */
 const topicSub = (item: WorkshopTopicItem, quota: CreationQuotaItem, t: ReturnType<typeof useT>) =>
+  item.role === 'WRITER' && item.creatorPseudonym ? `${t('workshop.byCreator', { name: item.creatorPseudonym })} · ${progressSub(item, quota, t)}` : progressSub(item, quota, t)
+
+const progressSub = (item: WorkshopTopicItem, quota: CreationQuotaItem, t: ReturnType<typeof useT>) =>
   item.status === 'DRAFT'
     ? t('workshop.draftSub', { count: item.questions, min: quota.minimumPlayableQuestions })
     : t(item.questions > 1 ? 'workshop.publishedSubMany' : 'workshop.publishedSubOne', { count: item.questions })

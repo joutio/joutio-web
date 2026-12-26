@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { FormTabs, type FormTabsProps } from './form-tabs'
-import { MobileTopBar } from './mobile-top-bar'
+import { MorphingHeader } from './morphing-header'
 import { Screen } from './screen'
 
 export type FormScreenProps<T extends string = string> = {
@@ -18,6 +18,8 @@ export type FormScreenProps<T extends string = string> = {
   tabs?: FormTabsProps<T>
   /** Les enfants occupent l’écran et gèrent leur mise en page (bannière pleine largeur, onglets à pastilles). */
   fill?: boolean
+  /** Rien ne défile d'un bloc (éditeur d'avatar) : le titre reste dans la barre. */
+  compact?: boolean
   children?: ReactNode
 }
 
@@ -25,10 +27,10 @@ export type FormScreenProps<T extends string = string> = {
  * Écran de formulaire (`formulaires.md` § FormScreen) : tout ce qui se saisit ou s'envoie a son écran, jamais une feuille.
  * `MobileTopBar` à chevron, champs qui défilent, envoi collé en bas, sans barre d'onglets.
  */
-export function FormScreen<T extends string>({ title, subtitle, back, onBack, footer, overlay, tabs, fill = false, children }: FormScreenProps<T>) {
+export function FormScreen<T extends string>({ title, subtitle, back, onBack, footer, overlay, tabs, fill = false, compact = false, children }: FormScreenProps<T>) {
   return (
     <Screen
-      header={<MobileTopBar variant="inline" back={back} title={title} subtitle={subtitle} onBack={onBack} />}
+      header={<MorphingHeader back={back} title={title} subtitle={subtitle} onBack={onBack} compact={compact} />}
       bottomBar={<div className="grid gap-2 px-4 py-2">{footer}</div>}
       overlay={overlay}
     >

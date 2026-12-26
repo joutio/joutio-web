@@ -1,7 +1,8 @@
 import { useRef, type ReactNode } from 'react'
-import { FloatingSlot } from './floating-slot'
+import { FLOATING_WITHOUT_NAV, FloatingSlot } from './floating-slot'
 import { cn } from '../lib/cn'
 import { setStyleVar } from '../lib/style-var'
+import { headerEdge } from './morphing-header'
 import { useBannerPresence, useGlobalBanner } from '../primitives/banner'
 
 export type ScreenProps = {
@@ -14,7 +15,7 @@ export type ScreenProps = {
   /** Barre fixe au-dessus de la bottom nav : action, ligne du joueur, etc. */
   bottomBar?: ReactNode
   bottomNav?: ReactNode
-  /** `FloatingButton` : en bas à droite du contenu, au-dessus de la barre basse, de la bottom nav ou de la safe area. */
+  /** `FloatingButton` : en bas à droite, au-dessus de la barre basse ou à la hauteur de la bottom nav, même absente. */
   floating?: ReactNode
   /**
    * Pied d'action d'un parcours sans navigation (connexion : Continuer) : sous le contenu, il porte lui-même la safe
@@ -40,21 +41,21 @@ export function Screen({ banner: own, header, bottomBar, bottomNav, floating, fo
     // Largeur « regular » (cadre web paysage, `jo-regular`, 2026-11-16) : la bottom nav passe en rail à gauche du contenu
     // (`flex-row-reverse` : l'ordre du DOM reste contenu puis navigation). Les overlays couvrent les deux.
     <div data-jo-screen className={cn('relative flex h-full flex-col overflow-hidden bg-jo-bg text-jo-text', bottomNav && 'jo-regular:flex-row-reverse', className)}>
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* Porte `--jo-header-edge` (écrit ici) et `--jo-tabs-dock` (écrit par `StickyBar`) : sœur de `main`, une écriture
           n'invalide que l'en-tête, jamais le contenu qui défile. */}
       <div ref={head} data-jo-screen-header className={cn('relative flex-none', !banner && 'pt-[var(--jo-safe-top,0px)]')}>
-        {banner}
+        {banner && <div className="pointer-events-auto relative z-30 bg-jo-bg">{banner}</div>}
         {header}
         {header && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-jo-border" style={{ opacity: 'calc(var(--jo-header-edge, 0) * (1 - var(--jo-tabs-dock, 0)))' }} />}
       </div>
       <main ref={main} onScroll={(event) => {
-        setStyleVar(head.current, '--jo-header-edge', String(Math.max(0, Math.min(1, event.currentTarget.scrollTop / 8))))
-      }} className={cn('jo-no-scrollbar min-h-0 flex-1 overflow-y-auto', !bottomNav && !bottomBar && !footer && 'pb-[var(--jo-safe-bottom,0px)]', floating && (!bottomNav && !bottomBar && !footer ? 'pb-[calc(var(--jo-safe-bottom,0px)+80px)]' : 'pb-20'))}>
+        setStyleVar(head.current, '--jo-header-edge', String(headerEdge(event.currentTarget)))
+      }} className={cn('jo-no-scrollbar min-h-0 flex-1 overflow-y-auto', !bottomNav && !bottomBar && !footer && 'pb-[var(--jo-safe-bottom,0px)]', floating && (!bottomNav && !bottomBar && !footer ? 'pb-[calc(var(--jo-safe-bottom,0px)+161px)] jo-regular:pb-[calc(var(--jo-safe-bottom,0px)+80px)]' : 'pb-20'))}>
         {children}
       </main>
       <div className="relative z-10 h-0 flex-none">
-        <FloatingSlot className={cn('right-4', !bottomNav && !bottomBar && !footer ? 'bottom-[calc(var(--jo-safe-bottom,0px)+16px)]' : 'bottom-4')}>{floating}</FloatingSlot>
+        <FloatingSlot className={cn('right-4', !bottomNav && !bottomBar && !footer ? FLOATING_WITHOUT_NAV : 'bottom-4')}>{floating}</FloatingSlot>
       </div>
       {/* Sans bottom nav, la barre basse porte la safe area : ses boutons ne passent jamais sous l'indicateur d'accueil.
           Filet haut `border` permanent (2026-11-19), défilement ou non. */}

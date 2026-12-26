@@ -12,7 +12,7 @@ import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, EmptyState, FloatingButton, ListRow, MobileSheet, MobileTopBar, PlayerRow, Screen, SearchField, Segmented, Skeleton, TabsScrollView } from '@/ui'
+import { Button, cn, EmptyState, FloatingButton, ListRow, MobileSheet, MorphingHeader, StickyBar, PlayerRow, Screen, SearchField, Segmented, Skeleton, TabsScrollView } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { errorText } from '@/shared/error'
 
@@ -95,7 +95,8 @@ export function TeamPage() {
   const page = (role: 'ADMIN' | 'WRITER') => {
     const list = members.filter((member) => (member.role === 'WRITER') === (role === 'WRITER'))
     return (
-      <div className="grid gap-4 px-4 pt-1 pb-24">
+      // Sans `content-start`, la grille étirée à la hauteur de l'écran (`fill`) distribue la place à ses lignes.
+      <div className={cn('grid gap-4 px-4 pt-1 pb-4', list.length > 0 && 'content-start')}>
         {list.length > 0 ? (
           <>
             <div className={CARD}>
@@ -153,21 +154,7 @@ export function TeamPage() {
 
   return (
     <Screen
-      header={
-        <>
-          <MobileTopBar
-          variant="inline"
-          back={t('workshop.topic')}
-          title={t('workshop.team')}
-          onBack={back}
-        />
-          {listed && (
-            <div className="px-4 pt-1 pb-3">
-              <Segmented tabs label={t('workshop.team')} options={tabs} value={tab} onChange={setTab} />
-            </div>
-          )}
-        </>
-      }
+      header={<MorphingHeader back={t('workshop.topic')} title={t('workshop.team')} onBack={back} />}
       floating={
         manage && tab === 'WRITER' ? (
           <FloatingButton
@@ -253,6 +240,11 @@ export function TeamPage() {
         </>
       }
     >
+      {listed && (
+        <StickyBar className="flex-none px-4 pt-1 pb-3">
+          <Segmented tabs label={t('workshop.team')} options={tabs} value={tab} onChange={setTab} />
+        </StickyBar>
+      )}
       {content()}
     </Screen>
   )

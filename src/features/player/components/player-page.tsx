@@ -94,7 +94,6 @@ export function PlayerPage() {
     <ParallaxScreen
       heroHeight={HERO_HEIGHT}
       centered
-      barTitleStart
       onBack={back}
       image={data?.bannerUrl ?? undefined}
       title={name}

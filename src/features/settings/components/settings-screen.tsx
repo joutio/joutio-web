@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { TabNav, TABS } from '@/features/shell'
 import { useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
-import { MobileTopBar, Screen, SectionHeader } from '@/ui'
+import { MorphingHeader, Screen, SectionHeader } from '@/ui'
 import { CARD, useSettingsOrigin } from '../lib/settings-options'
 
 /**
@@ -32,7 +32,7 @@ export function SettingsScreen({
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(target, { replace: true, state: { from } }))
   const label = parent?.label ?? (root ? t(origin?.label ?? 'nav.profile') : t('profile.settings'))
   return (
-    <Screen header={<MobileTopBar variant="inline" back={label} title={title} onBack={back} />} bottomNav={<TabNav active={from} />} overlay={overlay}>
+    <Screen header={<MorphingHeader back={label} title={title} onBack={back} />} bottomNav={<TabNav active={from} />} overlay={overlay}>
       <div className="grid gap-6 px-4 pt-2 pb-8">{children}</div>
     </Screen>
   )

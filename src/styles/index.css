@@ -207,12 +207,202 @@
 }
 
 /*
- * Le grand titre passe sous la barre, puis le petit y monte en fondu, au rythme du défilement (2026-12-26). Les
- * bornes viennent du titre mesuré par `ParallaxScreen` : `--jo-title-start` (défilement où il touche la barre) et
- * `--jo-title-length` (sa hauteur).
+ * Grand titre qui se replie dans la barre (`MorphingHeader`, 2026-12-26) : un seul élément, `transform` seulement. La
+ * rangée du grand titre est la première du contenu qui défile. `timeline-scope` : le titre est hors du conteneur.
  */
-.jo-parallax-title {
-  opacity: calc(1 - var(--jo-title-leave, 0));
+.jo-morph-title,
+.jo-morph-subtitle {
+  position: absolute;
+  inset-inline-start: 16px;
+  z-index: 20;
+  margin: 0;
+  width: max-content;
+  pointer-events: none;
+  transform-origin: left center;
+}
+
+.jo-morph-title {
+  inset-block-start: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Avec un sous-titre, les deux lignes se partagent la rangée. */
+.jo-morph-title-over {
+  inset-block-start: calc(100% + 5.5px);
+  height: 41px;
+}
+
+.jo-morph-subtitle {
+  inset-block-start: calc(100% + 46.5px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--jo-muted);
+}
+
+.jo-morph-title:dir(rtl),
+.jo-morph-subtitle:dir(rtl) {
+  transform-origin: right center;
+}
+
+.jo-morph-brand {
+  position: absolute;
+  inset-inline-start: 16px;
+  pointer-events: none;
+}
+
+/* Titre tenu replié (un champ a le focus). */
+.jo-morph:is([data-collapsed], [data-scrolled]) :is(.jo-morph-title, .jo-morph-subtitle) {
+  animation: none;
+  transform: translate(var(--jo-morph-x), var(--jo-morph-y)) scale(var(--jo-morph-scale));
+}
+
+.jo-morph:is([data-collapsed], [data-scrolled]) .jo-morph-brand {
+  animation: none;
+  opacity: 0;
+}
+
+/* Recherche (`StickyBar search`) : l'en-tête passe sous la barre d'état, qui reste opaque, et ne prend plus de toucher. */
+[data-jo-screen-header][data-searching] {
+  z-index: 20;
+  pointer-events: none;
+}
+
+[data-jo-screen-header][data-searching]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--jo-safe-top, 0px);
+  background: var(--jo-bg);
+  z-index: 30;
+}
+
+[data-jo-screen-header][data-searching] > [aria-hidden] {
+  display: none;
+}
+
+/* Sans chronologie de défilement : une bascule, pas de suivi image par image. */
+@supports not (animation-timeline: scroll()) {
+  .jo-morph-title,
+  .jo-morph-subtitle {
+    transition: transform 200ms ease-out;
+  }
+
+  .jo-morph-brand {
+    transition: opacity 200ms;
+  }
+
+  .jo-hero-name {
+    transform: translateY(calc(var(--jo-title-rise) * -1));
+  }
+
+  .jo-hero-name > h1 {
+    opacity: 0;
+    transform: translateX(var(--jo-title-x)) scale(var(--jo-title-scale));
+    transition: opacity 150ms;
+  }
+
+  .jo-hero-name[data-scrolled] > h1 {
+    opacity: 1;
+  }
+}
+
+/* Sous un grand titre, la barre est collée dès que le défilement l'atteint : repère avancé d'un pixel. */
+main[data-jo-morph]:not([data-jo-morph='0']) .jo-sticky-mark {
+  top: -1px;
+}
+
+main[data-jo-morph]::before {
+  content: '';
+  display: block;
+  height: var(--jo-morph-height);
+}
+
+/* Hors d'un `Screen` (vitrine), rien ne défile : la place du grand titre reste sous la barre. */
+.jo-morph:not([data-jo-screen] .jo-morph) {
+  margin-block-end: 52px;
+}
+
+@supports (animation-timeline: scroll()) {
+  [data-jo-screen]:has(> div > main[data-jo-morph]) {
+    timeline-scope: --jo-morph;
+  }
+
+  main[data-jo-morph] {
+    scroll-timeline: --jo-morph block;
+  }
+
+  :is(.jo-morph-title, .jo-morph-subtitle)[data-armed] {
+    animation: jo-morph 1ms linear both;
+    animation-timeline: --jo-morph;
+    animation-range: 0px var(--jo-morph-range);
+  }
+
+  .jo-morph-brand[data-armed] {
+    animation: jo-morph-brand 1ms linear both;
+    animation-timeline: --jo-morph;
+    animation-range: 0px var(--jo-morph-range);
+  }
+}
+
+/* Horizontal en sortie quadratique (le titre rejoint le bord avant d'arriver à sa hauteur), vertical linéaire. */
+@keyframes jo-morph {
+  15% {
+    transform: translate(calc(var(--jo-morph-x) * 0.2775), calc(var(--jo-morph-y) * 0.15))
+      scale(calc(1 - (1 - var(--jo-morph-mid-scale)) * 0.5));
+  }
+
+  30% {
+    transform: translate(calc(var(--jo-morph-x) * 0.51), calc(var(--jo-morph-y) * 0.3)) scale(var(--jo-morph-mid-scale));
+  }
+
+  50% {
+    transform: translate(calc(var(--jo-morph-x) * 0.75), calc(var(--jo-morph-y) * 0.5))
+      scale(calc(var(--jo-morph-mid-scale) - (var(--jo-morph-mid-scale) - var(--jo-morph-scale)) * 0.2857));
+  }
+
+  75% {
+    transform: translate(calc(var(--jo-morph-x) * 0.9375), calc(var(--jo-morph-y) * 0.75))
+      scale(calc(var(--jo-morph-mid-scale) - (var(--jo-morph-mid-scale) - var(--jo-morph-scale)) * 0.6429));
+  }
+
+  to {
+    transform: translate(var(--jo-morph-x), var(--jo-morph-y)) scale(var(--jo-morph-scale));
+  }
+}
+
+@keyframes jo-morph-brand {
+  50%,
+  to {
+    opacity: 0;
+  }
+}
+
+/*
+ * Titre d'un écran à image (`ParallaxScreen`, 2026-12-26) : un seul élément, posé sur la barre à sa place sur l'image,
+ * qui monte avec le contenu (`--jo-title-rise`) puis rejoint le bord et rétrécit sur la fin (`--jo-title-from`).
+ */
+.jo-hero-name {
+  position: absolute;
+  pointer-events: none;
+}
+
+.jo-hero-name > h1 {
+  margin: 0;
+  transform-origin: left center;
+}
+
+.jo-hero-name > h1:dir(rtl) {
+  transform-origin: right center;
 }
 
 .jo-parallax-scrim {
@@ -222,16 +412,6 @@
 /* Opaque avant que le contenu passe dessous. */
 .jo-parallax-bar {
   opacity: calc(var(--jo-parallax-progress) * 1.3);
-}
-
-.jo-parallax-bar-title {
-  opacity: var(--jo-title-enter, 0);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .jo-parallax-bar-title {
-    translate: 0 calc((1 - var(--jo-title-enter, 0)) * 12px);
-  }
 }
 
 /*
@@ -257,11 +437,27 @@
     animation-range: 0 var(--jo-parallax-hero);
   }
 
-  .jo-parallax-title {
-    opacity: 1;
-    animation: jo-parallax-title linear both;
+  .jo-hero-name {
+    animation: jo-hero-rise 1ms linear both;
     animation-timeline: --jo-parallax;
-    animation-range: var(--jo-title-start) calc(var(--jo-title-start) + var(--jo-title-length) * 0.6);
+    animation-range: 0px var(--jo-title-rise);
+  }
+
+  .jo-hero-slot {
+    visibility: hidden;
+  }
+
+  .jo-hero-eyebrow {
+    animation: jo-hero-fade 1ms linear both;
+    animation-timeline: --jo-parallax;
+    animation-range: 0px var(--jo-title-from);
+  }
+
+  /* Sortie quadratique : le titre s'écarte du retour avant d'arriver à sa hauteur. */
+  .jo-hero-name > h1 {
+    animation: jo-hero-collapse 1ms cubic-bezier(0.333, 0.667, 0.667, 1) both;
+    animation-timeline: --jo-parallax;
+    animation-range: var(--jo-title-from) var(--jo-title-rise);
   }
 
   .jo-parallax-bar {
@@ -269,20 +465,6 @@
     animation: jo-parallax-bar linear both;
     animation-timeline: --jo-parallax;
     animation-range: 0 var(--jo-parallax-distance);
-  }
-
-  .jo-parallax-bar-title {
-    opacity: 0;
-    translate: none;
-    animation: jo-parallax-bar-title linear both;
-    animation-timeline: --jo-parallax;
-    animation-range: var(--jo-title-start) calc(var(--jo-title-start) + var(--jo-title-length) * 0.6);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .jo-parallax-bar-title {
-      animation-name: jo-parallax-bar-title, jo-parallax-rise;
-    }
   }
 
   .jo-parallax-scrim {
@@ -310,29 +492,21 @@
   }
 }
 
-@keyframes jo-parallax-title {
+@keyframes jo-hero-fade {
   to {
     opacity: 0;
   }
 }
 
-@keyframes jo-parallax-bar-title {
-  from {
-    opacity: 0;
-  }
-
+@keyframes jo-hero-rise {
   to {
-    opacity: 1;
+    transform: translateY(calc(var(--jo-title-rise) * -1));
   }
 }
 
-@keyframes jo-parallax-rise {
-  from {
-    translate: 0 12px;
-  }
-
+@keyframes jo-hero-collapse {
   to {
-    translate: 0 0;
+    transform: translateX(var(--jo-title-x)) scale(var(--jo-title-scale));
   }
 }
 

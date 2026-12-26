@@ -10,7 +10,7 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { clearSession } from '@/lib/session'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { Button, CodeInput, EmptyState, MobileTopBar, Notice, Screen, tokens } from '@/ui'
+import { Button, CodeInput, EmptyState, MorphingHeader, Notice, Screen, tokens } from '@/ui'
 import { errorText } from '@/shared/error'
 
 /**
@@ -57,7 +57,7 @@ export function DeleteAccountPage() {
     )
 
   return (
-    <Screen header={<MobileTopBar variant="inline" back={t('profile.settings')} title={t('deletion.title')} onBack={back} />}>
+    <Screen header={<MorphingHeader back={t('profile.settings')} title={t('deletion.title')} onBack={back} />}>
       <div className="flex min-h-full flex-col gap-6 px-4 pt-4 pb-4">
         <Notice tone="error" title={t('deletion.warning')} message={summary} icon={WarningIcon} />
         <div className="jo-type-callout grid gap-3 text-pretty text-jo-muted">

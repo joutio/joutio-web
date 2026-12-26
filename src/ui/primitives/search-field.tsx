@@ -49,6 +49,9 @@ export function SearchField({
           onChange={(event) => onChange(event.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') event.currentTarget.parentElement?.parentElement?.querySelector<HTMLButtonElement>('[data-jo-search-cancel]')?.click()
+          }}
           className="jo-type-body min-w-0 flex-1 bg-transparent text-jo-text outline-none placeholder:text-jo-muted [&::-webkit-search-cancel-button]:hidden"
         />
         {value !== '' && (
@@ -61,7 +64,17 @@ export function SearchField({
         )}
       </div>
       {onCancel && engaged && (
-        <Button variant="plain" size="S" onClick={onCancel}>
+        <Button
+          variant="plain"
+          size="S"
+          data-jo-search-cancel=""
+          // Le champ garde le focus jusqu'au toucher : sinon « Annuler » disparaît avant d'être pressé.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            onCancel()
+            input.current?.blur()
+          }}
+        >
           {t('topic.cancel')}
         </Button>
       )}

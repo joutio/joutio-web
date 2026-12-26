@@ -9,7 +9,7 @@ import { useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton, TitleRow, tokens } from '@/ui'
+import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, MorphingHeader, RadioGroup, Screen, SectionHeader, Skeleton, TitleRow, tokens } from '@/ui'
 import { titleLabel } from '../lib/ranks'
 import { errorText } from '@/shared/error'
 
@@ -54,12 +54,11 @@ export function TitlesPage() {
   return (
     <Screen
       header={
-        <MobileTopBar
-          variant="inline"
+        <MorphingHeader
           back={t('nav.profile')}
           title={t('titles.title')}
           onBack={back}
-          right={
+          rightAction={
             hasTitles && !failed ? (
               <IconButton
                 icon={SlidersHorizontalIcon}

@@ -8,7 +8,7 @@ import { readServerNow } from '@/lib/realtime'
 import { showDialog } from '@/shared/dialog'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, MobileTopBar, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, IconButton, MorphingHeader, Screen, SectionHeader, Skeleton } from '@/ui'
 import { awaitingAnswer, dayOf, type NotificationDay } from '../lib/inbox'
 import { NotificationItem } from './notification-item'
 import { errorText, toastError } from '@/shared/error'
@@ -76,12 +76,11 @@ export function NotificationsPage() {
   return (
     <Screen
       header={
-        <MobileTopBar
-          variant="inline"
+        <MorphingHeader
           back={t('nav.home')}
           title={t('home.notifications')}
           onBack={back}
-          right={
+          rightAction={
             <>
               <IconButton icon={ChecksIcon} label={t('notifications.readAll')} variant="plain" tone="accent" disabled={!anyUnread || removeAll.isPending} loading={readAll.isPending} onClick={() => readAll.mutate(undefined, { onError: (error) => toastError(error, t('notifications.readAllError')) })} />
               <IconButton icon={TrashIcon} label={t('notifications.clear')} variant="plain" tone="destructive" disabled={inbox.isPending || failed || items.length === 0 || readAll.isPending} loading={removeAll.isPending} onClick={confirmClear} />

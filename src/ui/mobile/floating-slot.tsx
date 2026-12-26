@@ -2,6 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 
 /**
+ * Sans bottom nav ni barre basse, le bouton flottant reste à la hauteur qu'il aurait au-dessus de la nav (80 px et son
+ * filet, puis 16 px) : même place sur tous les écrans. En largeur « regular », la nav est un rail et ne prend rien en bas.
+ */
+export const FLOATING_WITHOUT_NAV = 'bottom-[calc(var(--jo-safe-bottom,0px)+97px)] jo-regular:bottom-[calc(var(--jo-safe-bottom,0px)+16px)]'
+
+/**
  * Emplacement flottant d'un écran. Il garde ce qu'il montrait le temps de la sortie : entrée et sortie sont animées
  * (`jo-float-in`, `jo-float-out`).
  */

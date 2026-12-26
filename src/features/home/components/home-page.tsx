@@ -23,10 +23,9 @@ import {
   Segmented,
   TabsScrollView,
   Logo,
-  PlayerName,
   Pill,
   Rail,
-  Screen,
+  MorphingHeader, PremiumBadge, Screen,
   SectionHeader,
   Skeleton,
   StickyBar,
@@ -215,9 +214,9 @@ function Loading() {
 }
 
 /**
- * Accueil (`design/specs/screens/accueil.md`, lab `/screens/accueil?view=compact`) : barre fixe (logo, recherche,
- * cloche), bonjour + rang + série qui défilent, onglets « Pour toi » / « Suivis » / « Création » collés sous la barre. Une fois
- * collés, « Bonjour X » apparaît dans la barre. Toucher Accueil dans la bottom nav remonte en haut.
+ * Accueil (`design/specs/screens/accueil.md`, lab `/screens/accueil?view=compact`)  : le salut est le grand titre (`MorphingHeader`), le logo tient la barre avec la
+ * recherche, la cloche et les réglages ; rang et série défilent, onglets « Pour toi » / « Suivis » / « Création » collés
+ * sous la barre. Toucher Accueil dans la bottom nav remonte en haut.
  */
 export function HomePage() {
   const appBanner = useAppBanner()
@@ -226,7 +225,6 @@ export function HomePage() {
   const home = useHomeScreen()
   const moderation = useShellScreen().data?.moderationBadge
   const [tab, setTab] = useTabParam(TABS, 'for-you')
-  const [stuck, setStuck] = useState(false)
   const { anchor, toThreshold, toTop } = useStickyAnchor()
   const changeTab = (next: Tab) => {
     // L'onglet est dans l'URL (`/?tab=creation`) : le retour de l'atelier rouvre Création.
@@ -245,43 +243,37 @@ export function HomePage() {
     <Screen
       banner={appBanner}
       header={
-        <header className="grid min-h-[var(--jo-size-top-bar)] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 pr-3 pl-4">
-          {/* Au scroll, le salut monte dans la barre et prend la place du logo (`accueil.md` § 7). */}
-          <div className="grid min-w-0 items-center">
-            <span aria-hidden={stuck} className={`jo-transition col-start-1 row-start-1 ${stuck ? 'pointer-events-none -translate-y-2 opacity-0' : 'opacity-100'}`}>
-              <Logo variant="lockup" size={28} />
-            </span>
-            <span aria-hidden={!stuck} className={`jo-transition col-start-1 row-start-1 min-w-0 ${stuck ? 'opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}`}>
-              <PlayerName name={greeting} premium={premium} className="jo-type-headline" />
-            </span>
-          </div>
-          <div className="flex items-center gap-2 justify-self-end">
-            <IconButton icon={MagnifyingGlassIcon} label={t('home.search')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.search)} />
-            <NotificationBell />
-            <IconButton icon={GearSixIcon} label={t('profile.settings')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.settings, { state: { from: 'home' } })} />
-          </div>
-        </header>
+        // Le salut est le grand titre : le logo tient la barre au repos, puis s'efface quand le titre y monte.
+        <MorphingHeader
+          title={greeting}
+          badge={premium ? <PremiumBadge size={28} /> : undefined}
+          brand={<Logo variant="lockup" size={28} />}
+          rightAction={
+            <>
+              <IconButton icon={MagnifyingGlassIcon} label={t('home.search')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.search)} />
+              <NotificationBell />
+              <IconButton icon={GearSixIcon} label={t('profile.settings')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.settings, { state: { from: 'home' } })} />
+            </>
+          }
+        />
       }
       bottomNav={<TabNav active="home" onReselect={toTop} />}
       floating={tab === 'creation' ? <CreateTopicButton /> : undefined}
     >
       <div className="flex min-h-full flex-col">
-        <div className="grid gap-2 px-4 pt-3 pb-2">
-          <PlayerName as="h1" name={greeting} premium={premium} badgeSize={22} className="jo-type-title-2" />
-          {(tier || streak > 0) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {tier && rating !== null && (
-                <Badge variant="tier" tier={tier}>
-                  {t('common.dotPair', { a: tokens.tier[tier].label, b: rating })}
-                </Badge>
-              )}
-              {/* Série de jours actifs en cours (`HomeScreen.streak`). */}
-              {streak > 0 && <Pill icon={FireIcon}>{t(streak > 1 ? 'home.streakMany' : 'home.streakOne', { count: streak })}</Pill>}
-            </div>
-          )}
-        </div>
+        {(tier || streak > 0) && (
+          <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-2">
+            {tier && rating !== null && (
+              <Badge variant="tier" tier={tier}>
+                {t('common.dotPair', { a: tokens.tier[tier].label, b: rating })}
+              </Badge>
+            )}
+            {/* Série de jours actifs en cours (`HomeScreen.streak`). */}
+            {streak > 0 && <Pill icon={FireIcon}>{t(streak > 1 ? 'home.streakMany' : 'home.streakOne', { count: streak })}</Pill>}
+          </div>
+        )}
         <div ref={anchor} />
-        <StickyBar className="px-4 py-2" onStuckChange={setStuck}>
+        <StickyBar className="px-4 py-2">
           <Segmented tabs
             label={t('home.tabs')}
             options={[

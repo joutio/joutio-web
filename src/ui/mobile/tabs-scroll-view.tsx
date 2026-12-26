@@ -67,9 +67,25 @@ export function TabsScrollView<T extends string>({ pages, value, onChange, onPos
     if (contained || !element || !(page instanceof HTMLElement)) return
     const parent = element.parentElement
     const update = () => {
-      if (fill) element.style.height = ''
-      const height = fill && parent ? Math.max(page.offsetHeight, parent.clientHeight) : page.offsetHeight
-      element.style.height = `${height}px`
+      // Sans hauteur, la page reprend sa taille naturelle : une page longue ne reste pas la référence.
+      if (fill) Object.assign(element.style, { height: '', paddingBottom: '', marginBottom: '' })
+      if (!fill || !parent) {
+        element.style.height = `${page.offsetHeight}px`
+        return
+      }
+      const style = getComputedStyle(parent)
+      const top = Number.parseFloat(style.paddingTop) || 0
+      const bottom = Number.parseFloat(style.paddingBottom) || 0
+      // Sous un grand titre, la barre collée au-dessus des pages occupe aussi l'écran : seul le titre reste à défiler.
+      const docked = parent.dataset.joMorph !== undefined && element.previousElementSibling instanceof HTMLElement ? element.previousElementSibling.offsetHeight : 0
+      const room = parent.clientHeight - top - docked
+      if (page.offsetHeight > room - bottom) {
+        element.style.height = `${page.offsetHeight}px`
+        return
+      }
+      // Page courte : la zone balayable descend jusqu'en bas, marge du parent (place du bouton flottant) comprise, sans
+      // déplacer le contenu ni créer de défilement.
+      Object.assign(element.style, { height: `${room}px`, paddingBottom: `${bottom}px`, marginBottom: `-${bottom}px` })
     }
     update()
     const observer = new ResizeObserver(update)
@@ -100,7 +116,7 @@ export function TabsScrollView<T extends string>({ pages, value, onChange, onPos
     <div
       ref={scroller}
       onScroll={onScroll}
-      className={cn('jo-no-scrollbar flex snap-x snap-mandatory overflow-x-auto', contained ? 'items-stretch' : 'items-start', 'overflow-y-hidden overscroll-x-contain [contain:inline-size] [-webkit-overflow-scrolling:touch]', className)}
+      className={cn('jo-no-scrollbar flex snap-x snap-mandatory overflow-x-auto', contained ? 'items-stretch' : 'shrink-0 grow items-start', 'overflow-y-hidden overscroll-x-contain [contain:inline-size] [-webkit-overflow-scrolling:touch]', className)}
     >
       {pages.map((page, pageIndex) => (
         <section key={page.value} aria-hidden={pageIndex !== index} inert={pageIndex !== index} className={cn('w-full flex-none snap-start snap-always', fill && 'grid min-h-full', contained && 'min-h-0')}>

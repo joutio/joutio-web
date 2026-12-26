@@ -1,4 +1,4 @@
-import { CheckIcon, FlagIcon, LightningIcon, ShieldWarningIcon, SwordIcon, UserPlusIcon, WarningIcon, XIcon, type Icon } from '@phosphor-icons/react'
+import { CheckIcon, FlagIcon, LightningIcon, ShieldWarningIcon, SwordIcon, UserPlusIcon, UsersThreeIcon, WarningIcon, XIcon, type Icon } from '@phosphor-icons/react'
 import type { MessageKey } from '@/lib/i18n'
 import type { NotificationItem, NotificationType } from '@joutio/client/account'
 
@@ -11,6 +11,7 @@ export const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
   WIZZ: LightningIcon,
   QUESTION_REPORTED: FlagIcon,
   TOPIC_UNPUBLISHED: WarningIcon,
+  TOPIC_MEMBER_ADDED: UsersThreeIcon,
   ACCOUNT_SUSPENDED: ShieldWarningIcon,
 }
 
@@ -22,10 +23,12 @@ const TITLES: Record<NotificationType, MessageKey> = {
   WIZZ: 'notifications.wizz',
   QUESTION_REPORTED: 'notifications.reported',
   TOPIC_UNPUBLISHED: 'notifications.drafted',
+  TOPIC_MEMBER_ADDED: 'notifications.teamAdded',
   ACCOUNT_SUSPENDED: 'notifications.suspended',
 }
 
 /** Libellé d'une notification (boîte et toast) ; une revanche a le sien. */
-export function notificationTitleKey(notification: Pick<NotificationItem, 'type' | 'gameId'>): MessageKey {
+export function notificationTitleKey(notification: Pick<NotificationItem, 'type' | 'gameId' | 'topic'>): MessageKey {
+  if (notification.type === 'TOPIC_MEMBER_ADDED' && !notification.topic) return 'notifications.teamAddedSomeTopic'
   return notification.type === 'CHALLENGE_RECEIVED' && notification.gameId ? 'notifications.rematch' : TITLES[notification.type]
 }

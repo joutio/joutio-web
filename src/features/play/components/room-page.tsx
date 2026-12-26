@@ -31,7 +31,7 @@ import { selectUserId, useSessionStore } from '@/lib/session'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { botTier, tierOf } from '@/shared/tier'
-import { Button, EmptyState, MobileTopBar, Pill, PreparationSteps, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
+import { Button, EmptyState, MorphingHeader, Pill, PreparationSteps, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
 import { toastError } from '@/shared/error'
 import { errorText } from '@/shared/error'
 
@@ -60,7 +60,7 @@ function Page({ bottomBar, children }: { bottomBar?: ReactNode; children: ReactN
   const t = useT()
   const back = useBack()
   return (
-    <Screen header={<MobileTopBar variant="inline" title={t('room.title')} back={t('topic.back')} onBack={back} />} bottomBar={bottomBar}>
+    <Screen header={<MorphingHeader title={t('room.title')} back={t('topic.back')} onBack={back} />} bottomBar={bottomBar}>
       {children}
     </Screen>
   )

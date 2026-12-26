@@ -23,7 +23,10 @@ import { useBack } from '@/shared/use-back'
 import { Button, EmptyState, ListRow, Notice, ParallaxScreen, Pill, ProgressBar, SectionHeader, Skeleton, tokens } from '@/ui'
 import { useCreationQuota, useWorkshopCommand } from '../hooks/use-workshop'
 import { FrozenNotice } from './frozen-notice'
+import { LeaveTopicButton } from './leave-topic-button'
+import { QuestionStatusIcon } from './question-status'
 import { TopicImageSheet, UniverseSheet } from './workshop-sheets'
+import { WriterTeam } from './writer-team'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
@@ -34,7 +37,8 @@ type Sheet = 'universe' | 'image' | 'pictogram'
  * nav. En-tête en parallaxe comme la Fiche sujet, statut (et rôle s'il n'est pas créateur) ; Sujet (nom FR/EN,
  * description, univers, vignette, pictogramme, titres) et Contenu (Questions, Équipe, Modération) ; en bas, l'avancement
  * « n / 7 » puis Publier, et Supprimer le brouillon, ou Repasser en brouillon. Chaque bouton suit les `actions` que le
- * serveur accorde au lecteur ; un rédacteur ne voit que Questions.
+ * serveur accorde au lecteur ; Un rédacteur voit son rôle, Questions, le sort de ses
+ * propres questions et l'équipe en lecture seule. Tout membre hors créateur peut quitter le sujet.
  */
 export function MyTopicPage() {
   const t = useT()
@@ -101,6 +105,8 @@ export function MyTopicPage() {
   const draft = data.status === 'DRAFT'
   const can = (action: TopicAction) => data.actions.includes(action)
   const manager = data.role === 'CREATOR' || data.role === 'ADMIN'
+  const writer = data.role === 'WRITER'
+  const own = data.ownQuestions
   // Gel (`creation.md` § 3) : les lignes du sujet restent visibles mais ne s'ouvrent plus.
   const editable = can('EDIT')
   const { playable } = data
@@ -139,7 +145,6 @@ export function MyTopicPage() {
 
   return (
     <ParallaxScreen
-      barTitleStart
       image={data.bannerUrl ?? undefined}
       title={name}
       eyebrow={category ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
@@ -216,6 +221,7 @@ export function MyTopicPage() {
       <div className="grid gap-6 px-4 pt-2 pb-8">
         {data.frozen && quota && <FrozenNotice quota={quota} />}
         {data.closed && <Notice tone="error" title={t('workshop.closedTitle')} message={t('workshop.closedText', { reason: data.closedReason || '—' })} />}
+        {writer && <p className="jo-type-callout m-0 text-pretty text-jo-muted">{t('workshop.writerHint')}</p>}
         {manager && (
           <section className="grid gap-3">
             <SectionHeader title={t('workshop.topic')} />
@@ -270,6 +276,32 @@ export function MyTopicPage() {
             {manager && <ListRow icon={ShieldCheckIcon} label={t('workshop.moderation')} control="chevron" badge={data.moderationTodo} onClick={() => void navigate(ROUTES.topicModeration(topicId))} last />}
           </div>
         </section>
+        {writer && own && (
+          <section className="grid gap-3">
+            <SectionHeader title={t('workshop.myQuestions')} />
+            <div className={CARD}>
+              {(
+                [
+                  { status: 'PENDING', label: 'workshop.myPending', count: own.pending },
+                  { status: 'APPROVED', label: 'workshop.myApproved', count: own.approved },
+                  { status: 'REJECTED', label: 'workshop.myRejected', count: own.rejected },
+                ] as const
+              ).map((row, index) => (
+                <ListRow
+                  key={row.status}
+                  leading={<QuestionStatusIcon status={row.status} />}
+                  label={t(row.label)}
+                  control="chevron"
+                  value={String(row.count)}
+                  onClick={() => void navigate(`${ROUTES.topicQuestions(topicId)}?status=${row.status}`)}
+                  last={index === 2}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+        {writer && <WriterTeam members={data.members} />}
+        {can('LEAVE') && <LeaveTopicButton topicId={topicId} name={name} />}
       </div>
     </ParallaxScreen>
   )

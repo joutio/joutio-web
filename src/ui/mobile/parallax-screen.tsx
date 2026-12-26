@@ -4,7 +4,7 @@ import { cn } from '../lib/cn'
 import { setStyleVar, supportsScrollTimeline } from '../lib/style-var'
 import { OfficialBadge, PremiumBadge } from '../brand/premium-badge'
 import { useBannerPresence, useGlobalBanner } from '../primitives/banner'
-import { PlayerName } from '../primitives/player-name'
+import { FLOATING_WITHOUT_NAV } from './floating-slot'
 import { IconButton } from '../primitives/icon-button'
 import { tokens } from '../tokens.generated'
 import { useT } from '@/lib/i18n'
@@ -13,6 +13,10 @@ import { useT } from '@/lib/i18n'
 const HERO_HEIGHT = 320
 /** Hauteur de la barre repliée, jeton `size.topBar` (64 px, toutes plateformes). */
 const BAR_HEIGHT = tokens.size.topBar
+/** Taille du titre replié dans la barre. */
+const COLLAPSED_SIZE = 17
+/** Fin de la montée pendant laquelle le titre rejoint le bord et rétrécit. */
+const COLLAPSE_LENGTH = 80
 
 /** Ramène le scroll au point où le bloc `sticky` se colle, s'il est dépassé. */
 const ParallaxScrollContext = createContext<(() => void) | null>(null)
@@ -32,8 +36,6 @@ export type ParallaxScreenProps = {
   eyebrow?: ReactNode
   /** Titre centré sur l'image, pour une identité plutôt qu'un sujet. */
   centered?: boolean
-  /** Titre de la barre compacte à gauche, pour laisser la place à plusieurs actions. */
-  barTitleStart?: boolean
   /** `false` sur un onglet, qui n'a pas d'écran précédent. */
   back?: boolean
   onBack?: () => void
@@ -62,7 +64,7 @@ export type ParallaxScreenProps = {
  * Écran à en-tête image : l'image glisse en parallaxe et se replie en barre compacte, le bloc `sticky`
  * reste accroché dessous. `right` garde les mêmes boutons sur l'image et sur la barre. Reprend le « Details Header » de sticky-parallax-header.
  */
-export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium = false, official = false, eyebrow, centered = false, barTitleStart = false, back = true, onBack, right, intro, sticky, floating, bottomBar, bottomNav, overlay, banner: own, className, children }: ParallaxScreenProps) {
+export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium = false, official = false, eyebrow, centered = false, back = true, onBack, right, intro, sticky, floating, bottomBar, bottomNav, overlay, banner: own, className, children }: ParallaxScreenProps) {
   const t = useT()
   const global = useGlobalBanner()
   const banner = useBannerPresence(global ?? own)
@@ -73,6 +75,12 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
   const heroImage = useRef<HTMLImageElement>(null)
   const heroTitle = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
+  const slot = useRef<HTMLSpanElement>(null)
+  const mover = useRef<HTMLDivElement>(null)
+  const name = useRef<HTMLHeadingElement>(null)
+  const leading = useRef<HTMLSpanElement>(null)
+  const trailing = useRef<HTMLSpanElement>(null)
+  const rebound = useRef(false)
 
   // Le contenu remplit juste l'espace sous le bloc collé : assez pour replier, sans scroll à vide.
   useLayoutEffect(() => {
@@ -91,27 +99,43 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     return () => observer.disconnect()
   }, [])
 
-  // Passage du titre sous la barre, mesuré (`index.css`) : la typographie suit la largeur et le titre peut tenir sur
-  // deux lignes. Écrit à la mise en page seulement, jamais pendant le défilement.
-  const titleStart = useRef(0)
-  const titleLength = useRef(1)
+  // Le titre est un seul élément, posé sur la barre à la place qu'un gabarit lui réserve sur l'image : il monte avec le
+  // contenu puis reste dans la barre, à gauche. Mesuré à la mise en page seulement, jamais pendant le défilement.
+  const travel = useRef({ rise: 1 })
   useLayoutEffect(() => {
     const block = heroTitle.current
-    const heading = block?.querySelector('h1')
+    const place = slot.current
+    const box = mover.current
+    const heading = name.current
     const top = bar.current
     const root = main.current?.closest<HTMLElement>('.jo-parallax')
-    if (!block || !heading || !top || !root) return
+    if (!block || !place || !box || !heading || !top || !root) return
     const update = () => {
-      titleStart.current = Math.max(0, block.offsetTop + heading.offsetTop - top.offsetHeight)
-      titleLength.current = heading.offsetHeight
-      root.style.setProperty('--jo-title-start', `${titleStart.current}px`)
-      root.style.setProperty('--jo-title-length', `${titleLength.current}px`)
+      const rtl = getComputedStyle(heading).direction === 'rtl'
+      const start = back && leading.current ? (rtl ? top.offsetWidth - leading.current.offsetLeft : leading.current.offsetLeft + leading.current.offsetWidth) + 8 : 16
+      const actions = trailing.current?.offsetWidth ?? 0
+      const end = actions ? actions + 12 + 8 : 16
+      const scale = Math.min(1, COLLAPSED_SIZE / (Number.parseFloat(getComputedStyle(heading).fontSize) || COLLAPSED_SIZE))
+      // Un titre long est tronqué dès l'image, à ce que la barre saura loger une fois réduit.
+      const max = `${Math.min(block.clientWidth, (top.offsetWidth - start - end) / scale)}px`
+      place.style.maxWidth = max
+      heading.style.maxWidth = max
+      const x = block.offsetLeft + place.offsetLeft
+      const y = block.offsetTop + place.offsetTop
+      Object.assign(box.style, { left: `${x}px`, top: `${y}px`, width: `${place.offsetWidth}px`, height: `${place.offsetHeight}px` })
+      const rise = Math.max(1, y + place.offsetHeight / 2 - (top.offsetHeight - BAR_HEIGHT / 2))
+      const shift = rtl ? top.offsetWidth - start - (x + place.offsetWidth) : start - x
+      travel.current = { rise }
+      setStyleVar(root, '--jo-title-rise', `${rise}px`)
+      setStyleVar(root, '--jo-title-from', `${Math.max(0, rise - COLLAPSE_LENGTH)}px`)
+      setStyleVar(heading, '--jo-title-x', `${shift}px`)
+      setStyleVar(heading, '--jo-title-scale', String(scale))
     }
     update()
     const observer = new ResizeObserver(update)
-    observer.observe(block)
+    for (const element of [block, place, trailing.current]) if (element) observer.observe(element)
     return () => observer.disconnect()
-  }, [title])
+  }, [title, back])
 
   const resetScroll = useCallback(() => {
     const scroller = main.current
@@ -138,14 +162,14 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       setStyleVar(element, '--jo-tabs-dock', dock)
       setStyleVar(element, '--jo-header-edge', edge)
     }
+    // Au rebond, le titre descend avec l'image. Sans `animation-timeline`, celui de l'image défile avec elle et celui de
+    // la barre apparaît une fois l'autre arrivé. Écritures aux seuls changements d'état.
+    if ((top < 0 || rebound.current) && mover.current) mover.current.style.translate = top < 0 ? `0 ${-top}px` : ''
+    rebound.current = top < 0
+    if (!supportsScrollTimeline) mover.current?.toggleAttribute('data-scrolled', top >= travel.current.rise)
     if (supportsScrollTimeline) return
     setStyleVar(heroImage.current, '--jo-parallax-scroll', `${top}px`)
-    setStyleVar(heroTitle.current, '--jo-parallax-progress', String(progress))
     setStyleVar(bar.current, '--jo-parallax-progress', String(progress))
-    // Passage du titre sous la barre (`index.css`, mêmes bornes que les règles pilotées par le défilement).
-    const passage = String(Math.min(1, Math.max(0, (top - titleStart.current) / (titleLength.current * 0.6))))
-    setStyleVar(heroTitle.current, '--jo-title-leave', passage)
-    setStyleVar(bar.current, '--jo-title-enter', passage)
   }
 
   const barHeight = `calc(var(--jo-safe-top, 0px) + ${BAR_HEIGHT}px)`
@@ -167,13 +191,14 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
           {image && <img ref={heroImage} src={image} alt="" className="jo-parallax-image absolute inset-0 size-full object-cover" />}
           <div className="absolute inset-0 bg-linear-to-t from-jo-bg via-jo-bg/40 to-transparent" />
           {/* Identité centrée (Profil, Fiche joueur) : 24 px entre l'avatar, dont le cadre de rang déborde, et le pseudonyme. */}
-          <div ref={heroTitle} className={cn('jo-parallax-title absolute inset-x-4 bottom-3 grid', centered ? 'gap-6 justify-items-center text-center' : 'gap-1')}>
-            {eyebrow && <div className="jo-type-caption font-semibold">{eyebrow}</div>}
-            <h1 className={cn('jo-type-title-1 text-balance', (premium || official) && 'flex items-center gap-1', premium && centered && 'justify-center')}>
-              {title}
+          <div ref={heroTitle} className={cn('absolute inset-x-4 bottom-3 grid', centered ? 'gap-6 justify-items-center text-center' : 'gap-1')}>
+            {eyebrow && <div className="jo-hero-eyebrow jo-type-caption font-semibold">{eyebrow}</div>}
+            {/* Gabarit du titre : il en réserve la place, le titre lui-même est sur la barre. */}
+            <span ref={slot} aria-hidden className={cn('jo-hero-slot jo-type-title-1 flex min-w-0 items-center gap-1', centered && 'justify-center')}>
+              <span className="line-clamp-2 min-w-0 text-balance">{title}</span>
               {premium && <PremiumBadge size={22} />}
               {official && <OfficialBadge size={22} />}
-            </h1>
+            </span>
           </div>
         </div>
         {intro && <div className="px-4 pt-1 pb-2">{intro}</div>}
@@ -186,11 +211,12 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
             </div>
           </>
         )}
-        <div ref={content}>
+        {/* Colonne : des onglets à balayer (`TabsScrollView`) s'étirent jusqu'en bas, même sous une page courte. */}
+        <div ref={content} className="flex flex-col">
           <ParallaxScrollContext.Provider value={context}>{children}</ParallaxScrollContext.Provider>
         </div>
       </main>
-      {floating && <div className="absolute right-4 bottom-4 z-10">{floating}</div>}
+      {floating && <div className={cn('absolute right-4 z-10', !bottomNav && !bottomBar ? FLOATING_WITHOUT_NAV : 'bottom-4')}>{floating}</div>}
       </div>
       <div ref={bar} className="pointer-events-none absolute inset-x-0 top-0 z-20" style={{ height: barHeight }}>
         {/* La barre d'état reste lisible sur n'importe quelle image : voile épinglé à l'écran, qui ne suit ni le tiré ni
@@ -198,14 +224,16 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
         <div aria-hidden className="jo-parallax-scrim absolute inset-x-0 top-0 h-28 bg-linear-to-b from-jo-bg/80 to-transparent" />
         <div className="jo-parallax-bar absolute inset-0 bg-jo-bg" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-jo-border" style={{ opacity: 'calc(var(--jo-header-edge, 0) * (1 - var(--jo-tabs-dock, 0)))' }} />
-        <div className={cn('jo-parallax-buttons absolute inset-x-0 bottom-0 grid h-[var(--jo-size-top-bar)] items-center gap-2 px-3', barTitleStart ? 'grid-cols-[auto_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(max-content,1fr)]')}>
-          <span className="pointer-events-auto justify-self-start">{back && <IconButton icon={CaretLeftIcon} label={t('topic.back')} media onClick={onBack} />}</span>
-          {premium ? (
-            <PlayerName name={title} premium badgeSize={18} className="jo-parallax-bar-title jo-type-headline max-w-[220px]" />
-          ) : (
-            <strong className="jo-parallax-bar-title jo-type-headline max-w-[220px] truncate">{title}</strong>
-          )}
-          <span className="pointer-events-auto flex gap-2 justify-self-end">{right}</span>
+        <div className="jo-parallax-buttons absolute inset-x-0 bottom-0 flex h-[var(--jo-size-top-bar)] items-center justify-between gap-2 px-3">
+          <span ref={leading} className="pointer-events-auto flex">{back && <IconButton icon={CaretLeftIcon} label={t('topic.back')} media onClick={onBack} />}</span>
+          <span ref={trailing} className="pointer-events-auto flex gap-2">{right}</span>
+        </div>
+        <div ref={mover} className="jo-hero-name">
+          <h1 ref={name} className={cn('jo-type-title-1 flex items-center gap-1', centered && 'justify-center')}>
+            <span className="line-clamp-2 min-w-0 text-balance">{title}</span>
+            {premium && <PremiumBadge size={22} />}
+            {official && <OfficialBadge size={22} />}
+          </h1>
         </div>
       </div>
       </div>

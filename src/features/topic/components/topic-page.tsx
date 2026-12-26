@@ -117,7 +117,6 @@ export function TopicPage() {
 
   return (
     <ParallaxScreen
-      barTitleStart
       image={data?.bannerUrl ?? undefined}
       title={name}
       official={data?.official ?? false}
@@ -200,11 +199,12 @@ export function TopicPage() {
         </>
       }
     >
-      <div className="pt-1 pb-8">
+      <div className="flex grow flex-col pt-1">
         {!data ? (
           <Loading />
         ) : (
           <TabsScrollView
+            className="*:pb-8"
             value={tab}
             onChange={setTab}
             pages={[

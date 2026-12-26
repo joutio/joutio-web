@@ -30,6 +30,6 @@ export function rankProgress(tier: TierCode, rating: number, t: T, language: str
   }
 }
 
-/** Libellé d'un titre du joueur (`TitleItem`, `EquippedTitleItem`) : « Palier · Sujet », le palier seul sans sujet. */
-export const titleLabel = (title: { tier: string; topic: TopicItem | null }, language: Language) =>
-  topicTitleLabel({ tier: title.tier, topicName: title.topic?.name }, language)
+/** Libellé d'un titre du joueur (`TitleItem`, `EquippedTitleItem`) : le titre saisi par le sujet, sinon « Palier · Sujet ». */
+export const titleLabel = (title: { tier: string; topic: TopicItem | null; title: string | null }, language: Language) =>
+  topicTitleLabel({ tier: title.tier, topicName: title.topic?.name, custom: title.title }, language)

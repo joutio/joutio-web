@@ -12,7 +12,7 @@ export function NotificationToast({ notification, onOpen }: { notification: Noti
   const name = actor?.pseudonym ?? t('notifications.somePlayer')
   return (
     <Toast
-      title={t(notificationTitleKey(notification), { name })}
+      title={t(notificationTitleKey(notification), { name, topic: notification.topic?.name ?? '' })}
       icon={NOTIFICATION_ICONS[notification.type]}
       actor={actor ? { name, src } : undefined}
       onClick={onOpen}

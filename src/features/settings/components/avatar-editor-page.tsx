@@ -146,6 +146,7 @@ export function AvatarEditorPage() {
       back={t('profile.edit')}
       onBack={close}
       fill
+      compact
       footer={
         <Button
           full
