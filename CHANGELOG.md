@@ -1,3 +1,9 @@
+## [0.14.0](https://github.com/joutio/joutio-web/compare/v0.13.0...v0.14.0) (2026-12-26)
+
+### Features
+
+* swipe between tabs, challenge from the challenges page and hand the title over to the top bar ([df070c0](https://github.com/joutio/joutio-web/commit/df070c02577f6e82198488584fecc5bf417e27ea))
+
 ## [0.13.0](https://github.com/joutio/joutio-web/compare/v0.12.0...v0.13.0) (2026-12-25)
 
 ### Features
