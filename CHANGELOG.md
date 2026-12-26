@@ -1,3 +1,9 @@
+## [0.16.2](https://github.com/joutio/joutio-web/compare/v0.16.1...v0.16.2) (2026-12-26)
+
+### Bug Fixes
+
+* let the large title collapse fully when content is short ([8f84432](https://github.com/joutio/joutio-web/commit/8f84432f7fc03483830bfec3dc49cc31d8c8ab38))
+
 ## [0.16.1](https://github.com/joutio/joutio-web/compare/v0.16.0...v0.16.1) (2026-12-26)
 
 ### Bug Fixes
