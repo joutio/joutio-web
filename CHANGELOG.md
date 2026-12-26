@@ -1,3 +1,9 @@
+## [0.16.1](https://github.com/joutio/joutio-web/compare/v0.16.0...v0.16.1) (2026-12-26)
+
+### Bug Fixes
+
+* restore the 64px top bar, widen the search field and move leaving a topic to the action bar ([91c04ac](https://github.com/joutio/joutio-web/commit/91c04ac9d1807df076100627bb2c6bf979451fa0))
+
 ## [0.16.0](https://github.com/joutio/joutio-web/compare/v0.15.0...v0.16.0) (2026-12-26)
 
 ### Features
