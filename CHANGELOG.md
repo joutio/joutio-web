@@ -1,3 +1,9 @@
+## [0.16.0](https://github.com/joutio/joutio-web/compare/v0.15.0...v0.16.0) (2026-12-26)
+
+### Features
+
+* add morphing large titles, the search lift and the writer view ([30c68fe](https://github.com/joutio/joutio-web/commit/30c68fed195b4e3def2b4112b223d0d6e7e0baa9))
+
 ## [0.15.0](https://github.com/joutio/joutio-web/compare/v0.14.0...v0.15.0) (2026-12-26)
 
 ### ⚠ BREAKING CHANGES
