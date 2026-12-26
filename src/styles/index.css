@@ -290,6 +290,49 @@
   display: none;
 }
 
+/*
+ * Ligne recherche + bouton (filtres). En recherche (« Annuler » présent), le bouton sort du flux et laisse sa largeur au
+ * champ ; « Annuler » entre ensuite. Au retour, « Annuler » parti, le bouton revient en fondu : jamais l'un sur l'autre.
+ */
+.jo-search-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.jo-search-aside {
+  flex: none;
+  margin-inline-start: 8px;
+  transition:
+    opacity calc(var(--jo-motion-base-duration) / 2) var(--jo-motion-base-easing) calc(var(--jo-motion-base-duration) / 2),
+    translate calc(var(--jo-motion-base-duration) / 2) var(--jo-motion-base-easing) calc(var(--jo-motion-base-duration) / 2);
+}
+
+.jo-search-row:has([data-jo-search-cancel]) > .jo-search-aside {
+  position: absolute;
+  inset-inline-end: 16px;
+  visibility: hidden;
+  opacity: 0;
+  translate: 8px;
+  transition: none;
+}
+
+[data-jo-search-cancel] {
+  animation: jo-search-cancel-in calc(var(--jo-motion-base-duration) / 2) var(--jo-motion-base-easing) calc(var(--jo-motion-base-duration) / 2) backwards;
+}
+
+@keyframes jo-search-cancel-in {
+  from {
+    opacity: 0;
+    translate: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jo-search-aside { transition: none; }
+  [data-jo-search-cancel] { animation: none; }
+}
+
 /* Sans chronologie de défilement : une bascule, pas de suivi image par image. */
 @supports not (animation-timeline: scroll()) {
   .jo-morph-title,

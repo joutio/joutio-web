@@ -139,9 +139,11 @@ export function QuestionsPage() {
       }
     >
       {(total > 0 || searching) && (
-            <StickyBar search className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-1 pb-2">
+            <StickyBar search className="jo-search-row px-4 pt-1 pb-2">
               <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} onCancel={() => setQuery('')} />
-              <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
+              <div className="jo-search-aside">
+                <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
+              </div>
             </StickyBar>
           )}
       <div className="grid gap-3 px-4 pt-1 pb-8">

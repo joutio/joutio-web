@@ -38,7 +38,8 @@ type Sheet = 'universe' | 'image' | 'pictogram'
  * description, univers, vignette, pictogramme, titres) et Contenu (Questions, Équipe, Modération) ; en bas, l'avancement
  * « n / 7 » puis Publier, et Supprimer le brouillon, ou Repasser en brouillon. Chaque bouton suit les `actions` que le
  * serveur accorde au lecteur ; Un rédacteur voit son rôle, Questions, le sort de ses
- * propres questions et l'équipe en lecture seule. Tout membre hors créateur peut quitter le sujet.
+ * propres questions et l'équipe en lecture seule. Tout membre hors créateur peut quitter le sujet : le rédacteur depuis
+ * la barre basse, l'administrateur en fin de page.
  */
 export function MyTopicPage() {
   const t = useT()
@@ -156,7 +157,10 @@ export function MyTopicPage() {
         </div>
       }
       bottomBar={
-        !manager ? undefined : draft ? (
+        // Un rédacteur n'a qu'une action sur le sujet : le quitter.
+        writer && can('LEAVE') ? (
+          <LeaveTopicButton topicId={topicId} name={name} />
+        ) : !manager ? undefined : draft ? (
           <div className="grid gap-1">
             {/* Tant qu'il manque quelque chose, ce qui manque remplace un bouton Publier inactif. */}
             {missing.length === 0 ? (
@@ -301,7 +305,7 @@ export function MyTopicPage() {
           </section>
         )}
         {writer && <WriterTeam members={data.members} />}
-        {can('LEAVE') && <LeaveTopicButton topicId={topicId} name={name} />}
+        {!writer && can('LEAVE') && <LeaveTopicButton topicId={topicId} name={name} />}
       </div>
     </ParallaxScreen>
   )

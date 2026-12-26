@@ -67,6 +67,9 @@ export function SearchField({
         <Button
           variant="plain"
           size="S"
+          // Sans marge propre : « Annuler » s'aligne sur la marge de l'écran et laisse sa largeur au champ. La zone de
+          // toucher déborde sur les côtés.
+          className="px-0 after:-inset-x-2"
           data-jo-search-cancel=""
           // Le champ garde le focus jusqu'au toucher : sinon « Annuler » disparaît avant d'être pressé.
           onMouseDown={(event) => event.preventDefault()}

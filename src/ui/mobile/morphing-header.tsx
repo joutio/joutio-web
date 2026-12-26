@@ -3,10 +3,11 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { setStyleVar, supportsScrollTimeline } from '../lib/style-var'
 import { IconButton } from '../primitives/icon-button'
+import { tokens } from '../tokens.generated'
 import { useT } from '@/lib/i18n'
 
 /** Barre fixe d'un écran à grand titre (`navigation.md` § MorphingHeader). */
-export const MORPHING_BAR_HEIGHT = 44
+export const MORPHING_BAR_HEIGHT = tokens.size.topBar
 /** Rangée du grand titre sous la barre : aussi la course du repli. */
 export const LARGE_TITLE_HEIGHT = 52
 /** Ligne du sous-titre, ajoutée à la rangée. */
@@ -14,10 +15,19 @@ export const SUBTITLE_HEIGHT = 20
 /** 34 px → 17 px ; sous-titre 15 px → 13 px. */
 const TITLE_SCALE = 0.5
 const SUBTITLE_SCALE = 13 / 15
+/** Rangée partagée avec un sous-titre : écart sous la barre et hauteur du titre (comme `.jo-morph-title-over`). */
+const OVER_TITLE_TOP = 5.5
+const OVER_TITLE_HEIGHT = 41
+/** Haut du bloc replié titre + sous-titre, centré dans la barre. */
+const COLLAPSED_TOP = (MORPHING_BAR_HEIGHT - OVER_TITLE_HEIGHT * TITLE_SCALE - SUBTITLE_HEIGHT * SUBTITLE_SCALE) / 2
 /** Montée du centre de chaque ligne jusqu'à sa place dans la barre, sans puis avec sous-titre. */
-const TITLE_RISE = -48
-const TITLE_RISE_WITH_SUBTITLE = -56.65
-const SUBTITLE_RISE = -68.23
+const TITLE_RISE = -(MORPHING_BAR_HEIGHT + LARGE_TITLE_HEIGHT) / 2
+const TITLE_RISE_WITH_SUBTITLE = COLLAPSED_TOP + (OVER_TITLE_HEIGHT * TITLE_SCALE) / 2 - (MORPHING_BAR_HEIGHT + OVER_TITLE_TOP + OVER_TITLE_HEIGHT / 2)
+const SUBTITLE_RISE =
+  COLLAPSED_TOP +
+  OVER_TITLE_HEIGHT * TITLE_SCALE +
+  (SUBTITLE_HEIGHT * SUBTITLE_SCALE) / 2 -
+  (MORPHING_BAR_HEIGHT + OVER_TITLE_TOP + OVER_TITLE_HEIGHT + SUBTITLE_HEIGHT / 2)
 /** Tiré vers le bas : course au bout de laquelle le titre a atteint sa plus grande taille (1,08). */
 const PULL_RANGE = 100
 const MAX_STRETCH = 0.08
@@ -81,7 +91,7 @@ export type MorphingHeaderProps = {
 
 /**
  * En-tête à grand titre, façon « Large Title » d'iOS (`navigation.md` § MorphingHeader) : un **seul** titre, 34 px sous la
- * barre, qui monte dans la barre de 44 px et rétrécit à 17 px au fil du défilement, **toujours aligné à gauche** (après le
+ * barre, qui monte dans la barre de 64 px et rétrécit à 17 px au fil du défilement, **toujours aligné à gauche** (après le
  * retour, sinon à la marge). Posé dans `header` d'un `Screen` : la source de défilement est le `main` de l'écran, qui
  * reçoit la place du grand titre. Le titre reste replié tant qu'un champ de l'écran a le focus. Le compositeur anime
  * (`animation-timeline`) ; sans ce support, le titre bascule d'un état à l'autre en transition CSS. Aucun calcul par

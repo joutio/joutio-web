@@ -224,16 +224,18 @@ export function TopicsPage() {
       <div ref={container} className="flex min-h-full flex-col">
         <div ref={anchor} />
         <StickyBar search className="flex-none">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-2">
+          <div className="jo-search-row px-4 py-2">
             <SearchField value={query} onChange={setQuery} placeholder={t('topics.search')} label={t('topics.search')} onCancel={() => setQuery('')} />
-            <IconButton
-              icon={SlidersHorizontalIcon}
-              label={t('topics.filters')}
-              variant="gray"
-              tone="neutral"
-              badge={selected.length + (scope === 'ALL' ? 0 : 1) || undefined}
-              onClick={() => setSheetOpen(true)}
-            />
+            <div className="jo-search-aside">
+              <IconButton
+                icon={SlidersHorizontalIcon}
+                label={t('topics.filters')}
+                variant="gray"
+                tone="neutral"
+                badge={selected.length + (scope === 'ALL' ? 0 : 1) || undefined}
+                onClick={() => setSheetOpen(true)}
+              />
+            </div>
           </div>
         </StickyBar>
         <div className="jo-no-scrollbar -my-1.5 flex flex-none gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
