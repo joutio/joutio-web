@@ -15,6 +15,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
 import { Button, EmptyState, FeedFooter, Segmented, MobileTopBar, PlayerRow, Screen, Skeleton, TabsScrollView } from '@/ui'
+import { errorText } from '@/shared/error'
 
 type Tab = 'following' | 'followers'
 type SocialList = ReturnType<typeof useSocialScreen>
@@ -60,7 +61,7 @@ function Players({ tab, list, onChallenge }: { tab: Tab; list: SocialList; onCha
       <EmptyState
         icon={WarningCircleIcon}
         title={t('social.errorTitle')}
-        description={t('home.errorText')}
+        description={errorText(list.error)}
         action={
           <Button loading={list.isRefetching} onClick={() => void list.refetch()}>
             {t('common.retry')}

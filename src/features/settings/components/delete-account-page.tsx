@@ -11,6 +11,7 @@ import { clearSession } from '@/lib/session'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
 import { Button, CodeInput, EmptyState, MobileTopBar, Notice, Screen, tokens } from '@/ui'
+import { errorText } from '@/shared/error'
 
 /**
  * Supprimer mon compte (`reglages.md` § 3, lab `supprimer-compte.tsx`) : ce que le joueur perd, puis le code reçu par
@@ -64,13 +65,13 @@ export function DeleteAccountPage() {
           <p className="m-0">{t('deletion.premium')}</p>
         </div>
         <div className="grid gap-2">
-          <span className="jo-type-callout font-semibold">{request.isError ? t('deletion.codeError') : t('deletion.codeSent', { email: email ?? '' })}</span>
+          <span className="jo-type-callout font-semibold">{request.isError ? errorText(request.error) : t('deletion.codeSent', { email: email ?? '' })}</span>
           <Controller
             control={form.control}
             name="code"
             render={({ field }) => <CodeInput autoFocus value={field.value} length={OTP_LENGTH} error={remove.isError} label={t('deletion.codeLabel')} onChange={field.onChange} />}
           />
-          {remove.isError && <span className="jo-type-caption text-jo-wrong">{t('deletion.wrongCode')}</span>}
+          {remove.isError && <span className="jo-type-caption text-jo-wrong">{errorText(remove.error)}</span>}
           <Button variant="plain" size="S" className="justify-self-start" loading={request.isPending} onClick={() => request.mutate()}>
             {t('deletion.resend')}
           </Button>

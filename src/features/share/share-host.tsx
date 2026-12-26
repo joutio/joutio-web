@@ -7,6 +7,7 @@ import { STORES } from '@/shared/stores'
 import { toast } from '@/shared/toast'
 import { Button, MobileSheet } from '@/ui'
 import { useShareStore } from './share-store'
+import { toastError } from '@/shared/error'
 
 /**
  * Feuille « Partager » du web (`partage.md` § 4, lab `use-share.tsx`) : le lien et son QR code (à scanner avec le
@@ -29,7 +30,7 @@ export function ShareHost() {
         setCopiedUrl(current.url)
         toast.success(t('common.linkCopied'))
       })
-      .catch(() => toast.error(t('common.copyError')))
+      .catch((error) => toastError(error, t('common.copyError')))
   }
 
   return (

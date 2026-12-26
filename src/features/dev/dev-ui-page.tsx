@@ -9,17 +9,20 @@ import {
   Button,
   Chip,
   Dialog,
+  EloSummary,
   EmptyState,
   FeedFooter,
   Field,
   IconButton,
   ListRow,
   Logo,
+  MasteryRing,
   Menu,
   MobileSheet,
   TabsScrollView,
   MobileTopBar,
   Notice,
+  PageDots,
   Pill,
   PlayerName,
   PlayerRow,
@@ -169,6 +172,16 @@ export function DevUiPage() {
             <Skeleton width="60%" />
             <Skeleton shape="row" />
           </div>
+        </section>
+
+        <section className="grid gap-8">
+          <SectionHeader title="2 · Résultat" />
+          <EloSummary elo={856} delta={14} rank="Or" floor={800} next={{ rank: 'Platine', at: 1000 }} />
+          <EloSummary elo={792} delta={-16} rank="Argent" floor={600} next={{ rank: 'Or', at: 800 }} />
+          <EloSummary elo={2410} delta={0} rank="Diamant" floor={2200} />
+          <MasteryRing tier="Or" next="Platine" gained={130} remaining={166} />
+          <MasteryRing tier="Or" next="Platine" gained={46} remaining={166} size={104} state="pending" />
+          <PageDots count={3} index={1} />
         </section>
 
         <section className="grid gap-3">

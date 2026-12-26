@@ -9,9 +9,9 @@ import { avatarImage, loadAvatarStyle } from '@/shared/avatar'
 import { t as avatarLabel } from '@/shared/avatar/i18n'
 import { getAvatarStyle, humanizeVariant, isAvatarStyleLoaded, NONE_LABEL_KEY, type AvatarStyleSection } from '@/shared/avatar/styles'
 import { ROUTES } from '@/shared/routes'
-import { toast } from '@/shared/toast'
 import { Avatar, ColorSwatch, Button, Segmented, FormScreen, OptionTile, RadioGroup, RewardCard, SectionHeader, TabsScrollView, type TabsScrollPage } from '@/ui'
 import { avatarStylesOf, BASE_AVATAR, withStyle } from '../lib/avatar-styles'
+import { toastError } from '@/shared/error'
 
 const STYLES_TO_LOAD = ['micah', 'lorelei', 'notionists'] as const
 
@@ -152,7 +152,7 @@ export function AvatarEditorPage() {
           size="L"
           loading={save.isPending || save.isSuccess}
           disabled={!changed || save.isPending || save.isSuccess}
-          onClick={() => save.mutate({ body: choice }, { onSuccess: close, onError: () => toast.error(t('settings.saveError'), t('home.errorText')) })}
+          onClick={() => save.mutate({ body: choice }, { onSuccess: close, onError: (error) => toastError(error, t('settings.saveError')) })}
         >
           {t('settings.save')}
         </Button>

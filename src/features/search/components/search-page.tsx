@@ -10,6 +10,7 @@ import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
 import { Button, EmptyState, ListRow, PlayerRow, Screen, SearchField, SectionHeader, Skeleton, TopicRow } from '@/ui'
+import { errorText } from '@/shared/error'
 
 const MAX_RECENTS = 5
 const RECENTS_KEY = 'joutio.search.recents'
@@ -110,7 +111,7 @@ export function SearchPage() {
           <EmptyState
             icon={WarningCircleIcon}
             title={t('search.error')}
-            description={t('home.errorText')}
+            description={errorText(results.error)}
             action={
               <Button loading={results.isRefetching} onClick={() => void results.refetch()}>
                 {t('common.retry')}

@@ -10,6 +10,7 @@ import { ROUTES } from '@/shared/routes'
 import { Button, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { DEFAULT_BOARD_FILTERS, type BoardFilters } from '../lib/board'
 import { BoardPodium, BoardRow, MyBoardRow } from './topic-tabs'
+import { errorText } from '@/shared/error'
 
 const PERIODS: readonly { value: LeaderboardPeriod; label: MessageKey }[] = [
   { value: 'ALL_TIME', label: 'board.allTime' },
@@ -129,7 +130,7 @@ export function LeaderboardPage() {
           <EmptyState
             icon={WarningCircleIcon}
             title={t('topic.boardError')}
-            description={t('home.errorText')}
+            description={errorText(board.error)}
             action={
               <Button loading={board.isRefetching} onClick={() => void board.refetch()}>
                 {t('common.retry')}

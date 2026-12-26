@@ -1,9 +1,9 @@
 import { ScrollIcon } from '@phosphor-icons/react'
 import { config } from '@/lib/config'
 import { useT } from '@/lib/i18n'
-import { toast } from '@/shared/toast'
 import { Button, Screen } from '@/ui'
 import { useAcceptTerms } from '../hooks/use-onboarding'
+import { toastError } from '@/shared/error'
 
 /**
  * Acceptation des CGU : action de connexion (`TERMS`) qu'identity demande tant que la version en vigueur n'est pas
@@ -20,7 +20,7 @@ export function TermsStep({ signInId, version }: { signInId: string; version: st
           <Button
             full
             loading={accept.isPending || accept.isSuccess}
-            onClick={() => accept.mutate(version, { onError: () => toast.error(t('terms.error'), t('home.errorText')) })}
+            onClick={() => accept.mutate(version, { onError: (error) => toastError(error, t('terms.error')) })}
           >
             {t('terms.accept')}
           </Button>

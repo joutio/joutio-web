@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
-import { attachDockSnap } from '../lib/dock-snap'
 import { setStyleVar } from '../lib/style-var'
 
 export type StickyBarProps = {
@@ -38,13 +37,10 @@ export function StickyBar({ onStuckChange, className, children }: StickyBarProps
       setStuck(main.scrollTop >= distance)
     }
     update()
-    // Des onglets collants s'aimantent ; une recherche ou un filtre collant, non.
-    const detach = bar.current?.querySelector('[role="tablist"]') ? attachDockSnap(main, () => Math.max(0, element.offsetTop - main.offsetTop)) : undefined
     main.addEventListener('scroll', update, { passive: true })
     const observer = new ResizeObserver(update)
     observer.observe(main)
     return () => {
-      detach?.()
       main.removeEventListener('scroll', update)
       observer.disconnect()
       header?.style.removeProperty('--jo-tabs-dock')

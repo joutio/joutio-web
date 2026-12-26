@@ -34,6 +34,7 @@ import { badgesSummary, familiesOf, type BadgeFamilySummary } from '../lib/badge
 import { RANKS, rankRule, titleLabel } from '../lib/ranks'
 import { BadgesTab, GamesTab, StatsTab, TitlesTab } from './profile-tabs'
 import { StreakTab } from './streak-tab'
+import { errorText } from '@/shared/error'
 
 type Tab = 'games' | 'stats' | 'streak' | 'badges' | 'titles'
 
@@ -112,7 +113,7 @@ export function ProfilePage() {
           className="pt-16"
           icon={WarningCircleIcon}
           title={t('profile.error')}
-          description={t('home.errorText')}
+          description={errorText(screen.error)}
           action={
             <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
               {t('common.retry')}

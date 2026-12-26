@@ -1,7 +1,8 @@
 import { isBonusRound, ROUNDS, useResultScreen, type ResultScreen, type ReviewRound } from '@joutio/client/game'
+import { errorText } from '@/shared/error'
 import { nextStreakMilestone, type BadgeItem } from '@joutio/client/player'
 import { titleLabel, type MasteryTier } from '@joutio/client/topics'
-import { FlagIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { FlagIcon, GiftIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
@@ -18,7 +19,6 @@ import { useCompactHeight } from '@/shared/use-compact-height'
 import {
   BadgeUnlock,
   Button,
-  cn,
   EloSummary,
   EmptyState,
   IconButton,
@@ -42,6 +42,7 @@ import {
 import { useRematchRequest } from '../hooks/use-result'
 import { celebrated } from '../lib/celebrated'
 import { DuelReview } from './duel-review'
+import { ResultProgress } from './result-progress'
 import type { ResultReportContext } from './report-pages'
 
 /** Hauteur des pages sous laquelle le résultat passe en compact (`resultat.md` § 4 bis) : l'iPhone Duo plié y passe. */
@@ -95,7 +96,7 @@ function Loading() {
 /**
  * Résultat d'un duel (`resultat.md`, lab `resultat.tsx`). Juste après le duel (`celebrate`, une seule fois par partie) :
  * la séquence de déblocages (rang, titres), à balayer, puis le résultat ; ensuite (historique, rechargement, retour),
- * le résultat seul. Bilan et manches sont relus en
+ * le résultat seul, d'où le bouton « Récompenses » rejoue la séquence. Bilan et manches sont relus en
  * REST (la partie est terminée) ; la récompense est poussée par le serveur dès qu'elle est calculée.
  */
 export function ResultPage() {
@@ -122,7 +123,7 @@ export function ResultPage() {
         <EmptyState
           icon={WarningCircleIcon}
           title={t('result.loadError')}
-          description={t('home.errorText')}
+          description={errorText(result.error)}
           action={
             <Button loading={result.isRefetching} onClick={() => void result.refetch()}>
               {t('common.retry')}
@@ -177,7 +178,13 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const ratedTier = opponentRating === null ? undefined : tierOf(opponentRating)
   // Le robot n'a pas d'Elo : son cadre suit sa difficulté.
   const opponentTier = data.botDifficulty ? botTier(data.botDifficulty) : ratedTier
-  const unlocks = celebrate && !sequenceDone ? unlocksOf(data) : []
+  // Récompenses de la partie : célébrées à la fin du duel, revues ensuite par le bouton de la barre.
+  const rewards = unlocksOf(data)
+  const unlocks = sequenceDone ? [] : rewards
+  const replayRewards = () => {
+    setStep(0)
+    setSequenceDone(false)
+  }
   const mastery = data.mastery
 
   const quit = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.topic(topic.topicId), { replace: true }))
@@ -194,7 +201,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           : current?.kind === 'rank'
             ? t('result.shareRank', { tier: tokens.tier[current.tier].label })
             : current?.kind === 'badge'
-              ? t('result.shareBadge', { badge: badgeUnlockOf(current.badge, t).name })
+              ? t('result.shareBadge', { badge: badgeUnlockOf(current.badge, t, language).name })
               : t('result.shareTitle', { topic: topic.name })
       // Lien universel du sujet (`partage.md` § 4).
       shareLink({ kind: 'topic', id: topic.topicId, title: t('profile.share'), text })
@@ -216,8 +223,8 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
         )
       }
       if (unlock.kind === 'badge') {
-        const shown = badgeUnlockOf(unlock.badge, t)
-        return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} />
+        const shown = badgeUnlockOf(unlock.badge, t, language)
+        return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} next={shown.next} nextRule={shown.nextRule} />
       }
       // Le dernier palier atteint est celui de la maîtrise : son suivant et l'XP qui y mène viennent du serveur.
       const reached = mastery?.tier === unlock.tier
@@ -251,12 +258,9 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   }
 
   // ─── Résultat ───
-  const next = myTier ? ORDER[ORDER.indexOf(myTier) + 1] : undefined
-  const nextElo = next
-    ? tokens.tier[next].minElo > rating
-      ? t('result.nextEloLeft', { tier: tokens.tier[next].label, elo: formatNumber(tokens.tier[next].minElo, language), left: formatNumber(tokens.tier[next].minElo - rating, language) })
-      : t('result.nextElo', { tier: tokens.tier[next].label, elo: formatNumber(tokens.tier[next].minElo, language) })
-    : undefined
+  const rankTier = tierOf(rating)
+  const nextTier = ORDER[ORDER.indexOf(rankTier) + 1]
+  const nextRank = nextTier ? { rank: tokens.tier[nextTier].label, at: tokens.tier[nextTier].minElo } : undefined
   // Une partie annulée n'a rien à revoir : Détails du duel le dit.
   const reviewRounds = cancelled ? [] : data.rounds
   // Un compte supprimé n'a plus de carte : ni fiche, ni signalement, ni revanche.
@@ -290,26 +294,34 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           onOpen: opponentId ? () => identity.open(opponentId) : undefined,
         }}
       />
-      <div className={cn('flex min-h-0 flex-1 flex-col justify-evenly', compact ? 'gap-5 py-5' : 'gap-4 py-4')}>
-      {bot || cancelled ? (
-        <Notice tone="training" title={t(cancelled ? 'result.cancelled' : 'result.training')} message={t(cancelled ? 'result.cancelledText' : 'result.trainingText')} />
-      ) : (
-        // Écran court : l'Elo et la maîtrise côte à côte (`resultat.md` § 4 bis), sans jamais passer à la ligne : la page ne défile pas (2026-11-15). Le delta de l'Elo est sous l'Elo pour tenir.
-        <div className={compact ? 'flex items-center justify-between gap-3' : 'contents'}>
-          {/* Écran court : sans le prochain rang, la place manque (2026-11-14). */}
-          <EloSummary compact={compact} elo={rating} delta={data.elo?.rated ? data.elo.ratingChange : 0} next={compact ? undefined : nextElo} />
+      <ResultProgress
+        compact={compact}
+        notice={
+          bot || cancelled ? (
+            <Notice tone="training" title={t(cancelled ? 'result.cancelled' : 'result.training')} message={t(cancelled ? 'result.cancelledText' : 'result.trainingText')} />
+          ) : undefined
+        }
+        rank={
+          <EloSummary
+            compact={compact}
+            elo={rating}
+            delta={data.elo?.rated ? data.elo.ratingChange : 0}
+            rank={tokens.tier[rankTier].label}
+            floor={tokens.tier[rankTier].minElo}
+            next={nextRank}
+          />
+        }
+        mastery={(size) => (
           <MasteryRing
             tier={mastery ? tokens.tier[mastery.tier].label : '—'}
             next={mastery?.nextTier ? tokens.tier[mastery.nextTier].label : undefined}
             gained={mastery?.xpGained ?? 0}
             remaining={mastery?.remainingXp ?? 0}
-            size={compact ? 104 : 150}
-            compact={compact}
+            size={size}
             state={data.reward === null ? 'pending' : 'done'}
           />
-        </div>
-      )}
-      </div>
+        )}
+      />
       <div className="grid grid-cols-2 gap-2">
         {bot ? (
           <Button full icon={LightningIcon} loading={training.isPending} disabled={matchmaking.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
@@ -361,6 +373,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
         <div className="flex h-[var(--jo-size-top-bar)] flex-none items-center justify-between px-2">
           <div className="flex gap-1">
             {canReport && <IconButton icon={FlagIcon} label={t('result.reportPlayer', { name: opponentName })} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.reportResultPlayer(gameId))} />}
+            {rewards.length > 0 && <IconButton icon={GiftIcon} label={t('result.rewards')} variant="plain" tone="neutral" onClick={replayRewards} />}
           </div>
           <IconButton icon={XIcon} label={t('result.quit')} variant="plain" tone="neutral" onClick={quit} />
         </div>

@@ -38,6 +38,7 @@ import { AnswerEditorRow, Button, cn, EmptyState, Field, ImagePicker, ListRow, N
 import { useImageUpload } from '../hooks/use-image-upload'
 import { useCreationQuota, useWorkshopCommand } from '../hooks/use-workshop'
 import { FrozenNotice } from './frozen-notice'
+import { errorText } from '@/shared/error'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
@@ -75,7 +76,7 @@ function ExistingQuestion({ topicId, questionId, resolveReports }: { topicId: st
           className="pt-16"
           icon={WarningCircleIcon}
           title={t('workshop.questionUnavailable')}
-          description={t('workshop.questionUnavailableText')}
+          description={errorText(screen.error)}
           action={
             <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
               {t('common.retry')}

@@ -14,9 +14,9 @@ import { Controller, useForm } from 'react-hook-form'
 import { useParams } from 'react-router-dom'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
-import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { Button, Field, FormScreen, ListRow } from '@/ui'
+import { toastError } from '@/shared/error'
 
 /**
  * Signaler un sujet depuis sa fiche (2026-11-15) : notification de contenu illicite (LCEN/DSA), traitée par la
@@ -50,7 +50,7 @@ export function ReportTopicPage() {
           website: null,
         },
       },
-      { onError: () => toast.error(t('report.error'), t('home.errorText')) },
+      { onError: (error) => toastError(error, t('report.error')) },
     )
   const sent = report.isSuccess
   const ready = form.formState.isValid && email !== ''

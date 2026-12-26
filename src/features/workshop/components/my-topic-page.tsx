@@ -1,5 +1,6 @@
 import {
   customizedTierCount,
+  missingForPublication,
   useClearTopicBanner,
   useClearTopicPictogram,
   useDeleteTopic,
@@ -9,6 +10,7 @@ import {
   useUpdateTopicCategory,
   useUpdateTopicPictogram,
   useWorkshopTopicScreen,
+  workshopTopicName,
   type TopicAction,
 } from '@joutio/client/workshop'
 import { CrownSimpleIcon, FileDashedIcon, ImageIcon, ListChecksIcon, PencilSimpleIcon, ShieldCheckIcon, SquaresFourIcon, StickerIcon, TextAlignLeftIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
@@ -54,7 +56,7 @@ export function MyTopicPage() {
   const categorize = useWorkshopCommand({ error: 'workshop.categoryError' })
   const banner = useWorkshopCommand({ error: 'workshop.imageError' })
   const pictogram = useWorkshopCommand({ error: 'workshop.pictogramError' })
-  const publish = useWorkshopCommand({ success: 'workshop.published', error: 'workshop.publishError', description: 'workshop.publishErrorText' })
+  const publish = useWorkshopCommand({ success: 'workshop.published', error: 'workshop.publishError' })
   const unpublish = useWorkshopCommand({ success: 'workshop.drafted', error: 'workshop.draftError' })
   const remove = useWorkshopCommand({ success: 'workshop.deleted', error: 'workshop.deleteError' })
   const [sheet, setSheet] = useState<Sheet>()
@@ -93,7 +95,7 @@ export function MyTopicPage() {
     )
 
   const names = { fr: data.names.fr ?? '', en: data.names.en ?? '' }
-  const name = data.names[language] || names.fr
+  const name = workshopTopicName(data.names, language, t)
   const description = data.descriptions[language] || (data.descriptions.fr ?? '')
   const category = data.category
   const draft = data.status === 'DRAFT'
@@ -102,7 +104,9 @@ export function MyTopicPage() {
   // Gel (`creation.md` § 3) : les lignes du sujet restent visibles mais ne s'ouvrent plus.
   const editable = can('EDIT')
   const { playable } = data
-  const ready = playable.count >= playable.minimum
+  const missing = missingForPublication(data, t)
+  // Nom et univers présents, seules les questions manquent : leur avancement le dit mieux qu'une phrase.
+  const onlyQuestions = category !== null && Boolean(data.names.fr || data.names.en)
   const control = editable ? 'chevron' : 'none'
 
   const confirmUnpublish = () =>
@@ -138,7 +142,7 @@ export function MyTopicPage() {
       barTitleStart
       image={data.bannerUrl ?? undefined}
       title={name}
-      eyebrow={<Pill category={category}>{tokens.category[category].label}</Pill>}
+      eyebrow={category ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
       onBack={back}
       intro={
         <div className="flex justify-start gap-2">
@@ -149,11 +153,13 @@ export function MyTopicPage() {
       bottomBar={
         !manager ? undefined : draft ? (
           <div className="grid gap-1">
-            {/* Tant que le minimum manque, l'avancement remplace un bouton Publier inactif. */}
-            {ready ? (
+            {/* Tant qu'il manque quelque chose, ce qui manque remplace un bouton Publier inactif. */}
+            {missing.length === 0 ? (
               <Button full size="L" loading={publish.pending} disabled={!can('PUBLISH')} onClick={() => publish.run(() => publishTopic.mutateAsync({ path }))}>
                 {t('workshop.publish')}
               </Button>
+            ) : !onlyQuestions ? (
+              <p className="jo-type-caption m-0 py-2 text-center text-pretty text-jo-muted">{t('workshop.missing', { items: missing.join(', ') })}</p>
             ) : (
               <ProgressBar
                 className="py-2"
@@ -178,7 +184,7 @@ export function MyTopicPage() {
           <>
             <UniverseSheet
               open={sheet === 'universe'}
-              value={category}
+              value={category ?? ''}
               busy={categorize.pending}
               onClose={close}
               onChange={(next) => (next !== category ? categorize.confirm(() => updateCategory.mutateAsync({ path, body: { category: next } })) : undefined)}
@@ -232,7 +238,7 @@ export function MyTopicPage() {
                 sub={description || t('workshop.descriptionSub')}
                 onClick={editable ? () => void navigate(ROUTES.topicDescription(topicId)) : undefined}
               />
-              <ListRow icon={SquaresFourIcon} label={t('workshop.universe')} control={control} disabled={!editable} value={tokens.category[category].label} onClick={() => setSheet('universe')} />
+              <ListRow icon={SquaresFourIcon} label={t('workshop.universe')} control={control} disabled={!editable} value={category ? tokens.category[category].label : t('workshop.universeEmpty')} onClick={() => setSheet('universe')} />
               <ListRow icon={ImageIcon} label={t('workshop.thumbnail')} control={control} disabled={!editable} value={t(data.bannerUrl ? 'settings.bannerEdit' : 'settings.bannerAdd')} onClick={() => setSheet('image')} />
               <ListRow icon={StickerIcon} label={t('workshop.pictogram')} control={control} disabled={!editable} value={t(data.pictogramUrl ? 'settings.bannerEdit' : 'settings.bannerAdd')} onClick={() => setSheet('pictogram')} />
               <ListRow

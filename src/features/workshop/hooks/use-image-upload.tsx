@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import { isApiError } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { isAcceptedImage, uploadImage, withImageRights } from '@/shared/media'
 import { toast } from '@/shared/toast'
+import { toastError } from '@/shared/error'
 
 /**
  * Choix d'image envoyé au BFF (`POST /api/media`), pour la vignette, le pictogramme et les questions. `png` : PNG seul,
@@ -23,7 +23,7 @@ export function useImageUpload(onUploaded: (url: string) => void, png = false) {
     try {
       onUploaded((await uploadImage(file, setProgress)).url)
     } catch (error) {
-      toast.error(t('settings.imageError'), (isApiError(error) && error.detail) || t('settings.imageRule'))
+      toastError(error, t('settings.imageError'))
     } finally {
       setProgress(undefined)
     }

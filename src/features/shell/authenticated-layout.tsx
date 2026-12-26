@@ -24,7 +24,7 @@ function Member() {
   useRealtime()
   const session = useSessionScreen()
 
-  if (!session.data) return session.isError ? <BootError onRetry={() => void session.refetch()} retrying={session.isFetching} /> : <LoadingScreen />
+  if (!session.data) return session.isError ? <BootError error={session.error} onRetry={() => void session.refetch()} retrying={session.isFetching} /> : <LoadingScreen />
   return (
     <ConnectionBanner>
       <Outlet />

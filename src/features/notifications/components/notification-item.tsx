@@ -3,11 +3,11 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { readServerNow } from '@/lib/realtime'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { useDuration } from '@/shared/duration'
-import { toast } from '@/shared/toast'
 import { NotificationRow } from '@/ui'
 import { useOpenNotification } from '../hooks/use-open-notification'
 import { awaitingAnswer } from '../lib/inbox'
 import { NOTIFICATION_ICONS, notificationTitleKey } from '../lib/notification-presentation'
+import { toastError } from '@/shared/error'
 
 /** Délai écoulé : « à l'instant », « il y a 12 min », « il y a 3 h », « il y a 2 j », puis la date. */
 function useRelativeTime() {
@@ -58,7 +58,7 @@ export function NotificationItem({ notification, last }: { notification: Notific
       onDelete={() =>
         remove.mutate(
           { path: { notificationId: notification.notificationId } },
-          { onError: () => toast.error(t('notifications.deleteError'), t('home.errorText')) },
+          { onError: (error) => toastError(error, t('notifications.deleteError')) },
         )
       }
       last={last}

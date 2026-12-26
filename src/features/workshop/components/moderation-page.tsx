@@ -13,6 +13,7 @@ import { useTabParam } from '@/shared/use-tab-param'
 import { Button, EmptyState, FeedFooter, Segmented, ListRow, MobileTopBar, ModerationCard, Screen, Skeleton, StickyBar, TabsScrollView } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { reasonsLabel, reportsLabel } from '../lib/labels'
+import { errorText } from '@/shared/error'
 
 type Tab = 'pending' | 'reports'
 /** Questions signalées affichées par tranche. */
@@ -67,6 +68,7 @@ export function ModerationPage() {
           className="pt-16"
           icon={WarningCircleIcon}
           title={t('workshop.moderationUnavailable')}
+          description={errorText(moderation.error)}
           action={
             <Button loading={moderation.isRefetching} onClick={() => void moderation.refetch()}>
               {t('common.retry')}

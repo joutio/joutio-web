@@ -4,6 +4,7 @@ import { useT } from '@/lib/i18n'
 import { Button, Field, Logo, Notice, Screen, SocialButton } from '@/ui'
 import { useRequestLoginCode, useSocialLogin } from '../hooks/use-onboarding'
 import { useOnboardingStore } from '../onboarding-store'
+import { errorText } from '@/shared/error'
 
 /** Connexion : Google, Facebook, ou code reçu par e-mail. Pas de mot de passe. */
 export function LoginStep() {
@@ -60,7 +61,7 @@ export function LoginStep() {
               if (request.isError) request.reset()
             }}
           />
-          {request.isError && <Notice tone="error" title={t('onboarding.login.sendError')} message={t('common.checkConnection')} />}
+          {request.isError && <Notice tone="error" title={t('onboarding.login.sendError')} message={errorText(request.error)} />}
           <Button type="submit" full disabled={!valid || leaving} loading={sending}>
             {t('onboarding.login.sendCode')}
           </Button>

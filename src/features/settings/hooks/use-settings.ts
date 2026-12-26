@@ -1,8 +1,7 @@
-import { PSEUDONYM_PROBLEMS, pseudonymIssue, usePseudonymAvailability, type PseudonymIssue } from '@joutio/client/player'
+import { pseudonymIssue, usePseudonymAvailability, type PseudonymIssue } from '@joutio/client/player'
 import { useEffect, useState } from 'react'
-import { isApiError } from '@/lib/api'
 import { useT, type Translator } from '@/lib/i18n'
-import { toast } from '@/shared/toast'
+import { toastError } from '@/shared/error'
 
 /** État de saisie du pseudonyme : règles locales immédiates, unicité vérifiée par le BFF après une courte pause. */
 export type PseudonymCheck =
@@ -31,14 +30,10 @@ export function usePseudonymCheck(value: string, current: string | undefined): P
   return query.data?.available === false ? { state: 'taken' } : { state: 'available' }
 }
 
-/** Refus d'un champ du profil : pseudonyme pris ou hors règles, sinon l'erreur générique. */
+/** Refus d'un champ du profil : pseudonyme pris ou hors règles, ou autre raison du serveur. */
 export function useProfileSaveError() {
   const t = useT()
-  return (error: unknown) => {
-    if (isApiError(error) && error.type === PSEUDONYM_PROBLEMS.taken) return toast.error(t('settings.pseudonymTaken'))
-    if (isApiError(error) && error.type === PSEUDONYM_PROBLEMS.invalid) return toast.error(t('settings.pseudonymRules'))
-    toast.error(t('settings.saveError'), t('home.errorText'))
-  }
+  return (error: unknown) => toastError(error, t('settings.saveError'))
 }
 
 const ISSUE_KEYS = {

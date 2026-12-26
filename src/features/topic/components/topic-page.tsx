@@ -12,6 +12,7 @@ import { Button, Dialog, EmptyState, IconButton, Segmented, Menu, ParallaxScreen
 import { useFollowTopic } from '../hooks/use-topic'
 import { formatNumber } from '../lib/format'
 import { BOARD_TOP, BoardTab, GamesTab, MyBoardRow, ProgressTab } from './topic-tabs'
+import { errorText } from '@/shared/error'
 
 // MVP : le Mur reste désactivé (`fiche-sujet.md` § 2, 2026-11-07).
 const TABS: readonly { value: Tab; label: MessageKey }[] = [
@@ -92,7 +93,7 @@ export function TopicPage() {
           className="pt-24"
           icon={WarningCircleIcon}
           title={t('topic.errorTitle')}
-          description={t('home.errorText')}
+          description={errorText(screen.error)}
           action={
             <div className="flex justify-center gap-3">
               <Button variant="gray" tone="neutral" onClick={back}>

@@ -1,7 +1,7 @@
 import { useTakeOffTitle, useWearTitle as useWearAction } from '@joutio/client/player'
 import { useFollowTopic as useFollowAction, useUnfollowTopic } from '@joutio/client/topics'
 import { useT } from '@/lib/i18n'
-import { toast } from '@/shared/toast'
+import { toastError } from '@/shared/error'
 
 /** Suivre (`mutate(true)`) ou ne plus suivre un sujet ; l'écran se relit sur son signal, un refus s'annonce en toast. */
 export function useFollowTopic(topicId: string) {
@@ -14,7 +14,7 @@ export function useFollowTopic(topicId: string) {
       // Par la promesse : elle rend la main au dialog, et le refus s'annonce même si la ligne a disparu.
       (next ? follow : unfollow)
         .mutateAsync({ path: { topicId } })
-        .then(undefined, () => void toast.error(t(next ? 'topic.followError' : 'topic.unfollowError'), t('home.errorText'))),
+        .then(undefined, (error) => void toastError(error, t(next ? 'topic.followError' : 'topic.unfollowError'))),
   }
 }
 
@@ -34,7 +34,7 @@ export function useWearTitle() {
     takingOff: takeOff.isPending,
     mutate: (title: TitleChoice | null, then?: { onSuccess?: () => void }) =>
       title
-        ? wear.mutate({ body: title }, { onSuccess: then?.onSuccess, onError: () => toast.error(t('topic.wearTitleError')) })
-        : takeOff.mutate(undefined, { onSuccess: then?.onSuccess, onError: () => toast.error(t('topic.removeTitleError')) }),
+        ? wear.mutate({ body: title }, { onSuccess: then?.onSuccess, onError: (error) => toastError(error, t('topic.wearTitleError')) })
+        : takeOff.mutate(undefined, { onSuccess: then?.onSuccess, onError: (error) => toastError(error, t('topic.removeTitleError')) }),
   }
 }

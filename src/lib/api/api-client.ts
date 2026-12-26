@@ -48,7 +48,7 @@ async function send(path: string, options: RequestOptions, token: string | null)
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiRequestError({ message: 'Réseau indisponible' })
+    throw new ApiRequestError({ message: 'Réseau indisponible', network: true })
   }
 }
 
@@ -78,7 +78,7 @@ function sendWithProgress(url: string, options: RequestOptions, headers: Record<
       const empty = xhr.status === 204 || xhr.status === 205 || xhr.status === 304
       resolve(new Response(empty ? null : xhr.responseText, { status: xhr.status, statusText: xhr.statusText, headers: parseHeaders(xhr.getAllResponseHeaders()) }))
     }
-    xhr.onerror = () => reject(new ApiRequestError({ message: 'Réseau indisponible' }))
+    xhr.onerror = () => reject(new ApiRequestError({ message: 'Réseau indisponible', network: true }))
     xhr.onabort = () => reject(new DOMException('Requête annulée', 'AbortError'))
     if (options.signal?.aborted) return xhr.abort()
     options.signal?.addEventListener('abort', () => xhr.abort(), { once: true })

@@ -10,6 +10,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { GameGroups } from './game-groups'
+import { errorText } from '@/shared/error'
 
 type HistoryOpponentType = NonNullable<HistoryFilters['opponentType']>
 /** Les issues que la feuille propose : une partie terminée (`undefined` : toutes). */
@@ -141,7 +142,7 @@ export function HistoryPage() {
           className="pt-16"
           icon={WarningCircleIcon}
           title={t('history.error')}
-          description={t('home.errorText')}
+          description={errorText(list.error)}
           action={
             <Button loading={list.isRefetching} onClick={() => void list.refetch()}>
               {t('common.retry')}

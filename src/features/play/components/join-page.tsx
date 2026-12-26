@@ -12,6 +12,7 @@ import { tierOf } from '@/shared/tier'
 import type { DuelPlayerCard } from '@joutio/client/game'
 import type { TopicItem } from '@joutio/client/topics'
 import { Avatar, Badge, Button, EmptyState, IconButton, ListRow, PlayerName, Screen, Skeleton, TopicCard, tokens, type TierCode } from '@/ui'
+import { errorText } from '@/shared/error'
 
 /** Conditions du duel, en `ListRow` informatives (`lancer-partie.md` § 2). */
 const RULES: readonly { icon: Icon; label: MessageKey }[] = [
@@ -63,7 +64,7 @@ function HostSeat({ host }: { host: DuelPlayerCard }) {
 }
 
 /** Ce que la page montre du salon ; sans session, rien n'est lu. */
-type JoinView = { loading: boolean; unavailable: boolean; host?: DuelPlayerCard; topic?: TopicItem; expiresAt?: string }
+type JoinView = { loading: boolean; unavailable: boolean; error?: unknown; host?: DuelPlayerCard; topic?: TopicItem; expiresAt?: string }
 
 const GUEST_VIEW: JoinView = { loading: false, unavailable: false }
 
@@ -77,6 +78,7 @@ function SignedInJoin({ roomId }: { roomId: string }) {
       authenticated
       view={{
         loading: preview.isPending,
+        error: preview.error,
         unavailable: preview.isError || (room !== undefined && (room.state.status !== 'WAITING_PLAYERS' || room.state.gameId !== null)),
         // L'hôte est l'initiateur, premier des joueurs assis.
         host: room?.players[0],
@@ -100,7 +102,7 @@ export function JoinPage() {
   return authenticated ? <SignedInJoin roomId={roomId} /> : <JoinContent roomId={roomId} authenticated={false} view={GUEST_VIEW} />
 }
 
-function JoinContent({ roomId, authenticated, view: { loading, unavailable, host, topic, expiresAt } }: { roomId: string; authenticated: boolean; view: JoinView }) {
+function JoinContent({ roomId, authenticated, view: { loading, unavailable, error, host, topic, expiresAt } }: { roomId: string; authenticated: boolean; view: JoinView }) {
   const t = useT()
   const navigate = useNavigate()
   const now = useServerNow()
@@ -125,7 +127,7 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, host
           className="h-full"
           icon={LinkBreakIcon}
           title={t('join.unavailableTitle')}
-          description={t('join.unavailableText')}
+          description={error ? errorText(error) : t('join.unavailableText')}
           action={
             <Button full onClick={() => void navigate(ROUTES.topics, { replace: true })}>
               {t('join.explore')}

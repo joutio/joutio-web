@@ -1,7 +1,6 @@
 import { CaretLeftIcon } from '@phosphor-icons/react'
-import { createContext, useCallback, useEffect, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
-import { attachDockSnap } from '../lib/dock-snap'
 import { setStyleVar, supportsScrollTimeline } from '../lib/style-var'
 import { OfficialBadge, PremiumBadge } from '../brand/premium-badge'
 import { useBannerPresence, useGlobalBanner } from '../primitives/banner'
@@ -113,17 +112,6 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     observer.observe(block)
     return () => observer.disconnect()
   }, [title])
-
-  // Onglets aimantés : au relâcher juste avant leur collage, la page s'y cale.
-  const snaps = Boolean(sticky)
-  useEffect(() => {
-    const scroller = main.current
-    if (!scroller || !snaps) return
-    return attachDockSnap(scroller, () => {
-      const top = stickyBlock.current ? Number.parseFloat(getComputedStyle(stickyBlock.current).top) || 0 : 0
-      return Math.max(0, (stickyStart.current?.offsetTop ?? 0) - top)
-    })
-  }, [snaps])
 
   const resetScroll = useCallback(() => {
     const scroller = main.current

@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import { useT } from '@/lib/i18n'
 import { readServerNow } from '@/lib/realtime'
 import { usePlayerAvatar } from '@/shared/avatar'
-import { toast, useToastStore } from '@/shared/toast'
+import { useToastStore } from '@/shared/toast'
 import { RematchPrompt } from '@/ui'
 import { useAcceptedChallengeStore } from '../accepted-challenge-store'
+import { toastError } from '@/shared/error'
 
 /** Secondes avant l'échéance de la proposition (horloge serveur), pour l'affichage seulement. */
 function useSecondsUntil(at: string | undefined) {
@@ -47,8 +48,8 @@ export function RematchHost() {
         topic={request.topic.name}
         category={request.topic.category}
         seconds={seconds}
-        onAccept={() => accept.mutate({ path }, { onSuccess: () => follow(request.challengeId), onError: () => toast.error(t('challenges.acceptError')) })}
-        onDecline={() => decline.mutate({ path }, { onError: () => toast.error(t('challenges.declineError'), t('challenges.retryText')) })}
+        onAccept={() => accept.mutate({ path }, { onSuccess: () => follow(request.challengeId), onError: (error) => toastError(error, t('challenges.acceptError')) })}
+        onDecline={() => decline.mutate({ path }, { onError: (error) => toastError(error, t('challenges.declineError')) })}
       />
     </div>
   )

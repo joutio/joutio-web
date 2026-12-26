@@ -11,6 +11,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { Button, EmptyState, FeedFooter, PlayerRow, Skeleton } from '@/ui'
 import { Group, SettingsScreen } from './settings-screen'
+import { errorText } from '@/shared/error'
 
 /**
  * Joueurs bloqués (`reglages.md` § 1, Confidentialité et sécurité ; lab `reglages.tsx`) : un `PlayerRow` par joueur avec
@@ -29,7 +30,7 @@ export function BlockedPlayersPage() {
         <EmptyState
           icon={WarningCircleIcon}
           title={t('social.errorTitle')}
-          description={t('home.errorText')}
+          description={errorText(blocked.error)}
           action={
             <Button loading={blocked.isRefetching} onClick={() => void blocked.refetch()}>
               {t('common.retry')}

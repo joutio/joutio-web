@@ -61,8 +61,8 @@ export function ListRow({
   const stateRole = STATE_ROLES[control]
   const SelectIcon = control === 'radio' ? (on ? RadioButtonIcon : CircleIcon) : on ? CheckCircleIcon : CircleIcon
 
-  // Un choix (case, radio) se lit en entier : son libellé et son aide passent à la ligne.
-  const clip = control === 'check' || control === 'radio' ? 'text-pretty' : 'truncate'
+  // Le libellé se lit en entier. L'aide aussi pour un choix (case, radio) et une ligne d'information ; ailleurs elle est tronquée.
+  const clip = control === 'check' || control === 'radio' || control === 'none' ? 'text-pretty' : 'truncate'
 
   const content = (
     <>
@@ -71,7 +71,7 @@ export function ListRow({
         <IconComponent size={20} className={cn('flex-none', destructive ? 'text-jo-wrong' : 'text-jo-muted')} aria-hidden />
       )}
       <span className="grid min-w-0 flex-1">
-        <span className={cn('jo-type-body', clip, destructive ? 'text-jo-wrong' : 'text-jo-text', strong && 'font-semibold')}>
+        <span className={cn('jo-type-body text-pretty', destructive ? 'text-jo-wrong' : 'text-jo-text', strong && 'font-semibold')}>
           {label}
         </span>
         {sub && <span className={cn('jo-type-caption text-jo-muted', clip)}>{sub}</span>}

@@ -1,4 +1,5 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { cn } from '../lib/cn'
 
 export type SegmentedOption<T extends string> = {
@@ -25,6 +26,23 @@ export type SegmentedProps<T extends string> = {
 export function Segmented<T extends string>({ options, value, onChange, label, scrollable = false, tabs = false, className }: SegmentedProps<T>) {
   const container = useRef<HTMLDivElement>(null)
 
+  // Onglets cachés de chaque côté : un repère les annonce.
+  const [more, setMore] = useState({ left: false, right: false })
+  const measure = () => {
+    const element = container.current
+    if (!element) return
+    const left = element.scrollLeft > 1
+    const right = element.scrollWidth - element.clientWidth - element.scrollLeft > 1
+    setMore((current) => (current.left === left && current.right === right ? current : { left, right }))
+  }
+  useEffect(() => {
+    const element = container.current
+    if (!scrollable || !element) return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [scrollable, options.length])
+
   // Garde l'option active visible, sans bouger le scroll vertical de la page.
   useEffect(() => {
     const element = container.current
@@ -46,15 +64,16 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
     container.current?.querySelectorAll<HTMLElement>('[role="tab"], [role="radio"]')[next]?.focus()
   }
 
-  return (
+  const rail = (
     <div
       ref={container}
       onKeyDown={onKeyDown}
+      onScroll={scrollable ? measure : undefined}
       role={tabs ? 'tablist' : 'radiogroup'}
       aria-label={label}
       style={scrollable ? undefined : { gridTemplateColumns: `repeat(${options.length}, minmax(max-content, 1fr))` }}
       // `contain` : la largeur des options ne remonte pas au parent, la barre défile dans la place donnée.
-      className={cn('h-11 w-full gap-0.5 rounded-jo-md bg-jo-raised p-1', scrollable ? 'jo-no-scrollbar relative flex overflow-x-auto [contain:inline-size]' : 'grid', className)}
+      className={cn('h-11 w-full gap-0.5 rounded-jo-md bg-jo-raised p-1', scrollable ? 'jo-no-scrollbar relative flex overflow-x-auto [contain:inline-size]' : 'grid', !scrollable && className)}
     >
       {options.map((option) => {
         const selected = option.value === value
@@ -70,8 +89,8 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
             onClick={() => onChange(option.value)}
             className={cn(
               'jo-type-callout jo-transition jo-focus h-9 cursor-pointer rounded-jo-sm whitespace-nowrap jo-pressed:opacity-60',
-              // Parts égales ; un libellé plus long que sa part garde sa largeur, et la barre ne défile que si tout ne tient pas.
-              'px-1.5', scrollable && 'min-w-max flex-1',
+              // Défilante : un onglet fait au moins le tiers du rail (comme les trois de l'Accueil) ; un libellé plus long garde sa largeur.
+              'px-1.5', scrollable && 'min-w-max flex-[1_0_calc((100%_-_4px)/3)]',
               selected ? 'bg-jo-surface font-semibold text-jo-text' : 'text-jo-muted',
             )}
           >
@@ -85,5 +104,48 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
         )
       })}
     </div>
+  )
+  if (!scrollable) return rail
+  return (
+    <div className={cn('relative w-full min-w-0', className)}>
+      {rail}
+      <MoreTabs side="left" shown={more.left} />
+      <MoreTabs side="right" shown={more.right} />
+    </div>
+  )
+}
+
+/** Fondu et chevron au bord du rail : d'autres onglets attendent de ce côté. Décoratif, le clic passe dessous. */
+function MoreTabs({ side, shown }: { side: 'left' | 'right'; shown: boolean }) {
+  const Caret = side === 'left' ? CaretLeftIcon : CaretRightIcon
+  const caret = useRef<HTMLSpanElement>(null)
+  // À l'apparition, le chevron montre le sens quelques fois puis se tient tranquille.
+  useEffect(() => {
+    if (!shown || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const away = side === 'left' ? -3 : 3
+    const nudge = caret.current?.animate?.({ transform: ['translateX(0)', `translateX(${away}px)`, 'translateX(0)'] }, { duration: 740, iterations: 3, easing: 'ease-in-out' })
+    return () => nudge?.cancel()
+  }, [shown, side])
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none transition-opacity motion-reduce:transition-none absolute inset-y-0 flex w-11 items-center from-jo-raised from-35% to-transparent px-1 text-jo-muted',
+        shown ? 'opacity-100 duration-200 ease-out' : 'opacity-0 duration-150 ease-in',
+        side === 'left' ? 'left-0 justify-start rounded-l-jo-md bg-linear-to-r' : 'right-0 justify-end rounded-r-jo-md bg-linear-to-l',
+      )}
+    >
+      {/* Entrée en ressort depuis le bord, sortie plus brève et sans rebond ; le va-et-vient porte sur le chevron seul. */}
+      <span
+        className={cn(
+          'flex size-6 items-center justify-center rounded-jo-full bg-jo-surface/60 transition-transform motion-reduce:transition-none',
+          shown ? 'translate-x-0 scale-100 duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]' : cn('scale-50 duration-150 ease-in', side === 'left' ? '-translate-x-2' : 'translate-x-2'),
+        )}
+      >
+        <span ref={caret} className="flex">
+          <Caret size={12} weight="bold" />
+        </span>
+      </span>
+    </span>
   )
 }

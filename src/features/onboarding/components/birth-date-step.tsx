@@ -4,9 +4,9 @@ import { CakeIcon, ProhibitIcon } from '@phosphor-icons/react'
 import { Controller, useForm } from 'react-hook-form'
 import { isApiError } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { toast } from '@/shared/toast'
 import { Button, Field, Notice, Screen } from '@/ui'
 import { useCompleteBirthDate } from '../hooks/use-onboarding'
+import { toastError } from '@/shared/error'
 
 /**
  * Date de naissance (`onboarding.md`) : action de connexion (`BIRTH_DATE`) qu'identity demande à tout compte récent
@@ -26,7 +26,7 @@ export function BirthDateStep({ signInId }: { signInId: string }) {
     save.mutate(birthDate, {
       onError: (cause) => {
         if (isApiError(cause) && cause.type === BIRTH_DATE_PROBLEMS.underage) form.setError('birthDate', { message: 'tooYoung.title' })
-        else toast.error(t('birth.error'), t('home.errorText'))
+        else toastError(cause, t('birth.error'))
       },
     }),
   )

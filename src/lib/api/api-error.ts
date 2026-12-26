@@ -9,6 +9,7 @@ export const PROBLEM = {
 /** Erreur HTTP typée : porte le ProblemDetail du BFF (`ApiError` de `@joutio/client`). */
 export class ApiRequestError extends Error implements ApiError {
   readonly statusCode?: number
+  readonly network?: boolean
   readonly title?: string
   readonly detail?: string
   readonly type?: string
@@ -22,6 +23,7 @@ export class ApiRequestError extends Error implements ApiError {
     super(error.message)
     this.name = 'ApiRequestError'
     this.statusCode = error.statusCode
+    this.network = error.network
     this.title = error.title
     this.detail = error.detail
     this.type = error.type

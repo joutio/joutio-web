@@ -5,16 +5,18 @@ import { LightningIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { create } from 'zustand'
 import { showPremium } from '@/features/premium'
-import { useT, type MessageKey } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
+import { toastError } from '@/shared/error'
 
 /** Le sujet d'un lancement : son identifiant, et son nom pour les feuilles et les toasts. */
 export type PlayTopic = Pick<TopicItem, 'topicId' | 'name'>
 
 /** Suite donnée par l'écran appelant (fermer une feuille) une fois l'action acceptée. */
-type Then = { onSuccess?: () => void }
+/** `onLeave` : l'écran est quitté depuis un refus de plafond, ses feuilles se ferment. */
+type Then = { onSuccess?: () => void; onLeave?: () => void }
 
 /** Remplacer l'écran courant (« Rejouer » depuis un résultat) au lieu d'empiler : Quitter ne ramène pas à l'ancien résultat. */
 type LaunchOptions = { replace?: boolean }
@@ -52,7 +54,7 @@ export function useAutoTrain() {
   return {
     enabled: settings.data?.autoTrainOnTimeout ?? true,
     pending: command.isPending,
-    set: (enabled: boolean) => command.mutate({ body: { enabled } }, { onError: () => toast.error(t('play.settingError')) }),
+    set: (enabled: boolean) => command.mutate({ body: { enabled } }, { onError: (error) => toastError(error, t('play.settingError')) }),
   }
 }
 
@@ -65,7 +67,7 @@ export function useAutoTrain() {
 export function useQuotaDialog() {
   const t = useT()
   const navigate = useNavigate()
-  return (error: unknown) => {
+  return (error: unknown, onLeave?: () => void) => {
     const refusal = quotaRefusalOf(error)
     if (refusal?.problem !== 'challenges' && refusal?.problem !== 'rooms') return false
     const rooms = refusal.problem === 'rooms'
@@ -76,7 +78,15 @@ export function useQuotaDialog() {
       icon: LightningIcon,
       tone: 'accent',
       actions: [
-        { label: t('play.seeChallenges'), variant: 'filled', tone: 'accent', onClick: () => void navigate(ROUTES.challengesTab('sent')) },
+        {
+          label: t('play.seeChallenges'),
+          variant: 'filled',
+          tone: 'accent',
+          onClick: () => {
+            onLeave?.()
+            void navigate(ROUTES.challengesTab('sent'))
+          },
+        },
         ...(offer ? [{ label: t('play.goPremium'), variant: 'tinted' as const, tone: 'accent' as const, onClick: () => showPremium(offer) }] : []),
         { label: t('play.close'), variant: 'plain', tone: 'neutral' },
       ],
@@ -85,15 +95,11 @@ export function useQuotaDialog() {
   }
 }
 
-function useLaunchError() {
-  const t = useT()
-  return (title: MessageKey, text: MessageKey = 'home.errorText') => toast.error(t(title), t(text))
-}
-
 /** Échec de création d'un salon bot : garde-fou anti-spam identique pour tous (P22), Premium n'y change rien. */
 export function useBotRoomError() {
-  const fail = useLaunchError()
-  return (error: unknown) => (quotaProblemOf(error) === 'rooms' ? fail('play.botQuotaError', 'play.botQuotaText') : fail('play.trainingError'))
+  const t = useT()
+  return (error: unknown) =>
+    quotaProblemOf(error) === 'rooms' ? toast.error(t('play.botQuotaError'), t('play.botQuotaText')) : toastError(error, t('play.trainingError'))
 }
 
 /** Entraînement contre le robot : le salon bot se prépare, puis le duel s'ouvre. */
@@ -120,7 +126,7 @@ export function useStartTraining({ replace = false }: LaunchOptions = {}) {
 /** « Défier le monde » : la recherche démarre, puis son écran s'ouvre. */
 export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
   const navigate = useNavigate()
-  const fail = useLaunchError()
+  const t = useT()
   const start = useStartMatchmakingAction()
   return {
     isPending: start.isPending,
@@ -132,7 +138,7 @@ export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
             then.onSuccess?.()
             void navigate(ROUTES.play(matchmakingId), { replace })
           },
-          onError: () => fail('play.matchmakingError'),
+          onError: (error) => toastError(error, t('play.matchmakingError')),
         },
       ),
   }
@@ -141,7 +147,7 @@ export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
 /** Salon partagé par lien : il s'ouvre dès que le serveur renvoie son identifiant. */
 export function useCreatePrivateRoom() {
   const navigate = useNavigate()
-  const fail = useLaunchError()
+  const t = useT()
   const quota = useQuotaDialog()
   const create = useCreateRoom()
   return {
@@ -154,7 +160,7 @@ export function useCreatePrivateRoom() {
             then.onSuccess?.()
             void navigate(ROUTES.room(roomId))
           },
-          onError: (error) => quota(error) || fail('play.roomError'),
+          onError: (error) => quota(error, then.onLeave) || toastError(error, t('play.roomError')),
         },
       ),
   }
@@ -163,7 +169,6 @@ export function useCreatePrivateRoom() {
 /** Défi nominatif : il rejoint les défis envoyés (écran Défis, signal `CHALLENGES`). */
 export function useChallengePlayer() {
   const t = useT()
-  const fail = useLaunchError()
   const quota = useQuotaDialog()
   const issue = useIssueChallenge()
   return {
@@ -177,7 +182,7 @@ export function useChallengePlayer() {
             then.onSuccess?.()
             toast.success(t('play.challengeSent'), t('common.dotPair', { a: opponent.pseudonym, b: topic.name }))
           },
-          onError: (error) => quota(error) || fail('play.challengeError'),
+          onError: (error) => quota(error, then.onLeave) || toastError(error, t('play.challengeError')),
         },
       ),
   }

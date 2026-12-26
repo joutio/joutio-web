@@ -36,10 +36,10 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { useThemeStore } from '@/lib/theme'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES, type SettingsPage } from '@/shared/routes'
-import { toast } from '@/shared/toast'
 import { ListRow, MobileSheet, RadioGroup } from '@/ui'
 import { APPEARANCE, LANGUAGES, useSettingsOrigin } from '../lib/settings-options'
 import { Group, SettingsScreen } from './settings-screen'
+import { toastError } from '@/shared/error'
 
 const PAGES: readonly SettingsPage[] = ['account', 'privacy', 'notifications', 'game', 'display', 'help']
 const SUPPORT = 'mailto:contact@joutio.com'
@@ -72,7 +72,7 @@ function AccountPage() {
   const from = useSettingsOrigin()
   const language = useLanguageStore((state) => state.language)
   const settings = useSettingsScreen().data
-  const birthDate = settings?.birthDate ? new Date(`${settings.birthDate}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' }) : t('account.birthDateEmpty')
+  const birthDate = settings?.birthDate ? new Date(`${settings.birthDate}T12:00:00`).toLocaleDateString(language, { day: '2-digit', month: '2-digit', year: 'numeric' }) : t('account.birthDateEmpty')
   return (
     <SettingsScreen title={t('settings.account')}>
       <Group title={t('account.connection')}>
@@ -126,7 +126,7 @@ function NotificationsPage() {
   const sending = (category: NotificationCategory) => [enable, disable].some((action) => action.isPending && action.variables?.path.category === category)
   const busy = enable.isPending || disable.isPending
   const toggle = (category: NotificationCategory) => (on: boolean) =>
-    (on ? enable : disable).mutate({ path: { category } }, { onError: () => toast.error(t('settings.preferenceError')) })
+    (on ? enable : disable).mutate({ path: { category } }, { onError: (error) => toastError(error, t('settings.preferenceError')) })
 
   return (
     <SettingsScreen title={t('home.notifications')}>
@@ -183,7 +183,7 @@ function DisplayPage() {
                     if (option.value === language) return setSheet(undefined)
                     saveLanguage.mutate(
                       { body: { language: option.value } },
-                      { onSuccess: () => setSheet(undefined), onError: () => toast.error(t('settings.saveError'), t('home.errorText')) },
+                      { onSuccess: () => setSheet(undefined), onError: (error) => toastError(error, t('settings.saveError')) },
                     )
                   }}
                   last={index === LANGUAGES.length - 1}

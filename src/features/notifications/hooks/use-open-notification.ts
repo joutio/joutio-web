@@ -6,6 +6,7 @@ import { readServerNow } from '@/lib/realtime'
 import { endSession } from '@/lib/session'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
+import { toastError } from '@/shared/error'
 
 /**
  * Toucher une notification (boîte ou toast) : marquée lue, puis l'écran qui propose l'action s'ouvre
@@ -17,7 +18,7 @@ export function useOpenNotification() {
   const { mutate: markRead } = useReadNotification()
   return useCallback(
     (notice: NotificationLink) => {
-      if (!notice.read) markRead({ path: { notificationId: notice.notificationId } }, { onError: () => toast.error(t('notifications.readError'), t('home.errorText')) })
+      if (!notice.read) markRead({ path: { notificationId: notice.notificationId } }, { onError: (error) => toastError(error, t('notifications.readError')) })
       const target = notificationTarget(notice, readServerNow())
       switch (target.kind) {
         case 'player':

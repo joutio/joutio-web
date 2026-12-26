@@ -13,6 +13,8 @@ export type TabsScrollViewProps<T extends string> = {
   value: T
   /** Page atteinte au balayage ; les onglets la changent eux-mêmes. */
   onChange: (value: T) => void
+  /** Position fractionnaire pendant le défilement, pour un indicateur qui suit le doigt (`PageDots`). */
+  onPosition?: (position: number) => void
   /** Chaque page occupe au moins la hauteur du parent, pour y centrer un état vide. */
   fill?: boolean
   /** Prend la hauteur imposée par le parent : les pages s'y ajustent, sans défilement vertical. */
@@ -21,7 +23,7 @@ export type TabsScrollViewProps<T extends string> = {
 }
 
 /** Contenu d'onglets à balayer, porté du lab : suit l'onglet choisi, et le met à jour au balayage. */
-export function TabsScrollView<T extends string>({ pages, value, onChange, fill = false, contained = false, className }: TabsScrollViewProps<T>) {
+export function TabsScrollView<T extends string>({ pages, value, onChange, onPosition, fill = false, contained = false, className }: TabsScrollViewProps<T>) {
   const scroller = useRef<HTMLDivElement>(null)
   /** Page visée par un scroll programmé : les pages traversées ne changent pas l'onglet. */
   const target = useRef<number | null>(null)
@@ -79,6 +81,7 @@ export function TabsScrollView<T extends string>({ pages, value, onChange, fill 
   const onScroll = () => {
     const element = scroller.current
     if (!element) return
+    onPosition?.(element.scrollLeft / element.clientWidth)
     const current = Math.round(element.scrollLeft / element.clientWidth)
     if (target.current !== null) {
       if (current === target.current && Math.abs(element.scrollLeft - current * element.clientWidth) < 2) target.current = null

@@ -3,8 +3,8 @@ import { playerReportSchema, useReportPlayer, type PlayerReportReason } from '@j
 import { MAX_REPORT_COMMENT, questionReportSchema, useReportQuestion, type QuestionReportReason } from '@joutio/client/workshop'
 import { Controller, useForm } from 'react-hook-form'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
-import { toast } from '@/shared/toast'
 import { Button, Field, FormScreen, ListRow } from '@/ui'
+import { toastError } from '@/shared/error'
 
 const PLAYER_REASONS: PlayerReportReason[] = ['HARASSMENT', 'HATE_SPEECH', 'INAPPROPRIATE_CONTENT', 'CHEATING', 'SPAM', 'OTHER']
 const QUESTION_REASONS: QuestionReportReason[] = ['QUESTION', 'IMAGE', 'ANSWERS']
@@ -69,7 +69,7 @@ export function ReportPlayerScreen({ back, onClose, playerId, name, gameId, subt
   const send = ({ reasons, comment }: { reasons: PlayerReportReason[]; comment: string }) => {
     report.mutate(
       { path: { playerId: playerId }, body: { reasons, comment: comment || null, gameId: gameId ?? null } },
-      { onError: () => toast.error(t('report.error'), t('home.errorText')) },
+      { onError: (error) => toastError(error, t('report.error')) },
     )
   }
   const sent = report.isSuccess
@@ -146,7 +146,7 @@ export function ReportQuestionScreen({ onClose, questionId, gameId, hasImage, su
   const send = (questionId: string, { reasons, comment }: { reasons: QuestionReportReason[]; comment: string }) => {
     report.mutate(
       { path: { questionId }, body: { gameId, reasons, comment: comment || null, language } },
-      { onSuccess: onSent, onError: () => toast.error(t('report.error'), t('home.errorText')) },
+      { onSuccess: onSent, onError: (error) => toastError(error, t('report.error')) },
     )
   }
   const sent = report.isSuccess

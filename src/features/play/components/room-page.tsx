@@ -31,8 +31,9 @@ import { selectUserId, useSessionStore } from '@/lib/session'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { botTier, tierOf } from '@/shared/tier'
-import { toast } from '@/shared/toast'
 import { Button, EmptyState, MobileTopBar, Pill, PreparationSteps, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
+import { toastError } from '@/shared/error'
+import { errorText } from '@/shared/error'
 
 type RoomStatus = RoomScreen['state']['status']
 
@@ -107,6 +108,7 @@ export function RoomPage() {
           className="pt-24"
           icon={WarningCircleIcon}
           title={t('room.presenceError')}
+          description={errorText(screen.error)}
           action={
             <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
               {t('common.retry')}
@@ -176,10 +178,12 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
     ? { icon: RobotIcon, label: t('room.training'), cancel: t('room.cancelDuel') }
     : origin === 'SHARED'
       ? { icon: LinkIcon, label: t('room.private'), cancel: t('room.closeRoom') }
-      : { icon: SwordIcon, label: t('room.challenge'), cancel: t('room.cancelChallenge') }
+      : origin === 'MATCHMAKING'
+        ? { icon: SwordIcon, label: t('mm.ranked'), cancel: t('room.cancelDuel') }
+        : { icon: SwordIcon, label: t('room.challenge'), cancel: t('room.cancelChallenge') }
   // Le bouton attend la réponse, puis l'écran se ferme ; il reste en attente jusqu'à son départ.
   const close = () => {
-    cancel.mutate({ path: { roomId } }, { onSuccess: () => back(), onError: () => toast.error(t('play.closeError'), t('home.errorText')) })
+    cancel.mutate({ path: { roomId } }, { onSuccess: () => back(), onError: (error) => toastError(error, t('play.closeError')) })
   }
 
   return (
@@ -200,7 +204,7 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
               icon={LightningIcon}
               loading={remind.isPending}
               disabled={!reminder.available}
-              onClick={() => remind.mutate({ path: { roomId } }, { onError: () => toast.error(t('play.wizzError')) })}
+              onClick={() => remind.mutate({ path: { roomId } }, { onError: (error) => toastError(error, t('play.wizzError')) })}
             >
               {reminderSeconds > 0 ? t('room.wizzIn', { seconds: reminderSeconds }) : t('room.wizz', { name: opponentName ?? t('topic.opponent') })}
             </Button>

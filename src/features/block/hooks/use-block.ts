@@ -3,6 +3,7 @@ import { ProhibitIcon } from '@phosphor-icons/react'
 import { useT } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { toast } from '@/shared/toast'
+import { toastError } from '@/shared/error'
 
 /**
  * Bloquer (`block(true)`) ou débloquer (`block(false)`) un joueur (`block-player`, `unblock-player`) : la relation change
@@ -17,7 +18,7 @@ export function useBlockPlayer(player: { playerId: string; pseudonym: string }) 
     block: (block: boolean) =>
       (block ? blockCommand : unblockCommand).mutateAsync({ path: { playerId: player.playerId } }).then(
         () => void toast.success(t(block ? 'player.blockedToast' : 'player.unblockedToast', { name: player.pseudonym })),
-        () => void toast.error(t(block ? 'player.blockError' : 'player.unblockError'), t('home.errorText')),
+        (error) => toastError(error, t(block ? 'player.blockError' : 'player.unblockError')),
       ),
   }
 }

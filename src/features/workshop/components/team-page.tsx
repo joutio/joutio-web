@@ -1,5 +1,5 @@
 import type { PlayerCard } from '@joutio/client/player'
-import { useAddTopicMember, useRemoveTopicMember, useTeamCandidatesScreen, useTeamScreen, useUpdateTopicMemberRole, useWorkshopTopicScreen, type TeamMemberItem } from '@joutio/client/workshop'
+import { useAddTopicMember, useRemoveTopicMember, useTeamCandidatesScreen, useTeamScreen, useUpdateTopicMemberRole, useWorkshopTopicScreen, type TeamMemberItem, workshopTopicName } from '@joutio/client/workshop'
 import { ShieldCheckIcon, TrashIcon, UserPlusIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
@@ -12,8 +12,9 @@ import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, EmptyState, IconButton, ListRow, MobileSheet, MobileTopBar, PlayerRow, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, FloatingButton, ListRow, MobileSheet, MobileTopBar, PlayerRow, Screen, SearchField, Segmented, Skeleton, TabsScrollView } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
+import { errorText } from '@/shared/error'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
@@ -45,8 +46,8 @@ function CandidateRow({ player, last, loading, disabled, onPick }: { player: Pla
 }
 
 /**
- * Équipe (`creation.md` § 1 et § 7, `TeamScreen`), comme le mobile : Administrateurs (créateur compris, non modifiable)
- * et Rédacteurs. Une ligne ouvre une feuille : changer le rôle, retirer après confirmation. + invite un rédacteur parmi
+ * Équipe (`creation.md` § 1 et § 7, `TeamScreen`), comme le mobile : onglets Administrateurs (créateur compris, non
+ * modifiable) et Rédacteurs ; le bouton flottant n'est que sur le second. Une ligne ouvre une feuille : changer le rôle, retirer après confirmation. Le bouton flottant invite un rédacteur parmi
  * les joueurs hors de l'équipe (`TeamCandidatesScreen`) ; sans équipe Premium, la feuille Premium s'ouvre. Un
  * administrateur doit être Premium : le serveur refuse sinon.
  */
@@ -60,10 +61,11 @@ export function TeamPage() {
   const addMember = useAddTopicMember()
   const updateRole = useUpdateTopicMemberRole()
   const removeMember = useRemoveTopicMember()
-  const change = useWorkshopCommand({ error: 'workshop.teamError', description: 'workshop.teamErrorText' })
+  const change = useWorkshopCommand({ error: 'workshop.teamError' })
   const [selected, setSelected] = useState<TeamMemberItem>()
   const [inviteOpen, setInviteOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [tab, setTab] = useState<'ADMIN' | 'WRITER'>('ADMIN')
   const q = useDebounced(query.trim(), 250)
   const candidates = useTeamCandidatesScreen(topicId, q)
   const actions = team.data?.actions ?? []
@@ -71,7 +73,7 @@ export function TeamPage() {
   const addMembers = actions.includes('ADD_MEMBERS')
   const members = team.data?.members ?? []
   const found = candidates.data?.players ?? []
-  const name = topic ? topic.names[language] || topic.names.fr : undefined
+  const name = topic ? workshopTopicName(topic.names, language, t) : undefined
 
   const confirmRemove = (member: TeamMemberItem) =>
     showDialog({
@@ -90,29 +92,45 @@ export function TeamPage() {
       ],
     })
 
-  const section = (title: string, list: readonly TeamMemberItem[]) => (
-    <section className="grid gap-3">
-      <SectionHeader title={t('common.labelCount', { label: title, count: list.length })} />
-      {list.length > 0 && (
-        <div className={CARD}>
-          {list.map((member, index) => (
-            <MemberRow
-              key={member.player.playerId}
-              member={member}
-              disabled={change.pending}
-              onManage={manage ? () => setSelected(member) : undefined}
-              last={index === list.length - 1}
-            />
-          ))}
-        </div>
-      )}
-    </section>
-  )
+  const page = (role: 'ADMIN' | 'WRITER') => {
+    const list = members.filter((member) => (member.role === 'WRITER') === (role === 'WRITER'))
+    return (
+      <div className="grid gap-4 px-4 pt-1 pb-24">
+        {list.length > 0 ? (
+          <>
+            <div className={CARD}>
+              {list.map((member, index) => (
+                <MemberRow
+                  key={member.player.playerId}
+                  member={member}
+                  disabled={change.pending}
+                  onManage={manage ? () => setSelected(member) : undefined}
+                  last={index === list.length - 1}
+                />
+              ))}
+            </div>
+            <p className="jo-type-caption m-0 text-pretty text-jo-muted">{t('workshop.rolesText')}</p>
+          </>
+        ) : (
+          <EmptyState icon={UserPlusIcon} title={t('workshop.noWriter')} description={t('workshop.noWriterText')} />
+        )}
+      </div>
+    )
+  }
+
+  const tabs = (['ADMIN', 'WRITER'] as const).map((value) => ({
+    value,
+    label: t('common.labelCount', {
+      label: t(value === 'ADMIN' ? 'workshop.admins' : 'workshop.writers'),
+      count: members.filter((member) => (member.role === 'WRITER') === (value === 'WRITER')).length,
+    }),
+  }))
+  const listed = !team.isPending && !team.isError
 
   const content = () => {
     if (team.isPending)
       return (
-        <div className="grid gap-2" aria-label={t('common.loading')}>
+        <div className="grid gap-2 px-4 pt-1" aria-label={t('common.loading')}>
           <Skeleton shape="row" />
           <Skeleton shape="row" />
         </div>
@@ -122,6 +140,7 @@ export function TeamPage() {
         <EmptyState
           icon={WarningCircleIcon}
           title={t('workshop.teamUnavailable')}
+          description={errorText(team.error)}
           action={
             <Button loading={team.isRefetching} onClick={() => void team.refetch()}>
               {t('common.retry')}
@@ -129,45 +148,39 @@ export function TeamPage() {
           }
         />
       )
-    return (
-      <>
-        {section(
-          t('workshop.admins'),
-          members.filter((member) => member.role !== 'WRITER'),
-        )}
-        {section(
-          t('workshop.writers'),
-          members.filter((member) => member.role === 'WRITER'),
-        )}
-        <p className="jo-type-caption m-0 text-pretty text-jo-muted">{t('workshop.rolesText')}</p>
-      </>
-    )
+    return <TabsScrollView fill value={tab} onChange={setTab} pages={tabs.map(({ value }) => ({ value, content: page(value) }))} />
   }
 
   return (
     <Screen
       header={
-        <MobileTopBar
+        <>
+          <MobileTopBar
           variant="inline"
           back={t('workshop.topic')}
           title={t('workshop.team')}
           onBack={back}
-          right={
-            manage ? (
-              <IconButton
-                icon={UserPlusIcon}
-                label={t('workshop.invite')}
-                variant="plain"
-                tone="accent"
-                onClick={() => {
-                  if (!addMembers) return showPremium('team')
-                  setQuery('')
-                  setInviteOpen(true)
-                }}
-              />
-            ) : undefined
-          }
         />
+          {listed && (
+            <div className="px-4 pt-1 pb-3">
+              <Segmented tabs label={t('workshop.team')} options={tabs} value={tab} onChange={setTab} />
+            </div>
+          )}
+        </>
+      }
+      floating={
+        manage && tab === 'WRITER' ? (
+          <FloatingButton
+            icon={UserPlusIcon}
+            onClick={() => {
+              if (!addMembers) return showPremium('team')
+              setQuery('')
+              setInviteOpen(true)
+            }}
+          >
+            {t('workshop.invite')}
+          </FloatingButton>
+        ) : undefined
       }
       overlay={
         <>
@@ -240,7 +253,7 @@ export function TeamPage() {
         </>
       }
     >
-      <div className="grid gap-6 px-4 pt-1 pb-8">{content()}</div>
+      {content()}
     </Screen>
   )
 }

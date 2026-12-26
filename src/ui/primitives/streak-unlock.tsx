@@ -43,7 +43,7 @@ export function StreakUnlock({ days, nextRule }: StreakUnlockProps) {
         next
           ? {
               label: daysLabel(next),
-              rule: nextRule ?? t('ds.stillDays', { count: daysLabel(next - days) }),
+              rule: `· ${nextRule ?? t('ds.stillDays', { count: daysLabel(next - days) })}`,
               preview: (
                 <span className="grid size-12 place-items-center rounded-jo-full bg-jo-raised text-jo-muted">
                   <FireIcon size={28} weight="fill" aria-hidden />

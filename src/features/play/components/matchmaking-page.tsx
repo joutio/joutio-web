@@ -13,6 +13,7 @@ import { Avatar, Button, cn, EmptyState, MatchmakingMap, Notice, PlayerName, tok
 import { useAutoTrain, useBotDifficulty, useBotRoomError } from '../hooks/use-play'
 import { useSearchPlayers } from '../lib/search-players'
 import { DuelSheet } from './duel-sheet'
+import { toastError } from '@/shared/error'
 
 /** La salle n'expose pas de coordonnées : l'adversaire trouvé est posé sur l'Europe. */
 const FOUND_AT = { lon: 2.35, lat: 46.6 }
@@ -153,7 +154,7 @@ export function MatchmakingPage() {
       { body: { topicId } },
       {
         onSuccess: (next) => void navigate(ROUTES.play(next.matchmakingId), { replace: true }),
-        onError: () => toast.error(t('play.matchmakingError'), t('home.errorText')),
+        onError: (error) => toastError(error, t('play.matchmakingError')),
       },
     )
 

@@ -1,4 +1,4 @@
-import type { AvatarStyle, MicahRewardItem, PlayerAvatar, PlayerLocker } from '@joutio/client/player'
+import { badgeNameOf, type AvatarStyle, type MicahRewardItem, type PlayerAvatar, type PlayerLocker } from '@joutio/client/player'
 import { formatNumber } from '@/features/topic'
 import type { Translator } from '@/lib/i18n'
 import { defaultOptionsFor, isAvatarStyleLoaded, type AvatarStyleId } from '@/shared/avatar/styles'
@@ -48,26 +48,25 @@ export function withStyle(avatar: PlayerAvatar | null, style: AvatarStyle): Play
  * joueur peut porter Micah ; `active` : il le porte (ou l'a choisi dans l'éditeur).
  */
 export function micahEntry(micah: MicahRewardItem, { usable, active }: { usable: boolean; active: boolean }, t: Translator, language: string): AvatarStyleEntry {
-  const { badge } = micah
   const title = 'Micah'
-  const rule = t('avatar.ruleMicah', { badge: badge.label, count: formatNumber(badge.target, language) })
+  const rule = t('avatar.ruleMicah', { badge: badgeNameOf(micah, t), count: formatNumber(micah.target, language) })
   if (usable) {
     const when = micah.unlocked
-      ? badge.earnedAt
-        ? ` ${t('avatar.unlockedOn', { date: new Date(badge.earnedAt).toLocaleDateString(language, { day: 'numeric', month: 'short' }) })}`
+      ? micah.earnedAt
+        ? ` ${t('avatar.unlockedOn', { date: new Date(micah.earnedAt).toLocaleDateString(language, { day: 'numeric', month: 'short' }) })}`
         : ''
       : ` ${t('avatar.rulePremium')}`
     return { style: 'MICAH', title, state: active ? 'active' : 'unlocked', usable, rule: `${rule}${when}` }
   }
-  const done = Math.min(badge.progress, badge.target)
+  const done = Math.min(micah.progress, micah.target)
   return {
     style: 'MICAH',
     title,
     state: 'locked',
     usable,
     rule,
-    progress: Math.round((done / Math.max(1, badge.target)) * 100),
-    progressLabel: t('streak.progress', { done, target: badge.target }),
+    progress: Math.round((done / Math.max(1, micah.target)) * 100),
+    progressLabel: t('streak.progress', { done, target: micah.target }),
   }
 }
 

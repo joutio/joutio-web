@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { useDebounced } from '@/shared/use-debounced'
 import { Button, EmptyState, FeedFooter, MobileSheet, SearchField, Skeleton, TopicRow } from '@/ui'
+import { errorText } from '@/shared/error'
 
 export type TopicPickerSheetProps = {
   open: boolean
@@ -54,7 +55,7 @@ function TopicList({ search, busy, onPick }: { search: string; busy: boolean; on
       <EmptyState
         icon={WarningCircleIcon}
         title={t('topics.errorTitle')}
-        description={t('home.errorText')}
+        description={errorText(topics.error)}
         action={
           <Button loading={topics.isRefetching} onClick={() => void topics.refetch()}>
             {t('common.retry')}

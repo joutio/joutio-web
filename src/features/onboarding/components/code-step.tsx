@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n'
 import { CodeInput, MobileTopBar, Screen, Button } from '@/ui'
 import { useLoginWithCode, useRequestLoginCode } from '../hooks/use-onboarding'
 import { useOnboardingStore } from '../onboarding-store'
+import { errorText } from '@/shared/error'
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
@@ -37,7 +38,7 @@ export function CodeStep() {
   // La session s'ouvre après la réponse : les cases restent en attente jusqu'au changement d'écran.
   const opening = login.isPending || login.isSuccess
   const rejected = isApiError(login.error) && !login.error.transient
-  const message = login.isError ? (rejected ? t('onboarding.code.wrong') : t('common.checkConnection')) : null
+  const message = login.isError ? errorText(login.error) : null
 
   return (
     <Screen header={<MobileTopBar variant="inline" back={t('onboarding.code.back')} onBack={() => go('login')} />}>

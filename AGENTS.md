@@ -68,7 +68,7 @@ Routes notables :
 - `/me/edit` ;
 - `/me/settings[/{account,privacy,notifications,game,display,help}]`, `/me/settings/privacy/blocked` ;
 - `/join/:roomId` ;
-- formulaires : `/me/topics/new`, `/me/topics/:topicId/{name,description,titles}`,
+- formulaires : `/me/topics/:topicId/{name,description,titles}`,
   `/me/topics/:topicId/moderation/reject/:questionId`, `/me/settings/account/birth-date`, `/topics/:topicId/report`,
   `/players/:userId/report`, `/games/:gameId/result/{report-player,report-question/:index}` (enfants du résultat, qui
   reste monté) ;
@@ -102,6 +102,8 @@ Routes notables :
     confirmation se ferme au choix et l'attente se montre sur le contrôle d'origine (rien à rendre, `run` de l'atelier) ;
     sans contrôle d'origine (menu, sortie d'écran), il reçoit la promesse (`mutateAsync`, `confirm`, `leave`)
     (`design/specs/components/button.md` § Attente d'une action).
+  - Erreurs : `toastError` (action) et `errorText` (écran en échec) de `@/shared/error`, jamais un message réseau écrit
+    à la main.
   - Aucune action optimiste : le bouton attend la réponse. Toasts et navigation passent à `mutate(v, { onSuccess,
     onError })`. L'atelier enveloppe ses commandes dans `useWorkshopCommand` (une ou plusieurs actions, feuille Premium
     sur un refus de plafond). Une

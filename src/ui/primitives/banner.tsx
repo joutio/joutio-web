@@ -35,6 +35,8 @@ export type BannerProps =
       connection: BannerConnection
       onRetry?: () => void
       className?: string
+      /** Sans annonce automatique aux lecteurs d'écran : un message qui change chaque seconde, annoncé une fois par l'écran. */
+      silent?: boolean
       tone?: never
       title?: never
       message?: never
@@ -51,6 +53,8 @@ export type BannerProps =
       /** `loading` : nouvelle tentative en cours (roue, bouton inactif). */
       action?: BannerAction
       className?: string
+      /** Sans annonce automatique aux lecteurs d'écran : un message qui change chaque seconde, annoncé une fois par l'écran. */
+      silent?: boolean
     }
 
 /**
@@ -82,7 +86,7 @@ export function Banner(props: BannerProps) {
   const IconComponent = icon ?? toneIcon
 
   return (
-    <div role="status" className={cn('jo-banner relative w-full flex-none border-b bg-jo-bg', tone === 'training' ? 'border-jo-accent' : 'border-jo-border', props.className)}>
+    <div role={props.silent ? undefined : 'status'} className={cn('jo-banner relative w-full flex-none border-b bg-jo-bg', tone === 'training' ? 'border-jo-accent' : 'border-jo-border', props.className)}>
       <div aria-hidden className={cn('absolute inset-0', tint)} />
       <div className="relative min-h-0 overflow-hidden"><div className="jo-banner-content flex min-h-[calc(var(--jo-size-top-bar)+var(--jo-safe-top,0px))] items-center gap-3 pt-[calc(var(--jo-safe-top,0px)+8px)] pr-3 pb-2 pl-4">
         <IconComponent size={22} weight={fill ? 'fill' : 'regular'} className={cn('flex-none', iconClass)} aria-hidden />

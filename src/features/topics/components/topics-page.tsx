@@ -29,6 +29,7 @@ import {
   tokens,
 } from '@/ui'
 import { pageSizeFor } from '../lib/catalogue'
+import { errorText } from '@/shared/error'
 
 const UNIVERSES = Object.keys(tokens.category) as TopicCategory[]
 
@@ -256,7 +257,7 @@ export function TopicsPage() {
             className="flex-1"
             icon={WarningCircleIcon}
             title={t('topics.errorTitle')}
-            description={t('home.errorText')}
+            description={errorText(list.error)}
             action={
               <Button loading={list.isRefetching} onClick={() => void list.refetch()}>
                 {t('common.retry')}

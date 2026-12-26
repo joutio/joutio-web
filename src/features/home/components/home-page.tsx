@@ -37,6 +37,7 @@ import {
   tokens,
 } from '@/ui'
 import { useAppBanner } from './app-banner'
+import { errorText } from '@/shared/error'
 
 const LANDSCAPE_WIDTH = 240
 
@@ -102,7 +103,7 @@ function Followed() {
   const topics = contentOfPages(list.data?.pages, (page) => page.topics)
   const toggle = (category: TopicCategory) => setSelected(selected.includes(category) ? selected.filter((item) => item !== category) : [...selected, category])
 
-  if (list.isError && !list.isFetchNextPageError) return <HomeError retrying={list.isRefetching} onRetry={() => void list.refetch()} />
+  if (list.isError && !list.isFetchNextPageError) return <HomeError error={list.error} retrying={list.isRefetching} onRetry={() => void list.refetch()} />
   if (first?.total === 0)
     return (
       <EmptyState
@@ -155,14 +156,14 @@ function Followed() {
 }
 
 /** Échec de lecture d'un onglet : il remplace la vue, jamais au-dessus d'anciennes sections. */
-function HomeError({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
+function HomeError({ error, retrying, onRetry }: { error: unknown; retrying: boolean; onRetry: () => void }) {
   const t = useT()
   return (
     <EmptyState
       className="flex-1"
       icon={WarningCircleIcon}
       title={t('home.errorTitle')}
-      description={t('home.errorText')}
+      description={errorText(error)}
       action={
         <Button loading={retrying} onClick={onRetry}>
           {t('common.retry')}
@@ -177,7 +178,7 @@ function ForYouTab({ home }: { home: ReturnType<typeof useHomeScreen> }) {
   const t = useT()
   const navigate = useNavigate()
   const data = home.data
-  if (home.isError) return <HomeError retrying={home.isRefetching} onRetry={() => void home.refetch()} />
+  if (home.isError) return <HomeError error={home.error} retrying={home.isRefetching} onRetry={() => void home.refetch()} />
   if (data && data.trending.length === 0 && data.fresh.length === 0)
     return (
       <EmptyState

@@ -14,7 +14,6 @@ import { TopicPickerSheet } from '@/features/topics'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { finishedMatches } from '@/shared/match'
-import { toast } from '@/shared/toast'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
 import {
@@ -35,6 +34,7 @@ import {
 } from '@/ui'
 import { useConfirmUnfollow } from '../hooks/use-confirm-unfollow'
 import { presenceLine } from '../lib/presence'
+import { errorText, toastError } from '@/shared/error'
 
 /** Bannière de 336 px, comme le Profil (`fiche-joueur.md`). */
 const HERO_HEIGHT = 336
@@ -84,7 +84,7 @@ export function PlayerPage() {
   const toggleFollow = () => {
     if (!data || followPlayer.isPending || unfollowPlayer.isPending) return
     const send = (next: boolean) =>
-      (next ? followPlayer : unfollowPlayer).mutate({ path: { playerId } }, { onError: () => toast.error(t(next ? 'player.followError' : 'player.unfollowError'), t('home.errorText')) })
+      (next ? followPlayer : unfollowPlayer).mutate({ path: { playerId } }, { onError: (error) => toastError(error, t(next ? 'player.followError' : 'player.unfollowError')) })
     if (!data.following) return send(true)
     confirmUnfollow(name, () => send(false))
   }
@@ -190,7 +190,7 @@ export function PlayerPage() {
           className="pt-16"
           icon={WarningCircleIcon}
           title={t('player.error')}
-          description={t('home.errorText')}
+          description={errorText(screen.error)}
           action={
             <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
               {t('common.retry')}

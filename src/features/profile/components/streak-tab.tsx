@@ -6,6 +6,7 @@ import { formatNumber } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { avatarOptionsOf, useAvatar } from '@/shared/avatar'
 import { Button, EmptyState, RewardCard, SectionHeader, Skeleton, Stat, Streak, StreakCalendar } from '@/ui'
+import { errorText } from '@/shared/error'
 
 /**
  * Onglet Série (`profil.md` § 2) : compteur et semaine, En cours / Record / Jours actifs, calendrier du mois et
@@ -36,7 +37,7 @@ export function StreakTab() {
         <EmptyState
           icon={WarningCircleIcon}
           title={t('streak.error')}
-          description={t('home.errorText')}
+          description={errorText(activity.error)}
           action={
             <Button loading={activity.isRefetching} onClick={() => void activity.refetch()}>
               {t('common.retry')}

@@ -1,11 +1,11 @@
-import { birthDateIssue, BIRTH_DATE_PROBLEMS, isoDay, MIN_AGE, useSettingsScreen, useUpdateBirthDate } from '@joutio/client/account'
+import { birthDateIssue, isoDay, MIN_AGE, useSettingsScreen, useUpdateBirthDate } from '@joutio/client/account'
 import { useState } from 'react'
-import { isApiError } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { Button, Field, FormScreen } from '@/ui'
+import { toastError } from '@/shared/error'
 
 /**
  * Date de naissance (`editer-profil.md` § 5), modifiable dans Réglages › Compte seulement, sur son écran : champ `date`
@@ -28,8 +28,7 @@ export function BirthDatePage() {
         toast.success(t('account.birthDateSaved'))
         back()
       },
-      onError: (error) =>
-        toast.error(t(isApiError(error) && error.type === BIRTH_DATE_PROBLEMS.underage ? 'account.underage' : 'settings.saveError', { age: MIN_AGE })),
+      onError: (error) => toastError(error, t('settings.saveError')),
     })
 
   return (

@@ -5,6 +5,7 @@ import { useQuotaDialog } from '@/features/play'
 import { useT } from '@/lib/i18n'
 import { useServerNow } from '@/lib/realtime'
 import { toast } from '@/shared/toast'
+import { toastError } from '@/shared/error'
 
 export type RematchState = 'idle' | 'pending' | 'refused'
 
@@ -61,7 +62,7 @@ export function useRematchRequest({ opponentId, topicId, gameId }: { opponentId:
           setChallengeId(issued)
           follow(issued)
         },
-        onError: (error) => quota(error) || toast.error(t('result.rematchError'), t('home.errorText')),
+        onError: (error) => quota(error) || toastError(error, t('result.rematchError')),
       },
     )
   }

@@ -30,6 +30,7 @@ import { toast } from '@/shared/toast'
 import { useTabParam } from '@/shared/use-tab-param'
 import { Button, ChallengeListRow, EmptyState, FeedFooter, FloatingButton, Segmented, TabsScrollView, ListRow, MobileTopBar, Screen, SectionHeader, Skeleton } from '@/ui'
 import { useAcceptedChallengeStore } from '../accepted-challenge-store'
+import { errorText, toastError } from '@/shared/error'
 
 const PAGE = 'grid content-start gap-6 px-4 pt-1 pb-8'
 
@@ -114,13 +115,13 @@ function ChallengeRow({
           loading: pendingFor(accept, challengeId),
           disabled: accept.isPending || decliningAll,
           // Accepter : le salon naît ensuite chez matchmaking ; il s'ouvre dès qu'il existe (`AcceptedChallengeRuntime`).
-          onClick: () => accept.mutate({ path }, { onSuccess: () => follow(challengeId), onError: () => toast.error(t('challenges.acceptError')) }),
+          onClick: () => accept.mutate({ path }, { onSuccess: () => follow(challengeId), onError: (error) => toastError(error, t('challenges.acceptError')) }),
         }}
         secondary={{
           label: t('challenges.decline'),
           loading: !decliningAll && pendingFor(decline, challengeId),
           disabled: decline.isPending || decliningAll,
-          onClick: () => decline.mutate({ path }, { onError: () => toast.error(t('challenges.declineError'), t('challenges.retryText')) }),
+          onClick: () => decline.mutate({ path }, { onError: (error) => toastError(error, t('challenges.declineError')) }),
         }}
       />
     )
@@ -137,14 +138,14 @@ function ChallengeRow({
         onClick: () =>
           remind.mutate(
             { path },
-            { onSuccess: () => toast.success(t('challenges.reminded')), onError: () => toast.error(t('challenges.remindError'), t('challenges.retryText')) },
+            { onSuccess: () => toast.success(t('challenges.reminded')), onError: (error) => toastError(error, t('challenges.remindError')) },
           ),
       }}
       secondary={{
         label: t('challenges.cancel'),
         loading: pendingFor(cancel, challengeId),
         disabled: cancel.isPending,
-        onClick: () => cancel.mutate({ path }, { onError: () => toast.error(t('challenges.cancelError'), t('challenges.retryText')) }),
+        onClick: () => cancel.mutate({ path }, { onError: (error) => toastError(error, t('challenges.cancelError')) }),
       }}
     />
   )
@@ -206,7 +207,7 @@ export function ChallengesPage() {
   const declineAll = () => {
     setDecliningAll(true)
     void Promise.all(received.map(({ challengeId }) => actions.decline.mutateAsync({ path: { challengeId } })))
-      .catch(() => toast.error(t('challenges.declineError'), t('challenges.retryText')))
+      .catch((error) => toastError(error, t('challenges.declineError')))
       .finally(() => setDecliningAll(false))
   }
   const refuseAll = () =>
@@ -271,7 +272,10 @@ export function ChallengesPage() {
             onClose={() => setPickerOpen(false)}
             title={t('challenges.createRoom')}
             busy={createRoom.isPending}
-            onPick={(topic) => createRoom.start(topic.topicId, { onSuccess: () => setPickerOpen(false) })}
+            onPick={(topic) => {
+              const closePicker = () => setPickerOpen(false)
+              createRoom.start(topic.topicId, { onSuccess: closePicker, onLeave: closePicker })
+            }}
           />
           <ContactPickerSheet
             open={contactsOpen}
@@ -287,18 +291,13 @@ export function ChallengesPage() {
             title={t('player.challengeTitle', { name: opponent?.pseudonym ?? '' })}
             subtitle={t('player.pickTopic')}
             busy={challenge.isPending}
-            onPick={(topic) =>
-              opponent &&
-              challenge.start(
-                { topic, opponent },
-                {
-                  onSuccess: () => {
-                    setTopicOpen(false)
-                    setContactsOpen(false)
-                  },
-                },
-              )
-            }
+            onPick={(topic) => {
+              const closeSheets = () => {
+                setTopicOpen(false)
+                setContactsOpen(false)
+              }
+              if (opponent) challenge.start({ topic, opponent }, { onSuccess: closeSheets, onLeave: closeSheets })
+            }}
           />
         </>
       }
@@ -309,7 +308,7 @@ export function ChallengesPage() {
           className="pt-16"
           icon={WarningCircleIcon}
           title={t('challenges.errorTitle')}
-          description={t('home.errorText')}
+          description={errorText(screen.error)}
           action={
             <Button loading={screen.isFetching} onClick={() => void screen.refetch()}>
               {t('common.retry')}

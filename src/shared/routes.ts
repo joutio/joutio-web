@@ -34,7 +34,6 @@ export const ROUTES = {
   /** Création : Mes sujets = onglet Création de l'Accueil (2026-11-13) ; l'atelier reste sous `/me/topics/{id}`. */
   myTopics: '/?tab=creation',
   /** Formulaires, chacun son écran (`formulaires.md` § FormScreen). */
-  newTopic: '/me/topics/new',
   topicName: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/name`,
   topicDescription: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/description`,
   topicTitles: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/titles`,

@@ -10,6 +10,7 @@ import { useBack } from '@/shared/use-back'
 import { Button, cn, DetentSheet, EmptyState, MobileTopBar, Pill, QuestionBlock, Screen, Segmented, Skeleton, TabsScrollView, type Detent } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { REASON_LABEL } from '../lib/labels'
+import { errorText } from '@/shared/error'
 
 type Version = 'current' | 'reported'
 
@@ -164,7 +165,7 @@ export function QuestionReportsPage() {
             className="pt-16"
             icon={WarningCircleIcon}
             title={t('workshop.reportsUnavailable')}
-            description={t('workshop.reportsUnavailableText')}
+            description={errorText(screen.error)}
             action={
               <Button loading={screen.isRefetching} onClick={() => void screen.refetch()}>
                 {t('common.retry')}

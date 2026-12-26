@@ -21,7 +21,6 @@ import { TopicsPage } from '@/features/topics'
 import {
   ModerationPage,
   MyTopicPage,
-  NewTopicPage,
   QuestionEditorPage,
   QuestionReportsPage,
   QuestionsPage,
@@ -87,7 +86,6 @@ export const router = createBrowserRouter([
               { path: '/notifications', element: <NotificationsPage /> },
               // Mes sujets vit dans l'onglet Création de l'Accueil (2026-11-13) : l'ancienne URL y mène.
               { path: '/me/topics', element: <Navigate to={ROUTES.myTopics} replace /> },
-              { path: '/me/topics/new', element: <NewTopicPage /> },
               { path: '/me/topics/:topicId', element: <MyTopicPage /> },
               { path: '/me/topics/:topicId/name', element: <TopicNamePage /> },
               { path: '/me/topics/:topicId/description', element: <TopicDescriptionPage /> },

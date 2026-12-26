@@ -11,6 +11,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, MobileTopBar, RadioGroup, Screen, SectionHeader, Skeleton, TitleRow, tokens } from '@/ui'
 import { titleLabel } from '../lib/ranks'
+import { errorText } from '@/shared/error'
 
 type Sort = NonNullable<TitlesFilters['sort']>
 const SORTS: readonly { value: Sort; label: MessageKey }[] = [
@@ -124,7 +125,7 @@ export function TitlesPage() {
           <EmptyState
             icon={WarningCircleIcon}
             title={t('profile.titlesError')}
-            description={t('home.errorText')}
+            description={errorText(titles.error)}
             action={
               <Button loading={titles.isRefetching} onClick={() => void titles.refetch()}>
                 {t('common.retry')}

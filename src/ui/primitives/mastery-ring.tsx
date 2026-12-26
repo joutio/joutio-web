@@ -6,7 +6,7 @@ const CIRCUMFERENCE = 408.41
 const COUNT_DURATION = 1600
 
 export type MasteryRingProps = {
-  /** Palier affiché au centre. */
+  /** Palier atteint, en titre : « Maîtrise · Or ». */
   tier: string
   /** Palier suivant. Absent au palier maximal. */
   next?: string
@@ -16,11 +16,6 @@ export type MasteryRingProps = {
   size?: number
   /** `pending` : XP pas encore connue, l'anneau reste vide. */
   state?: 'pending' | 'done'
-  /**
-   * Écran court (iPhone Duo plié, 2026-11-14) : libellés empilés à droite de l'anneau, sans traits, pour tenir à côté
-   * de l'Elo.
-   */
-  compact?: boolean
   className?: string
 }
 
@@ -95,7 +90,7 @@ function useWidths(refs: readonly RefObject<HTMLElement | null>[]) {
  * d'autre de l'anneau, qui rétrécit pour les garder (`fitRing`) ; trop étroit même ainsi, ils s'empilent à sa droite,
  * anneau à sa taille demandée.
  */
-export function MasteryRing({ tier, next, gained, remaining, size: requested = 180, state = 'done', compact = false, className }: MasteryRingProps) {
+export function MasteryRing({ tier, next, gained, remaining, size: requested = 180, state = 'done', className }: MasteryRingProps) {
   const t = useT()
   const pending = state === 'pending'
   const root = useRef<HTMLDivElement>(null)
@@ -106,7 +101,8 @@ export function MasteryRing({ tier, next, gained, remaining, size: requested = 1
   const measured = width > 0 && left > 0 && right > 0
   const fitted = measured ? fitRing(requested, width, { left, right }) : requested
   const narrow = fitted === undefined
-  const size = compact || narrow ? requested : fitted
+  // Libellés à droite : l'anneau leur laisse leur largeur.
+  const size = narrow ? Math.min(requested, Math.max(RING_MIN, width - 16 - Math.max(left, right))) : fitted
   const progress = useCountUp(`${gained}/${remaining}`, pending)
 
   const total = gained + remaining
@@ -135,10 +131,6 @@ export function MasteryRing({ tier, next, gained, remaining, size: requested = 1
           strokeDashoffset={(CIRCUMFERENCE * (1 - percent / 100)).toFixed(2)}
         />
       </svg>
-      <div className="absolute inset-0 grid content-center justify-items-center gap-0.5 text-center">
-        <span className="jo-type-caption font-semibold text-jo-muted">{t('topic.mastery')}</span>
-        <strong className={compact ? 'jo-type-headline font-bold' : 'jo-type-title-2 font-bold'}>{tier}</strong>
-      </div>
     </div>
   )
 
@@ -158,62 +150,57 @@ export function MasteryRing({ tier, next, gained, remaining, size: requested = 1
     </>
   )
 
-  // Forcé (écran court, à côté de l'Elo) : la rangée seule, à sa largeur.
-  if (compact)
-    return (
-      <div role="img" aria-label={label} className={cn('flex items-center gap-3', className)}>
-        {stacked}
-      </div>
-    )
-
   // Anneau réduit pour ses libellés : centré dans la hauteur demandée, le reste de la page ne bouge pas.
   const inset = (requested - size) / 2
 
   // Racine unique (mesurée) pour les deux dispositions ; invisible jusqu'à la mesure, pour ne pas afficher l'anneau à
   // une taille qu'il quitterait aussitôt.
   return (
-    <div ref={root} role="img" aria-label={label} className={cn('relative w-full', className)} style={{ height: requested, opacity: measured ? 1 : 0 }}>
-      {/* Libellés rayonnants à leur valeur finale, invisibles : leur largeur règle l'anneau (`fitRing`). */}
-      <div aria-hidden className="pointer-events-none invisible absolute top-0 left-0">
-        <div ref={probeLeft} className="absolute w-max text-right">
-          <div className="jo-type-caption font-semibold whitespace-nowrap">{next ? t('ds.before', { next }) : t('ds.maxTier')}</div>
-          <div className="jo-type-large-title font-mono font-semibold">{total}</div>
+    <div role="img" aria-label={label} className={cn('grid w-full gap-4', className)}>
+      <span className="jo-type-callout text-center font-semibold text-jo-muted">{t('ds.masteryTitle', { tier })}</span>
+      <div ref={root} className="relative w-full" style={{ height: requested, opacity: measured ? 1 : 0 }}>
+        {/* Libellés rayonnants à leur valeur finale, invisibles : leur largeur règle l'anneau (`fitRing`). */}
+        <div aria-hidden className="pointer-events-none invisible absolute top-0 left-0">
+          <div ref={probeLeft} className="absolute w-max text-right">
+            <div className="jo-type-caption font-semibold whitespace-nowrap">{next ? t('ds.before', { next }) : t('ds.maxTier')}</div>
+            <div className="jo-type-large-title font-mono font-semibold">{total}</div>
+          </div>
+          <div ref={probeRight} className="absolute w-max">
+            <div className="jo-type-caption font-semibold whitespace-nowrap">{t('ds.xpGained')}</div>
+            <div className="jo-type-large-title font-mono font-semibold">+{gained}</div>
+          </div>
         </div>
-        <div ref={probeRight} className="absolute w-max">
-          <div className="jo-type-caption font-semibold whitespace-nowrap">{t('ds.xpGained')}</div>
-          <div className="jo-type-large-title font-mono font-semibold">+{gained}</div>
-        </div>
+        {narrow ? (
+          // Trop étroit pour les libellés rayonnants, même anneau réduit : même rangée, centrée.
+          <div className="flex h-full items-center justify-center gap-4">{stacked}</div>
+        ) : (
+          <div className="relative flex h-full justify-center" style={{ paddingTop: inset }}>
+            <div
+              className="absolute flex -translate-y-1/2 items-center"
+              style={{ right: `calc(50% + ${(size * -0.5 * Math.sin(remainingAngle)).toFixed(1)}px)`, top: inset + (1 - Math.cos(remainingAngle)) * size * 0.5, opacity }}
+            >
+              <div className="mr-2 text-right">
+                <div className="jo-type-caption font-semibold whitespace-nowrap">{next ? t('ds.before', { next }) : t('ds.maxTier')}</div>
+                <div className="jo-type-large-title font-mono font-semibold">{total - shownGained}</div>
+              </div>
+              <span className="size-[7px] rounded-jo-full bg-jo-text" />
+              <span className="h-0.5 bg-jo-text" style={{ width: line }} />
+            </div>
+            {ring}
+            <div
+              className="absolute flex -translate-y-1/2 items-center"
+              style={{ left: `calc(50% + ${(size * 0.5 * Math.sin(gainedAngle)).toFixed(1)}px)`, top: inset + (1 - Math.cos(gainedAngle)) * size * 0.5, opacity }}
+            >
+              <span className="h-0.5 bg-jo-accent" style={{ width: line }} />
+              <span className="size-[7px] rounded-jo-full bg-jo-accent" />
+              <div className="ml-2 text-jo-accent-ink">
+                <div className="jo-type-caption font-semibold whitespace-nowrap">{t('ds.xpGained')}</div>
+                <div className="jo-type-large-title font-mono font-semibold">+{shownGained}</div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-      {narrow ? (
-        // Trop étroit pour les libellés rayonnants, même anneau réduit : même rangée, centrée.
-        <div className="flex h-full items-center justify-center gap-4">{stacked}</div>
-      ) : (
-        <div className="relative flex h-full justify-center" style={{ paddingTop: inset }}>
-          <div
-            className="absolute flex -translate-y-1/2 items-center"
-            style={{ right: `calc(50% + ${(size * -0.5 * Math.sin(remainingAngle)).toFixed(1)}px)`, top: inset + (1 - Math.cos(remainingAngle)) * size * 0.5, opacity }}
-          >
-            <div className="mr-2 text-right">
-              <div className="jo-type-caption font-semibold whitespace-nowrap">{next ? t('ds.before', { next }) : t('ds.maxTier')}</div>
-              <div className="jo-type-large-title font-mono font-semibold">{total - shownGained}</div>
-            </div>
-            <span className="size-[7px] rounded-jo-full bg-jo-text" />
-            <span className="h-0.5 bg-jo-text" style={{ width: line }} />
-          </div>
-          {ring}
-          <div
-            className="absolute flex -translate-y-1/2 items-center"
-            style={{ left: `calc(50% + ${(size * 0.5 * Math.sin(gainedAngle)).toFixed(1)}px)`, top: inset + (1 - Math.cos(gainedAngle)) * size * 0.5, opacity }}
-          >
-            <span className="h-0.5 bg-jo-accent" style={{ width: line }} />
-            <span className="size-[7px] rounded-jo-full bg-jo-accent" />
-            <div className="ml-2 text-jo-accent-ink">
-              <div className="jo-type-caption font-semibold whitespace-nowrap">{t('ds.xpGained')}</div>
-              <div className="jo-type-large-title font-mono font-semibold">+{shownGained}</div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

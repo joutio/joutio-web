@@ -1,5 +1,5 @@
 import { contentOfPages } from '@joutio/client/core'
-import { useWorkshopQuestionsScreen, useWorkshopTopicScreen, type QuestionStatus, type WorkshopQuestionFilters, type WorkshopQuestionRow } from '@joutio/client/workshop'
+import { useWorkshopQuestionsScreen, useWorkshopTopicScreen, type QuestionStatus, type WorkshopQuestionFilters, type WorkshopQuestionRow, workshopTopicName } from '@joutio/client/workshop'
 import { ArrowsDownUpIcon, ListChecksIcon, MagnifyingGlassIcon, PlusIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -13,6 +13,7 @@ import { useCreationQuota } from '../hooks/use-workshop'
 import { questionsLabel, reportsLabel, STATUS_LABEL } from '../lib/labels'
 import { FrozenNotice } from './frozen-notice'
 import { QuestionStatusIcon } from './question-status'
+import { errorText } from '@/shared/error'
 
 const PAGE_SIZE = 10
 
@@ -93,7 +94,7 @@ export function QuestionsPage() {
   const filterActive = status !== 'ALL' || translation !== 'ALL'
   const searching = q !== '' || filterActive
   const shown = questionsLabel(t, total)
-  const name = topic ? topic.names[language] || topic.names.fr : undefined
+  const name = topic ? workshopTopicName(topic.names, language, t) : undefined
   const reset = () => {
     setStatus('ALL')
     setTranslation('ALL')
@@ -158,7 +159,7 @@ export function QuestionsPage() {
           <EmptyState
             icon={WarningCircleIcon}
             title={t('workshop.questionsError')}
-            description={t('home.errorText')}
+            description={errorText(list.error)}
             action={
               <Button loading={list.isRefetching} onClick={() => void list.refetch()}>
                 {t('common.retry')}

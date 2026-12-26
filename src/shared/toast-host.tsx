@@ -67,6 +67,7 @@ export function ToastHost() {
           top={top}
           expanded={expanded}
           stacked={stacked}
+          maxHeight={stacked && index > 0 && shown[0] ? heightOf(shown[0].entry) : undefined}
           onExpand={() => setExpanded(true)}
           onMeasure={(value) => setHeights((current) => (current[entry.id] === value ? current : { ...current, [entry.id]: value }))}
         />
@@ -81,6 +82,7 @@ function ToastSlot({
   top,
   expanded,
   stacked,
+  maxHeight,
   onExpand,
   onMeasure,
 }: {
@@ -89,6 +91,8 @@ function ToastSlot({
   top: number
   expanded: boolean
   stacked: boolean
+  /** Pile repliée : un toast derrière ne dépasse pas la hauteur de celui de devant. */
+  maxHeight?: number
   onExpand: () => void
   onMeasure: (height: number) => void
 }) {
@@ -127,7 +131,11 @@ function ToastSlot({
     >
       <div ref={ref} className={entry.leaving ? 'jo-toast-out' : 'jo-toast-in'}>
         {/* Mise à jour en place : le nouveau contenu arrive en fondu (300 ms). */}
-        <div key={entry.version} style={entry.version > 1 ? { animation: 'jo-fade-in 300ms ease both' } : undefined}>
+        <div
+          key={entry.version}
+          className={maxHeight === undefined ? undefined : '*:max-h-(--jo-toast-max) *:overflow-hidden'}
+          style={{ ['--jo-toast-max' as string]: `${maxHeight}px`, ...(entry.version > 1 && { animation: 'jo-fade-in 300ms ease both' }) }}
+        >
           {entry.content ?? <Toast tone={entry.tone} title={entry.title ?? ''} description={entry.description} onClick={entry.onClick} />}
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { ShareNetworkIcon } from '@phosphor-icons/react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { TabsScrollView } from '../mobile/tabs-scroll-view'
 import { Button } from './button'
@@ -29,11 +29,13 @@ export type UnlockSequenceProps = {
  */
 export function UnlockSequence({ slides, onStepChange, step = 0, steps = 1, last = false, onContinue, onSkip, onShare, className }: UnlockSequenceProps) {
   const t = useT()
+  // Position du balayage : les points suivent le doigt.
+  const [position, setPosition] = useState<number>()
   return (
     <div className={cn('relative isolate flex h-full flex-col overflow-hidden bg-jo-bg pt-[var(--jo-safe-top,0px)] text-jo-text', className)}>
       <div className="relative grid h-[var(--jo-size-top-bar)] flex-none grid-cols-[1fr_auto_1fr] items-center pr-2 pl-4">
         <span />
-        <PageDots count={steps} index={step} />
+        <PageDots count={steps} index={step} position={position} />
         {!last && (
           <Button variant="plain" tone="neutral" size="M" className="justify-self-end" onClick={onSkip}>
             {t('ds.skipAll')}
@@ -46,6 +48,7 @@ export function UnlockSequence({ slides, onStepChange, step = 0, steps = 1, last
         className="min-h-0 flex-1"
         value={String(step)}
         onChange={(next) => onStepChange?.(Number(next))}
+        onPosition={setPosition}
         pages={slides.map((slide, index) => ({
           value: String(index),
           content: <div className="flex h-full flex-col overflow-hidden">{slide}</div>,

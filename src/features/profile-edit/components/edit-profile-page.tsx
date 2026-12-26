@@ -20,7 +20,6 @@ import { Controller, useForm, useFormState, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { useBlocker, useNavigate } from 'react-router-dom'
 import { pseudonymError, pseudonymHint, useProfileSaveError, usePseudonymCheck } from '@/features/settings'
-import { isApiError } from '@/lib/api'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { CountryPicker } from '@/shared/country-picker'
@@ -29,6 +28,7 @@ import { isAcceptedImage, uploadImage, withImageRights } from '@/shared/media'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { Avatar, Button, Field, FormScreen, IconButton, ListRow, ProgressBar } from '@/ui'
+import { toastError } from '@/shared/error'
 
 /**
  * Profil et bannière : la bannière est une URL déjà envoyée, sans règle de saisie. Les règles du pseudonyme sont
@@ -115,7 +115,7 @@ export function EditProfilePage() {
       const url = (await uploadImage(picked, setProgress)).url
       setBanner(url)
     } catch (error) {
-      toast.error(t('settings.imageError'), (isApiError(error) && error.detail) || t('settings.imageRule'))
+      toastError(error, t('settings.imageError'))
     } finally {
       setProgress(undefined)
     }

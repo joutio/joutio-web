@@ -10,6 +10,7 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { Button, EmptyState, FeedFooter, MobileTopBar, Screen, Skeleton, TopicRow, tokens } from '@/ui'
+import { errorText } from '@/shared/error'
 
 /**
  * Sujets joués (`profil.md` § 2, « Tout voir » de l'onglet Statistiques) : chaque sujet joué avec ses parties, son
@@ -36,7 +37,7 @@ export function PlayedTopicsPage() {
           <EmptyState
             icon={WarningCircleIcon}
             title={t('profile.topicsError')}
-            description={t('home.errorText')}
+            description={errorText(topics.error)}
             action={
               <Button loading={topics.isRefetching} onClick={() => void topics.refetch()}>
                 {t('common.retry')}

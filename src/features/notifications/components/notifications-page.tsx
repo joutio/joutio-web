@@ -9,9 +9,9 @@ import { showDialog } from '@/shared/dialog'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { Button, EmptyState, FeedFooter, IconButton, MobileTopBar, Screen, SectionHeader, Skeleton } from '@/ui'
-import { toast } from '@/shared/toast'
 import { awaitingAnswer, dayOf, type NotificationDay } from '../lib/inbox'
 import { NotificationItem } from './notification-item'
+import { errorText, toastError } from '@/shared/error'
 
 const DAY_LABELS: Record<NotificationDay, MessageKey> = { today: 'notifications.today', week: 'notifications.week', older: 'notifications.older' }
 
@@ -68,7 +68,7 @@ export function NotificationsPage() {
       title: t('notifications.clearTitle'),
       message: t('notifications.clearText'),
       actions: [
-        { label: t('notifications.clear'), variant: 'filled', tone: 'destructive', onClick: () => void removeAll.mutateAsync(undefined).then(undefined, () => void toast.error(t('notifications.deleteAllError'), t('home.errorText'))) },
+        { label: t('notifications.clear'), variant: 'filled', tone: 'destructive', onClick: () => void removeAll.mutateAsync(undefined).then(undefined, (error) => void toastError(error, t('notifications.deleteAllError'))) },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
     })
@@ -83,7 +83,7 @@ export function NotificationsPage() {
           onBack={back}
           right={
             <>
-              <IconButton icon={ChecksIcon} label={t('notifications.readAll')} variant="plain" tone="accent" disabled={!anyUnread || removeAll.isPending} loading={readAll.isPending} onClick={() => readAll.mutate(undefined, { onError: () => toast.error(t('notifications.readAllError'), t('home.errorText')) })} />
+              <IconButton icon={ChecksIcon} label={t('notifications.readAll')} variant="plain" tone="accent" disabled={!anyUnread || removeAll.isPending} loading={readAll.isPending} onClick={() => readAll.mutate(undefined, { onError: (error) => toastError(error, t('notifications.readAllError')) })} />
               <IconButton icon={TrashIcon} label={t('notifications.clear')} variant="plain" tone="destructive" disabled={inbox.isPending || failed || items.length === 0 || readAll.isPending} loading={removeAll.isPending} onClick={confirmClear} />
             </>
           }
@@ -97,7 +97,7 @@ export function NotificationsPage() {
           className="pt-16"
           icon={WarningCircleIcon}
           title={t('notifications.errorTitle')}
-          description={t('home.errorText')}
+          description={errorText(inbox.error)}
           action={
             <Button loading={inbox.isRefetching} onClick={() => void inbox.refetch()}>
               {t('common.retry')}

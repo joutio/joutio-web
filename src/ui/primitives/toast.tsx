@@ -57,8 +57,8 @@ export function Toast({ tone = 'neutral', title, description, icon, actor, loadi
         <IconComponent size={32} weight={regular ? 'regular' : 'fill'} className={cn('flex-none', toneClass)} aria-hidden />
       )}
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <strong className={cn("jo-type-callout font-semibold wrap-anywhere text-jo-text", description ? "truncate" : "line-clamp-2")}>{title}</strong>
-        {description && <span className="jo-type-caption truncate text-jo-muted">{description}</span>}
+        <strong className="jo-type-callout font-semibold wrap-anywhere text-jo-text">{title}</strong>
+        {description && <span className="jo-type-caption wrap-anywhere text-jo-muted">{description}</span>}
       </span>
       {onClick && <CaretRightIcon size={16} className="flex-none self-center text-jo-muted" aria-hidden />}
     </Root>

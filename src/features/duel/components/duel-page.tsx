@@ -1,7 +1,8 @@
 import { countryFlag, countryName } from '@joutio/client/core/geo'
-import { Arena, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useDuelScreen, useForfeitGame, VS_DURATION_MS, type DuelPlayerCard, type DuelScreen, type DuelState } from '@joutio/client/game'
+import { toastError } from '@/shared/error'
+import { Arena, forfeitSecondsOf, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useDuelScreen, useForfeitGame, VS_DURATION_MS, type DuelPlayerCard, type DuelScreen, type DuelState } from '@joutio/client/game'
 import { titleLabel } from '@joutio/client/topics'
-import { FlagIcon } from '@phosphor-icons/react'
+import { FlagIcon, WifiSlashIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate, useParams, type BlockerFunction } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -10,8 +11,9 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES } from '@/shared/routes'
 import { botTier, tierOf } from '@/shared/tier'
-import { toast, useToastSuppression } from '@/shared/toast'
+import { useToastSuppression } from '@/shared/toast'
 import {
+  Banner,
   Dialog,
   DuelHeader,
   Logo,
@@ -19,6 +21,7 @@ import {
   RoundIntro,
   ScoreGauge,
   TimerBar,
+  useBannerPresence,
   useGlobalBanner,
   VersusIntro,
   type AnswerCardProps,
@@ -38,6 +41,7 @@ const EMPTY_DUEL: DuelState = {
   endedAt: null,
   winnerId: null,
   forfeiterId: null,
+  opponentForfeitAt: null,
   cancelReason: null,
   myScore: 0,
   opponentScore: 0,
@@ -139,7 +143,7 @@ export function DuelPage() {
         if (blocker.state === 'blocked') blocker.proceed()
         else void navigate(-1)
       },
-      () => void toast.error(t('duel.abandonError')),
+      (error: unknown) => toastError(error, t('duel.abandonError')),
     )
   const [asking, setAsking] = useState(false)
   const confirmOpen = asking || blocker.state === 'blocked'
@@ -160,6 +164,14 @@ export function DuelPage() {
   const opponentName = bot ? t('duel.bot') : (duel?.opponent?.player.pseudonym ?? t('topic.opponent'))
   const titleOf = (title: DuelScreen['myTitle'] | undefined) => (title ? { tier: title.tier, text: titleLabel({ tier: title.tier, topicName: title.topic?.name }, language) } : undefined)
   const countryLabel = (code?: string | null) => (code ? `${countryFlag(code)} ${countryName(code, language)}` : undefined)
+
+  // Adversaire sans connexion : compte à rebours jusqu'à son forfait, à l'horloge serveur, annoncé une seule fois.
+  const forfeitIn = finished ? null : forfeitSecondsOf(game?.opponentForfeitAt, now)
+  const forfeitBanner = useBannerPresence(
+    forfeitIn === null ? null : (
+      <Banner silent tone="warning" icon={WifiSlashIcon} title={t('duel.disconnected', { name: opponentName })} message={t('duel.forfeitIn', { seconds: forfeitIn })} />
+    ),
+  )
 
   if (expired && duel) return <DuelCancelled started={duel.state.firstRoundAt !== null} topic={duel.topic} />
 
@@ -207,8 +219,14 @@ export function DuelPage() {
     <Stage>
       {/* Coupure réseau : la bande globale se pose en haut de l'arène (plus de `ReconnectCountdown`). */}
       {connectionBanner && <div className="absolute inset-x-0 top-0 z-10">{connectionBanner}</div>}
+      {/* En tête, dans le flux : elle pousse l'arène sans couvrir le chrono ni les réponses, et porte la safe area. */}
+      {forfeitBanner}
+      <span role="status" className="sr-only">
+        {forfeitIn === null ? '' : t('duel.disconnectedA11y', { name: opponentName })}
+      </span>
+      <div className="relative flex min-h-0 flex-1 flex-col">
       {inRound && (
-        <div className="flex h-full flex-col pt-[var(--jo-safe-top,0px)]">
+        <div className={`flex h-full flex-col ${forfeitBanner ? '' : 'pt-[var(--jo-safe-top,0px)]'}`}>
           <TimerBar
             seconds={arena.timeLeftDisplay}
             state={timerState}
@@ -290,6 +308,7 @@ export function DuelPage() {
           <Logo size={32} className="animate-pulse" />
         </div>
       )}
+      </div>
       <Dialog
         open={confirmOpen}
         onClose={closeConfirm}
