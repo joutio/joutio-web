@@ -1,3 +1,9 @@
+## [0.16.4](https://github.com/joutio/joutio-web/compare/v0.16.3...v0.16.4) (2026-12-26)
+
+### Bug Fixes
+
+* switch tabs on tap only, drop the search lift and keep titles at their size ([ebf318f](https://github.com/joutio/joutio-web/commit/ebf318f5fe168523efb6776880448cc69d9090ff))
+
 ## [0.16.3](https://github.com/joutio/joutio-web/compare/v0.16.2...v0.16.3) (2026-12-26)
 
 ### Bug Fixes
