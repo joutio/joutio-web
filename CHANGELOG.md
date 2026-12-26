@@ -1,3 +1,13 @@
+## [0.15.0](https://github.com/joutio/joutio-web/compare/v0.14.0...v0.15.0) (2026-12-26)
+
+### ⚠ BREAKING CHANGES
+
+* target @joutio/client 0.13 and improve results, badges, team and errors
+
+### Features
+
+* target @joutio/client 0.13 and improve results, badges, team and errors ([a909ce9](https://github.com/joutio/joutio-web/commit/a909ce9cae9d5e73c5e45b0f34ae2e4557cd1c51))
+
 ## [0.14.0](https://github.com/joutio/joutio-web/compare/v0.13.0...v0.14.0) (2026-12-26)
 
 ### Features
