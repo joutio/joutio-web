@@ -11,53 +11,17 @@ export type TabsScrollViewProps<T extends string> = {
   pages: readonly TabsScrollPage<T>[]
   /** Onglet affiché, partagé avec `Segmented`. */
   value: T
-  /** Page atteinte au balayage (pages `contained`) ; les onglets la changent eux-mêmes. */
+  /** Page atteinte au balayage ; les onglets la changent eux-mêmes. */
   onChange: (value: T) => void
   /** Chaque page occupe au moins la hauteur du parent, pour y centrer un état vide. */
   fill?: boolean
   /** Prend la hauteur imposée par le parent : les pages s'y ajustent, sans défilement vertical. */
   contained?: boolean
-  /** Pages à balayer dont la hauteur suit la page affichée (onglets de langue d'un formulaire). */
-  swipe?: boolean
   className?: string
 }
 
-/**
- * Contenu d'onglets. Deux usages, comme dans le lab :
- * - **onglets** (Profil, Fiche sujet…) : sur le web (décision du 2026-11-12), pas de balayage, seule la page de l'onglet
- *   choisi est affichée, les autres restent montées mais masquées (données et défilement conservés) ;
- * - **pages à balayer** (`contained` : Détails du duel, Signalements d'une question, séquence de déblocages) : défilement horizontal natif
- *   aimanté, porté tel quel du lab (2026-11-12, rendu identique demandé) — il suit la page choisie et la met à jour au
- *   balayage.
- */
-export function TabsScrollView<T extends string>(props: TabsScrollViewProps<T>) {
-  return props.contained || props.swipe ? <SwipePages {...props} /> : <TabPages {...props} />
-}
-
-function TabPages<T extends string>({ pages, value, fill = false, className }: TabsScrollViewProps<T>) {
-  const mounted = useRef(false)
-  const resetScroll = useParallaxScrollReset()
-  const index = Math.max(0, pages.findIndex((page) => page.value === value))
-
-  // Une page courte ne laisse pas l'écran défilé au-delà du bloc collé.
-  useLayoutEffect(() => {
-    if (mounted.current) resetScroll?.()
-    mounted.current = true
-  }, [index, resetScroll])
-
-  return (
-    <div className={cn('flex flex-col', fill && 'min-h-full', className)}>
-      {pages.map((page, pageIndex) => (
-        <section key={page.value} hidden={pageIndex !== index} className={cn('w-full', pageIndex !== index ? 'hidden' : fill ? 'grid flex-1' : 'block')}>
-          {page.content}
-        </section>
-      ))}
-    </div>
-  )
-}
-
-/** Pages à balayer du lab (`design/src/design-system/mobile/tabs-scroll-view.tsx`, branche `contained`). */
-function SwipePages<T extends string>({ pages, value, onChange, fill = false, contained = false, className }: TabsScrollViewProps<T>) {
+/** Contenu d'onglets à balayer, porté du lab : suit l'onglet choisi, et le met à jour au balayage. */
+export function TabsScrollView<T extends string>({ pages, value, onChange, fill = false, contained = false, className }: TabsScrollViewProps<T>) {
   const scroller = useRef<HTMLDivElement>(null)
   /** Page visée par un scroll programmé : les pages traversées ne changent pas l'onglet. */
   const target = useRef<number | null>(null)

@@ -1,5 +1,6 @@
 import { type ChallengesTab } from '@joutio/client/account'
 import { contentOfPages } from '@joutio/client/core'
+import type { PlayerCard } from '@joutio/client/player'
 import {
   useAcceptChallenge,
   useCancelChallenge,
@@ -9,12 +10,12 @@ import {
   type ChallengeItem,
   type RoomItem,
 } from '@joutio/client/game'
-import { DoorOpenIcon, LightningIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { DoorOpenIcon, LightningIcon, PlusIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
 import { NotificationBell } from '@/features/notifications'
-import { useCreatePrivateRoom } from '@/features/play'
+import { ContactPickerSheet, useChallengePlayer, useCreatePrivateRoom } from '@/features/play'
 import { SettingsButton } from '@/features/settings'
 import { TabNav } from '@/features/shell'
 import { TopicPickerSheet } from '@/features/topics'
@@ -27,8 +28,10 @@ import { feedFooterProps } from '@/shared/paging'
 import { CHALLENGES_TABS, ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, ChallengeListRow, EmptyState, FeedFooter, Segmented, ListRow, MobileTopBar, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, ChallengeListRow, EmptyState, FeedFooter, FloatingButton, Segmented, TabsScrollView, ListRow, MobileTopBar, Screen, SectionHeader, Skeleton } from '@/ui'
 import { useAcceptedChallengeStore } from '../accepted-challenge-store'
+
+const PAGE = 'grid content-start gap-6 px-4 pt-1 pb-8'
 
 const TAB_LABELS: Record<ChallengesTab, MessageKey> = {
   received: 'challenges.received',
@@ -180,6 +183,11 @@ export function ChallengesPage() {
   const createRoom = useCreatePrivateRoom()
   const [tab, setTab] = useTabParam(CHALLENGES_TABS, 'received')
   const [pickerOpen, setPickerOpen] = useState(false)
+  // Envoyés : un contact, puis le sujet du défi.
+  const challenge = useChallengePlayer()
+  const [contactsOpen, setContactsOpen] = useState(false)
+  const [opponent, setOpponent] = useState<PlayerCard>()
+  const [topicOpen, setTopicOpen] = useState(false)
 
   const first = screen.data?.pages[0]
   const received = contentOfPages(screen.data?.pages, (page) => page.received)
@@ -222,6 +230,18 @@ export function ChallengesPage() {
     ['challenges.privateRooms', first?.sharedRooms ?? []],
   ] as const
 
+  const listed = !loading && !failed && !empty
+  const floating =
+    listed && tab === 'sent' ? (
+      <FloatingButton icon={SwordIcon} onClick={() => setContactsOpen(true)}>
+        {t('challenges.challengeFollowed')}
+      </FloatingButton>
+    ) : listed && tab === 'rooms' ? (
+      <FloatingButton icon={PlusIcon} loading={createRoom.isPending} onClick={() => setPickerOpen(true)}>
+        {t('challenges.createRoom')}
+      </FloatingButton>
+    ) : undefined
+
   return (
     <Screen
       header={
@@ -243,14 +263,44 @@ export function ChallengesPage() {
         </>
       }
       bottomNav={<TabNav active="challenges" />}
+      floating={floating}
       overlay={
-        <TopicPickerSheet
-          open={pickerOpen}
-          onClose={() => setPickerOpen(false)}
-          title={t('challenges.createRoom')}
-          busy={createRoom.isPending}
-          onPick={(topic) => createRoom.start(topic.topicId, { onSuccess: () => setPickerOpen(false) })}
-        />
+        <>
+          <TopicPickerSheet
+            open={pickerOpen}
+            onClose={() => setPickerOpen(false)}
+            title={t('challenges.createRoom')}
+            busy={createRoom.isPending}
+            onPick={(topic) => createRoom.start(topic.topicId, { onSuccess: () => setPickerOpen(false) })}
+          />
+          <ContactPickerSheet
+            open={contactsOpen}
+            onClose={() => setContactsOpen(false)}
+            onPick={(player) => {
+              setOpponent(player)
+              setTopicOpen(true)
+            }}
+          />
+          <TopicPickerSheet
+            open={topicOpen}
+            onClose={() => setTopicOpen(false)}
+            title={t('player.challengeTitle', { name: opponent?.pseudonym ?? '' })}
+            subtitle={t('player.pickTopic')}
+            busy={challenge.isPending}
+            onPick={(topic) =>
+              opponent &&
+              challenge.start(
+                { topic, opponent },
+                {
+                  onSuccess: () => {
+                    setTopicOpen(false)
+                    setContactsOpen(false)
+                  },
+                },
+              )
+            }
+          />
+        </>
       }
     >
       {loading && <Loading />}
@@ -286,57 +336,75 @@ export function ChallengesPage() {
         />
       )}
       {!loading && !failed && !empty && (
-        <div className="grid gap-6 px-4 pt-1 pb-8">
-          {tab === 'received' &&
-            (received.length === 0 ? (
-              <EmptyState icon={LightningIcon} title={t('challenges.noReceived')} description={t('challenges.noReceivedText')} />
-            ) : (
-              <section className="grid gap-3">
-                <SectionHeader
-                  title={t('challenges.received')}
-                  action={
-                    <Button variant="plain" tone="destructive" size="S" loading={decliningAll} onClick={refuseAll}>
-                      {t('challenges.refuseAll')}
-                    </Button>
-                  }
-                />
-                <div className={CARD}>{received.map((challenge, index) => row(challenge, 'received', index, received.length))}</div>
-                <FeedFooter {...feedFooterProps(screen)} endLabel={t('challenges.receivedEnd')} />
-              </section>
-            ))}
-          {tab === 'sent' &&
-            (sent.length === 0 ? (
-              <EmptyState icon={LightningIcon} title={t('challenges.noSent')} description={t('challenges.noSentText')} />
-            ) : (
-              <section className="grid gap-3">
-                <SectionHeader title={t('challenges.sent')} />
-                <div className={CARD}>{sent.map((challenge, index) => row(challenge, 'sent', index, sent.length))}</div>
-              </section>
-            ))}
-          {tab === 'rooms' &&
-            (counts.rooms === 0 ? (
-              <EmptyState
-                icon={DoorOpenIcon}
-                title={t('challenges.noRoom')}
-                description={t('challenges.noRoomText')}
-                action={<Button loading={createRoom.isPending} onClick={() => setPickerOpen(true)}>{t('challenges.createRoom')}</Button>}
-              />
-            ) : (
-              roomSections.map(
-                ([title, list]) =>
-                  list.length > 0 && (
-                    <section key={title} className="grid gap-3">
-                      <SectionHeader title={t(title)} />
-                      <div className={CARD}>
-                        {list.map((room, index) => (
-                          <RoomRow key={room.roomId} room={room} last={index === list.length - 1} now={now} />
-                        ))}
-                      </div>
+        <TabsScrollView
+          fill
+          value={tab}
+          onChange={setTab}
+          pages={[
+            {
+              value: 'received',
+              content: (
+                <div className={PAGE}>
+                  {received.length === 0 ? (
+                    <EmptyState icon={LightningIcon} title={t('challenges.noReceived')} description={t('challenges.noReceivedText')} />
+                  ) : (
+                    <section className="grid gap-3">
+                      <SectionHeader
+                        title={t('challenges.received')}
+                        action={
+                          <Button variant="plain" tone="destructive" size="S" loading={decliningAll} onClick={refuseAll}>
+                            {t('challenges.refuseAll')}
+                          </Button>
+                        }
+                      />
+                      <div className={CARD}>{received.map((challenge, index) => row(challenge, 'received', index, received.length))}</div>
+                      <FeedFooter {...feedFooterProps(screen)} endLabel={t('challenges.receivedEnd')} />
                     </section>
-                  ),
-              )
-            ))}
-        </div>
+                  )}
+                </div>
+              ),
+            },
+            {
+              value: 'sent',
+              content: (
+                <div className={PAGE}>
+                  {sent.length === 0 ? (
+                    <EmptyState icon={LightningIcon} title={t('challenges.noSent')} description={t('challenges.noSentText')} />
+                  ) : (
+                    <section className="grid gap-3">
+                      <SectionHeader title={t('challenges.sent')} />
+                      <div className={CARD}>{sent.map((challenge, index) => row(challenge, 'sent', index, sent.length))}</div>
+                    </section>
+                  )}
+                </div>
+              ),
+            },
+            {
+              value: 'rooms',
+              content: (
+                <div className={PAGE}>
+                  {counts.rooms === 0 ? (
+                    <EmptyState icon={DoorOpenIcon} title={t('challenges.noRoom')} description={t('challenges.noRoomText')} />
+                  ) : (
+                    roomSections.map(
+                      ([title, list]) =>
+                        list.length > 0 && (
+                          <section key={title} className="grid gap-3">
+                            <SectionHeader title={t(title)} />
+                            <div className={CARD}>
+                              {list.map((room, index) => (
+                                <RoomRow key={room.roomId} room={room} last={index === list.length - 1} now={now} />
+                              ))}
+                            </div>
+                          </section>
+                        ),
+                    )
+                  )}
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
     </Screen>
   )

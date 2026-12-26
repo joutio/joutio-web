@@ -106,7 +106,7 @@ export function PlayerPage() {
           <div className="grid gap-4">
             <div className="grid justify-items-center gap-2">
               {data.equippedTitle && (
-                <div className="w-full min-w-0 overflow-x-auto">
+                <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
                   <div className="flex w-max min-w-full justify-center">
                     <TitleRibbon tier={data.equippedTitle.tier} text={titleLabel(data.equippedTitle, language)} width="auto" />
                   </div>

@@ -1,3 +1,4 @@
+export { ContactPickerSheet } from './components/contact-picker-sheet'
 export { DuelSheet } from './components/duel-sheet'
 export { JoinPage } from './components/join-page'
 export { MatchmakingPage } from './components/matchmaking-page'

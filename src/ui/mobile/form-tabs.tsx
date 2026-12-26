@@ -28,7 +28,6 @@ export function FormTabs<T extends string>({ label, value, onChange, header, pag
       <div className="min-h-0 flex-1">
         <TabsScrollView
           fill
-          swipe
           value={value}
           onChange={onChange}
           pages={pages.map((page) => ({ value: page.value, content: <div className="grid content-start gap-4 px-4 pt-1 pb-8">{page.content}</div> }))}

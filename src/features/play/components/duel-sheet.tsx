@@ -1,12 +1,9 @@
-import { contentOfPages } from '@joutio/client/core'
 import type { BotDifficulty } from '@joutio/client/game'
-import { useSocialScreen, type PlayerRowItem, type SocialTab } from '@joutio/client/player'
-import { GlobeHemisphereWestIcon, LinkIcon, RobotIcon, UsersThreeIcon, UserPlusIcon } from '@phosphor-icons/react'
+import { GlobeHemisphereWestIcon, LinkIcon, RobotIcon, UserPlusIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useT, type MessageKey } from '@/lib/i18n'
-import { usePlayerAvatar } from '@/shared/avatar'
-import { feedFooterProps } from '@/shared/paging'
-import { Button, EmptyState, FeedFooter, ListRow, MobileSheet, PlayerRow, RadioGroup, Segmented, Skeleton } from '@/ui'
+import { Button, ListRow, MobileSheet, RadioGroup } from '@/ui'
+import { ContactPickerSheet } from './contact-picker-sheet'
 import { useBotDifficulty, useChallengePlayer, useCreatePrivateRoom, useStartMatchmaking, useStartTraining, type PlayTopic } from '../hooks/use-play'
 
 export type DuelStep = 'modes' | 'training' | 'player'
@@ -24,37 +21,6 @@ const LEVELS: readonly { value: BotDifficulty; label: MessageKey; sub: MessageKe
   { value: 'NORMAL', label: 'play.levelNormal', sub: 'play.levelNormalSub' },
   { value: 'HARD', label: 'play.levelHard', sub: 'play.levelHardSub' },
 ]
-
-function ContactCard({ row, last, loading, disabled, onClick }: { row: PlayerRowItem; last: boolean; loading: boolean; disabled: boolean; onClick: () => void }) {
-  const src = usePlayerAvatar(row.player)
-  return <PlayerRow name={row.player.pseudonym} premium={row.player.premium} src={src} chevron loading={loading} disabled={disabled} onClick={onClick} last={last} />
-}
-
-/** Mes abonnements ou abonnés (écran Social), montés seulement quand l'étape est ouverte. */
-function PlayerList({ tab, sendingTo, onChallenge }: { tab: SocialTab; sendingTo?: string; onChallenge: (row: PlayerRowItem) => void }) {
-  const t = useT()
-  const list = useSocialScreen(tab)
-  const rows = contentOfPages(list.data?.pages, (page) => page.players)
-  if (list.isPending)
-    return (
-      <div className="grid gap-2">
-        <Skeleton shape="row" />
-        <Skeleton shape="row" />
-        <Skeleton shape="row" />
-      </div>
-    )
-  if (rows.length === 0) return <EmptyState icon={UsersThreeIcon} title={t('play.noPlayerTitle')} description={t('play.noPlayerText')} />
-  return (
-    <>
-      <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
-        {rows.map((row, index) => (
-          <ContactCard key={row.player.playerId} row={row} loading={sendingTo === row.player.playerId} disabled={sendingTo !== undefined} last={index === rows.length - 1} onClick={() => onChallenge(row)} />
-        ))}
-      </div>
-      <FeedFooter {...feedFooterProps(list)} endLabel={t('play.playersEnd')} />
-    </>
-  )
-}
 
 export type DuelSheetProps = {
   open: boolean
@@ -76,7 +42,6 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
   const wasOpen = useRef(open)
   const level = useBotDifficulty((state) => state.difficulty)
   const setLevel = useBotDifficulty((state) => state.set)
-  const [contacts, setContacts] = useState<SocialTab>('FOLLOWING')
   const matchmaking = useStartMatchmaking()
   const training = useStartTraining()
   const room = useCreatePrivateRoom()
@@ -130,30 +95,15 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
           <p className="jo-type-caption m-0 text-center text-pretty text-jo-muted">{t('play.noXp')}</p>
         </div>
       </MobileSheet>
-      <MobileSheet open={open && step === 'player'} onClose={toModes} title={t('play.playerTitle')} subtitle={topic.name} tall>
-        <div className="grid gap-3">
-          <div className="sticky top-0 z-10 grid gap-2 bg-jo-surface pb-1">
-            <Segmented
-              label={t('play.contacts')}
-              options={[
-                { value: 'FOLLOWING', label: t('play.following') },
-                { value: 'FOLLOWERS', label: t('play.followers') },
-              ]}
-              value={contacts}
-              onChange={setContacts}
-            />
-          </div>
-          {open && step === 'player' && (
-            <PlayerList
-              tab={contacts}
-              sendingTo={challenge.opponentId}
-              onChallenge={({ player }) => {
-                if (!challenge.isPending) challenge.start({ topic, opponent: player }, { onSuccess: onClose })
-              }}
-            />
-          )}
-        </div>
-      </MobileSheet>
+      <ContactPickerSheet
+        open={open && step === 'player'}
+        onClose={toModes}
+        subtitle={topic.name}
+        sendingTo={challenge.opponentId}
+        onPick={(opponent) => {
+          if (!challenge.isPending) challenge.start({ topic, opponent }, { onSuccess: onClose })
+        }}
+      />
     </>
   )
 }

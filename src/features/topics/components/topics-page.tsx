@@ -234,7 +234,7 @@ export function TopicsPage() {
     >
       <div ref={container} className="flex min-h-full flex-col">
         <div ref={anchor} />
-        <div className="jo-no-scrollbar -my-1.5 flex flex-none gap-2 overflow-x-auto px-4 py-1.5">
+        <div className="jo-no-scrollbar -my-1.5 flex flex-none gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
           <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
             {t('home.all')}
           </Chip>

@@ -148,7 +148,7 @@ export function ProfilePage() {
         <div className="grid gap-4">
           <div className="grid justify-items-center gap-2">
             {worn && (
-              <div className="w-full min-w-0 overflow-x-auto">
+              <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
                 <div className="flex w-max min-w-full justify-center">
                   <TitleRibbon tier={worn.tier} text={titleLabel(worn, language)} width="auto" />
                 </div>

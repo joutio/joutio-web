@@ -21,6 +21,7 @@ import {
   FeedFooter,
   IconButton,
   Segmented,
+  TabsScrollView,
   Logo,
   PlayerName,
   Pill,
@@ -114,7 +115,7 @@ function Followed() {
     )
   return (
     <div className="grid min-w-0 gap-3 pt-4 pb-8">
-      <div className="jo-no-scrollbar -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5">
+      <div className="jo-no-scrollbar -my-1.5 flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
         <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
           {t('home.all')}
         </Chip>
@@ -291,13 +292,24 @@ export function HomePage() {
             onChange={changeTab}
           />
         </StickyBar>
-        {tab === 'creation' && (
-          <div className="pt-4 pb-8">
-            <MyTopicsList />
-          </div>
-        )}
-        {tab === 'followed' && <Followed />}
-        {tab === 'for-you' && <ForYouTab home={home} />}
+        {/* Au moins la place restante, pour balayer aussi sous une page courte. */}
+        <TabsScrollView
+          className="shrink-0 grow"
+          value={tab}
+          onChange={changeTab}
+          pages={[
+            { value: 'for-you', content: <ForYouTab home={home} /> },
+            { value: 'followed', content: <Followed /> },
+            {
+              value: 'creation',
+              content: (
+                <div className="pt-4 pb-8">
+                  <MyTopicsList />
+                </div>
+              ),
+            },
+          ]}
+        />
       </div>
     </Screen>
   )

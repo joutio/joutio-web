@@ -92,6 +92,28 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     return () => observer.disconnect()
   }, [])
 
+  // Passage du titre sous la barre, mesuré (`index.css`) : la typographie suit la largeur et le titre peut tenir sur
+  // deux lignes. Écrit à la mise en page seulement, jamais pendant le défilement.
+  const titleStart = useRef(0)
+  const titleLength = useRef(1)
+  useLayoutEffect(() => {
+    const block = heroTitle.current
+    const heading = block?.querySelector('h1')
+    const top = bar.current
+    const root = main.current?.closest<HTMLElement>('.jo-parallax')
+    if (!block || !heading || !top || !root) return
+    const update = () => {
+      titleStart.current = Math.max(0, block.offsetTop + heading.offsetTop - top.offsetHeight)
+      titleLength.current = heading.offsetHeight
+      root.style.setProperty('--jo-title-start', `${titleStart.current}px`)
+      root.style.setProperty('--jo-title-length', `${titleLength.current}px`)
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(block)
+    return () => observer.disconnect()
+  }, [title])
+
   // Onglets aimantés : au relâcher juste avant leur collage, la page s'y cale.
   const snaps = Boolean(sticky)
   useEffect(() => {
@@ -132,6 +154,10 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     setStyleVar(heroImage.current, '--jo-parallax-scroll', `${top}px`)
     setStyleVar(heroTitle.current, '--jo-parallax-progress', String(progress))
     setStyleVar(bar.current, '--jo-parallax-progress', String(progress))
+    // Passage du titre sous la barre (`index.css`, mêmes bornes que les règles pilotées par le défilement).
+    const passage = String(Math.min(1, Math.max(0, (top - titleStart.current) / (titleLength.current * 0.6))))
+    setStyleVar(heroTitle.current, '--jo-title-leave', passage)
+    setStyleVar(bar.current, '--jo-title-enter', passage)
   }
 
   const barHeight = `calc(var(--jo-safe-top, 0px) + ${BAR_HEIGHT}px)`

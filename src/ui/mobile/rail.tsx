@@ -12,7 +12,7 @@ export type RailProps = {
 /** Défilement horizontal au geste. */
 export function Rail({ itemWidth, label, className, children }: RailProps) {
   return (
-    <ul aria-label={label} className={cn("jo-no-scrollbar flex gap-3 overflow-x-auto px-4", className)}>
+    <ul aria-label={label} className={cn("jo-no-scrollbar flex gap-3 overflow-x-auto overscroll-x-contain px-4", className)}>
       {Children.map(children, (child, index) => (
         <li className="flex-none" style={{ width: typeof itemWidth === "function" ? itemWidth(index) : itemWidth }}>
           {child}
