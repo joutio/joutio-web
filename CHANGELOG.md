@@ -1,3 +1,9 @@
+## [0.16.3](https://github.com/joutio/joutio-web/compare/v0.16.2...v0.16.3) (2026-12-26)
+
+### Bug Fixes
+
+* keep collapsed titles stable, stop empty screens scrolling and calm badge shine and disabled buttons ([d2c36b4](https://github.com/joutio/joutio-web/commit/d2c36b4b0e18606656c803664aba175687af5ec7))
+
 ## [0.16.2](https://github.com/joutio/joutio-web/compare/v0.16.1...v0.16.2) (2026-12-26)
 
 ### Bug Fixes
