@@ -1,3 +1,9 @@
+## [0.18.0](https://github.com/joutio/joutio-web/compare/v0.17.2...v0.18.0) (2026-12-27)
+
+### Features
+
+* game transitions from topic to duel, swipeable round review and title fixes ([f7ee400](https://github.com/joutio/joutio-web/commit/f7ee40033aaa6c63bdc1fb4e558e78ddcf01954b))
+
 ## [0.17.2](https://github.com/joutio/joutio-web/compare/v0.17.1...v0.17.2) (2026-12-27)
 
 ### Bug Fixes
