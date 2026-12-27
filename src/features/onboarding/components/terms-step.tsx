@@ -15,8 +15,8 @@ export function TermsStep({ signInId, version }: { signInId: string; version: st
   const accept = useAcceptTerms(signInId)
   return (
     <Screen
-      footer={
-        <div className="flex-none bg-jo-bg px-4 pt-2 pb-[calc(var(--jo-safe-bottom,0px)+16px)]">
+      bottomBar={
+        <div className="px-4 py-2">
           <Button
             full
             loading={accept.isPending || accept.isSuccess}

@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 
-/** Défilement d'un écran à `StickyBar` : l'ancre se pose juste au-dessus de la barre. */
+/** Défilement d'un écran à bloc `sticky` : l'ancre, en fin d'`intro`, se pose juste au-dessus de lui. */
 export function useStickyAnchor() {
   const anchor = useRef<HTMLDivElement>(null)
 
@@ -9,7 +9,8 @@ export function useStickyAnchor() {
     const element = anchor.current
     const scroller = element?.closest('main')
     if (!element || !scroller) return
-    const threshold = element.offsetTop - scroller.offsetTop
+    // Le contenu réserve la place de la barre posée sur lui.
+    const threshold = element.offsetTop - scroller.offsetTop - Number.parseFloat(getComputedStyle(scroller).paddingTop)
     if (scroller.scrollTop > threshold) scroller.scrollTop = threshold
   }, [])
 

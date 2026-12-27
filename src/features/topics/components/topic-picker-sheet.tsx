@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useT } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, EmptyState, FeedFooter, MobileSheet, SearchField, Skeleton, TopicRow } from '@/ui'
+import { Button, EmptyState, FeedFooter, MobileSheet, SearchField, SheetDeferred, Skeleton, TopicRow } from '@/ui'
 import { errorText } from '@/shared/error'
 
 export type TopicPickerSheetProps = {
@@ -38,9 +38,24 @@ export function TopicPickerSheet({ open, onClose, title, subtitle, busy = false,
         <div className="sticky top-0 z-10 bg-jo-surface pb-1">
           <SearchField value={query} onChange={setQuery} placeholder={t('topics.search')} label={t('topics.search')} />
         </div>
-        {open && <TopicList search={search} busy={busy} onPick={onPick} />}
+        {open && (
+          <SheetDeferred fallback={<TopicSkeletons />}>
+            <TopicList search={search} busy={busy} onPick={onPick} />
+          </SheetDeferred>
+        )}
       </div>
     </MobileSheet>
+  )
+}
+
+/** Une seule grille : les lignes en attente gardent le même écart pendant le glissement et pendant la lecture. */
+function TopicSkeletons() {
+  return (
+    <div className="grid gap-3">
+      {[0, 1, 2, 3].map((index) => (
+        <Skeleton key={index} shape="row" />
+      ))}
+    </div>
   )
 }
 
@@ -49,7 +64,7 @@ function TopicList({ search, busy, onPick }: { search: string; busy: boolean; on
   const [picked, setPicked] = useState<string>()
   const topics = useTopicsScreen({ q: search || undefined })
   const list = contentOfPages(topics.data?.pages, (page) => page.topics)
-  if (topics.isPending) return [0, 1, 2, 3].map((index) => <Skeleton key={index} shape="row" />)
+  if (topics.isPending) return <TopicSkeletons />
   if (topics.isError)
     return (
       <EmptyState

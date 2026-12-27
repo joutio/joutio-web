@@ -66,6 +66,12 @@ export default defineConfig([
     rules: { 'react-hooks/set-state-in-effect': 'off' },
   },
   {
+    // `MorphingHeader` reçoit l'élément qui défile de `Screen` (un nœud DOM, en état pour relancer son effet quand il
+    // existe) et y écrit la place du grand titre : la règle le prend pour une prop React immuable.
+    files: ['src/ui/organisms/morphing-header.tsx'],
+    rules: { 'react-hooks/immutability': 'off' },
+  },
+  {
     // Seul le pont de premier plan lit le `focusManager` de TanStack Query (visibilité des écrans de la lib).
     files: ['src/lib/visibility/index.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: RESTRICTED.patterns }] },

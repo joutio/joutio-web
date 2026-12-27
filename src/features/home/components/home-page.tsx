@@ -25,10 +25,9 @@ import {
   Logo,
   Pill,
   Rail,
-  MorphingHeader, PremiumBadge, Screen,
+  PremiumBadge, Screen,
   SectionHeader,
   Skeleton,
-  StickyBar,
   TopicCard,
   TopicRow,
   TopTen,
@@ -242,38 +241,37 @@ export function HomePage() {
   return (
     <Screen
       banner={appBanner}
-      header={
-        // Le salut est le grand titre : le logo tient la barre au repos, puis s'efface quand le titre y monte.
-        <MorphingHeader
-          title={greeting}
-          badge={premium ? <PremiumBadge size={28} /> : undefined}
-          brand={<Logo variant="lockup" size={28} />}
-          rightAction={
-            <>
-              <IconButton icon={MagnifyingGlassIcon} label={t('home.search')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.search)} />
-              <NotificationBell />
-              <IconButton icon={GearSixIcon} label={t('profile.settings')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.settings, { state: { from: 'home' } })} />
-            </>
-          }
-        />
+      // Le salut est le grand titre : le logo tient la barre au repos, puis s'efface quand le titre y monte.
+      title={greeting}
+      badge={premium ? <PremiumBadge size={28} /> : undefined}
+      brand={<Logo variant="lockup" size={28} />}
+      actions={
+        <>
+          <IconButton icon={MagnifyingGlassIcon} label={t('home.search')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.search)} />
+          <NotificationBell />
+          <IconButton icon={GearSixIcon} label={t('profile.settings')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.settings, { state: { from: 'home' } })} />
+        </>
       }
       bottomNav={<TabNav active="home" onReselect={toTop} />}
       floating={tab === 'creation' ? <CreateTopicButton /> : undefined}
-    >
-      <div className="flex min-h-full flex-col">
-        {(tier || streak > 0) && (
-          <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-2">
-            {tier && rating !== null && (
-              <Badge variant="tier" tier={tier}>
-                {t('common.dotPair', { a: tokens.tier[tier].label, b: rating })}
-              </Badge>
-            )}
-            {/* Série de jours actifs en cours (`HomeScreen.streak`). */}
-            {streak > 0 && <Pill icon={FireIcon}>{t(streak > 1 ? 'home.streakMany' : 'home.streakOne', { count: streak })}</Pill>}
-          </div>
-        )}
-        <div ref={anchor} />
-        <StickyBar className="px-4 py-2">
+      intro={
+        <>
+          {(tier || streak > 0) && (
+            <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-2">
+              {tier && rating !== null && (
+                <Badge variant="tier" tier={tier}>
+                  {t('common.dotPair', { a: tokens.tier[tier].label, b: rating })}
+                </Badge>
+              )}
+              {/* Série de jours actifs en cours (`HomeScreen.streak`). */}
+              {streak > 0 && <Pill icon={FireIcon}>{t(streak > 1 ? 'home.streakMany' : 'home.streakOne', { count: streak })}</Pill>}
+            </div>
+          )}
+          <div ref={anchor} />
+        </>
+      }
+      sticky={
+        <div className="px-4 py-2">
           <Segmented tabs
             label={t('home.tabs')}
             options={[
@@ -284,7 +282,9 @@ export function HomePage() {
             value={tab}
             onChange={changeTab}
           />
-        </StickyBar>
+        </div>
+      }
+    >
         {/* Au moins la place restante, pour balayer aussi sous une page courte. */}
         <TabPanel
           value={tab}
@@ -301,7 +301,6 @@ export function HomePage() {
             },
           ]}
         />
-      </div>
     </Screen>
   )
 }

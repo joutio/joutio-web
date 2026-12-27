@@ -1,10 +1,10 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { PageDots, SwipePages } from '@/ui'
 
-/** Mesures de la mise en page (`resultat.md` § 4) : marges, filet, titre de la maîtrise, points et bornes de l'anneau. */
-const PROGRESS = { padding: 32, gap: 20, divider: 1, title: 36, dots: 22, ringStacked: 130, ringMin: 96, ringMax: 170 } as const
-/** Écran court : marges et écart des points resserrés, pour que le bloc du rang tienne entier. */
-const SHORT_PROGRESS = { padding: 8, dots: 10 } as const
+/** Mesures de la mise en page (`resultat.md` § 4) : filet, titre de la maîtrise, points et bornes de l'anneau. */
+const PROGRESS = { gap: 20, divider: 1, title: 36, dots: 22, ringStacked: 112, ringMin: 96, ringMax: 128 } as const
+/** Écran court : écart des points resserré, pour que le bloc du rang tienne entier. */
+const SHORT_PROGRESS = { dots: 10 } as const
 
 type Page = 'rank' | 'mastery'
 
@@ -58,17 +58,17 @@ type ResultProgressProps = {
 
 /**
  * Le rang et la maîtrise, selon la place réelle : l'un sous l'autre si les deux tiennent avec un anneau d'au moins
- * 130 px, sinon une page chacun, à balayer. L'anneau prend la place qui reste, de 96 à 170 px.
+ * 112 px, sinon une page chacun, à balayer. L'anneau prend la place qui reste, de 96 à 128 px.
  */
 export function ResultProgress({ compact, notice, rank, mastery }: ResultProgressProps) {
   const [zoneRef, zone] = useHeight()
   const [rankRef, rankHeight] = useHeight()
   const [page, setPage] = useState<Page>('rank')
   const measured = zone > 0 && rankHeight > 0
-  const room = zone - PROGRESS.padding - rankHeight - 2 * PROGRESS.gap - PROGRESS.divider - PROGRESS.title
+  const room = zone - rankHeight - 2 * PROGRESS.gap - PROGRESS.divider - PROGRESS.title
   const paged = !measured || room < PROGRESS.ringStacked
-  const { padding, dots } = compact ? SHORT_PROGRESS : PROGRESS
-  const free = paged ? zone - padding - dots - PROGRESS.title : room
+  const { dots } = compact ? SHORT_PROGRESS : PROGRESS
+  const free = paged ? zone - dots - PROGRESS.title : room
   const size = Math.round(Math.min(PROGRESS.ringMax, Math.max(PROGRESS.ringMin, free)))
   const ranked = (
     <div ref={rankRef} className="w-full flex-none">
@@ -76,7 +76,7 @@ export function ResultProgress({ compact, notice, rank, mastery }: ResultProgres
     </div>
   )
   return (
-    <div ref={zoneRef} className={`flex min-h-0 flex-1 flex-col justify-center gap-5 ${compact ? 'py-1' : 'py-4'}`}>
+    <div ref={zoneRef} className="flex min-h-0 flex-1 flex-col justify-center gap-5">
       {notice ??
         (paged ? (
           <Paged compact={compact} rank={ranked} mastery={measured && mastery(size)} page={page} onPage={setPage} />

@@ -8,7 +8,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, Chip, EmptyState, FeedFooter, FloatingButton, IconButton, ListRow, MobileSheet, MorphingHeader, StickyBar, Notice, ProgressBar, RadioGroup, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
+import { Button, Chip, EmptyState, FeedFooter, FloatingButton, IconButton, ListRow, MobileSheet, Notice, ProgressBar, RadioGroup, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
 import { useCreationQuota } from '../hooks/use-workshop'
 import { questionsLabel, reportsLabel, STATUS_LABEL } from '../lib/labels'
 import { FrozenNotice } from './frozen-notice'
@@ -113,7 +113,10 @@ export function QuestionsPage() {
           </FloatingButton>
         )
       }
-      header={<MorphingHeader back={t('workshop.topic')} title={t('workshop.questions')} subtitle={name} onBack={back} />}
+      back={t('workshop.topic')}
+      title={t('workshop.questions')}
+      subtitle={name}
+      onBack={back}
       overlay={
         <MobileSheet
           open={filterOpen}
@@ -137,15 +140,17 @@ export function QuestionsPage() {
           </div>
         </MobileSheet>
       }
-    >
-      {(total > 0 || searching) && (
-        <StickyBar className="jo-search-row px-4 pt-1 pb-2">
-          <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} onCancel={() => setQuery('')} />
-          <div className="jo-search-aside">
-            <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
+      sticky={
+        (total > 0 || searching) && (
+          <div className="jo-search-row px-4 pt-1 pb-2">
+            <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} onCancel={() => setQuery('')} />
+            <div className="jo-search-aside">
+              <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
+            </div>
           </div>
-        </StickyBar>
-      )}
+        )
+      }
+    >
       <div className="grid gap-3 px-4 pt-1 pb-8">
         {list.isPending ? (
           [0, 1, 2, 3].map((index) => <Skeleton key={index} shape="row" />)

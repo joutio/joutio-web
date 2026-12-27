@@ -19,13 +19,11 @@ import {
   IconButton,
   ListRow,
   MobileSheet,
-  MorphingHeader,
   RadioGroup,
   Screen,
   SearchField,
   SectionHeader,
   Skeleton,
-  StickyBar,
   TopicTile,
   tokens,
 } from '@/ui'
@@ -189,18 +187,15 @@ export function TopicsPage() {
 
   return (
     <Screen
-      header={
-        <MorphingHeader
-          title={t('nav.topics')}
-          rightAction={
-            <>
-              <NotificationBell />
-              <SettingsButton from="topics" />
-            </>
-          }
-        />
+      title={t('nav.topics')}
+      actions={
+        <>
+          <NotificationBell />
+          <SettingsButton from="topics" />
+        </>
       }
       bottomNav={<TabNav active="topics" onReselect={toTop} />}
+      intro={<div ref={anchor} />}
       overlay={
         <MobileSheet
           open={sheetOpen}
@@ -220,24 +215,23 @@ export function TopicsPage() {
           <TopicFiltersForm selected={selected} onSelected={setSelected} sort={sort} onSort={setSort} scope={scope} onScope={setScope} />
         </MobileSheet>
       }
-    >
-      <div ref={container} className="flex min-h-full flex-col">
-        <div ref={anchor} />
-        <StickyBar className="flex-none">
-          <div className="jo-search-row px-4 py-2">
-            <SearchField value={query} onChange={setQuery} placeholder={t('topics.search')} label={t('topics.search')} onCancel={() => setQuery('')} />
-            <div className="jo-search-aside">
-              <IconButton
-                icon={SlidersHorizontalIcon}
-                label={t('topics.filters')}
-                variant="gray"
-                tone="neutral"
-                badge={selected.length + (scope === 'ALL' ? 0 : 1) || undefined}
-                onClick={() => setSheetOpen(true)}
-              />
-            </div>
+      sticky={
+        <div className="jo-search-row px-4 py-2">
+          <SearchField value={query} onChange={setQuery} placeholder={t('topics.search')} label={t('topics.search')} onCancel={() => setQuery('')} />
+          <div className="jo-search-aside">
+            <IconButton
+              icon={SlidersHorizontalIcon}
+              label={t('topics.filters')}
+              variant="gray"
+              tone="neutral"
+              badge={selected.length + (scope === 'ALL' ? 0 : 1) || undefined}
+              onClick={() => setSheetOpen(true)}
+            />
           </div>
-        </StickyBar>
+        </div>
+      }
+    >
+      <div ref={container} className="flex flex-1 flex-col">
         <div className="jo-no-scrollbar -my-1.5 flex flex-none gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
           <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
             {t('home.all')}

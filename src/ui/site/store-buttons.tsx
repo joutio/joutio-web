@@ -1,6 +1,6 @@
 import { AppleLogoIcon, GooglePlayLogoIcon } from '@phosphor-icons/react'
 import { cn } from '../lib/cn'
-import { buttonStyles } from '../primitives/button'
+import { buttonStyles } from '../atoms/button'
 import { useT } from '@/lib/i18n'
 
 // Porté de `design/src/design-system/site/site-chrome.tsx` : seuls `StoreLinks` et `StoreButtons`, utilisés par `WebFrame`.

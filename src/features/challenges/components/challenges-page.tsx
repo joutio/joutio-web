@@ -28,7 +28,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { CHALLENGES_TABS, ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, ChallengeListRow, EmptyState, FeedFooter, FloatingButton, Segmented, TabPanel, ListRow, MorphingHeader, Screen, SectionHeader, Skeleton, StickyBar } from '@/ui'
+import { Button, ChallengeListRow, EmptyState, FeedFooter, FloatingButton, Segmented, TabPanel, ListRow, Screen, SectionHeader, Skeleton } from '@/ui'
 import { useAcceptedChallengeStore } from '../accepted-challenge-store'
 import { errorText, toastError } from '@/shared/error'
 
@@ -245,16 +245,12 @@ export function ChallengesPage() {
 
   return (
     <Screen
-      header={
-        <MorphingHeader
-          title={t('nav.challenges')}
-          rightAction={
-            <>
-              <NotificationBell />
-              <SettingsButton from="challenges" />
-            </>
-          }
-        />
+      title={t('nav.challenges')}
+      actions={
+        <>
+          <NotificationBell />
+          <SettingsButton from="challenges" />
+        </>
       }
       bottomNav={<TabNav active="challenges" />}
       floating={floating}
@@ -294,12 +290,14 @@ export function ChallengesPage() {
           />
         </>
       }
+      sticky={
+        !empty && !failed && !loading && (
+          <div className="px-4 pt-1 pb-3">
+            <Segmented tabs label={t('nav.challenges')} options={tabs} value={tab} onChange={setTab} />
+          </div>
+        )
+      }
     >
-      {!empty && !failed && !loading && (
-        <StickyBar className="px-4 pt-1 pb-3">
-          <Segmented tabs label={t('nav.challenges')} options={tabs} value={tab} onChange={setTab} />
-        </StickyBar>
-      )}
       {loading && <Loading />}
       {failed && (
         <EmptyState

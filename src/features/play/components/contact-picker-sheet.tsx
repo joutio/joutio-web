@@ -5,11 +5,21 @@ import { useState } from 'react'
 import { useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
-import { EmptyState, FeedFooter, MobileSheet, PlayerRow, Segmented, Skeleton } from '@/ui'
+import { EmptyState, FeedFooter, MobileSheet, PlayerRow, Segmented, SheetDeferred, Skeleton } from '@/ui'
 
 function ContactCard({ row, last, loading, disabled, onClick }: { row: PlayerRowItem; last: boolean; loading: boolean; disabled: boolean; onClick: () => void }) {
   const src = usePlayerAvatar(row.player)
   return <PlayerRow name={row.player.pseudonym} premium={row.player.premium} src={src} chevron loading={loading} disabled={disabled} onClick={onClick} last={last} />
+}
+
+function ContactSkeletons() {
+  return (
+    <div className="grid gap-2">
+      <Skeleton shape="row" />
+      <Skeleton shape="row" />
+      <Skeleton shape="row" />
+    </div>
+  )
 }
 
 /** Mes abonnements ou abonnés (écran Social), montés seulement quand l'étape est ouverte. */
@@ -17,14 +27,7 @@ function PlayerList({ tab, sendingTo, onChallenge }: { tab: SocialTab; sendingTo
   const t = useT()
   const list = useSocialScreen(tab)
   const rows = contentOfPages(list.data?.pages, (page) => page.players)
-  if (list.isPending)
-    return (
-      <div className="grid gap-2">
-        <Skeleton shape="row" />
-        <Skeleton shape="row" />
-        <Skeleton shape="row" />
-      </div>
-    )
+  if (list.isPending) return <ContactSkeletons />
   if (rows.length === 0) return <EmptyState icon={UsersThreeIcon} title={t('play.noPlayerTitle')} description={t('play.noPlayerText')} />
   return (
     <>
@@ -65,7 +68,11 @@ export function ContactPickerSheet({ open, onClose, subtitle, sendingTo, onPick 
             onChange={setContacts}
           />
         </div>
-        {open && <PlayerList tab={contacts} sendingTo={sendingTo} onChallenge={({ player }) => onPick(player)} />}
+        {open && (
+          <SheetDeferred fallback={<ContactSkeletons />}>
+            <PlayerList tab={contacts} sendingTo={sendingTo} onChallenge={({ player }) => onPick(player)} />
+          </SheetDeferred>
+        )}
       </div>
     </MobileSheet>
   )

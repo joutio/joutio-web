@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { isApiError } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { CodeInput, MobileTopBar, Screen, Button } from '@/ui'
+import { CodeInput, Screen, Button } from '@/ui'
 import { useLoginWithCode, useRequestLoginCode } from '../hooks/use-onboarding'
 import { useOnboardingStore } from '../onboarding-store'
 import { errorText } from '@/shared/error'
@@ -41,7 +41,7 @@ export function CodeStep() {
   const message = login.isError ? errorText(login.error) : null
 
   return (
-    <Screen header={<MobileTopBar variant="inline" back={t('onboarding.code.back')} onBack={() => go('login')} />}>
+    <Screen back={t('onboarding.code.back')} onBack={() => go('login')}>
       <div className="grid gap-6 px-4 pt-4 pb-6">
         <div className="grid gap-2">
           <h1 className="jo-type-title-1 m-0">{t('onboarding.code.title')}</h1>

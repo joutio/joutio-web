@@ -121,8 +121,9 @@ export function TopicPage() {
       title={name}
       official={data?.official ?? false}
       eyebrow={data ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
+      back={t('nav.topics')}
       onBack={back}
-      right={
+      actions={
         <>
           <IconButton icon={ShareNetworkIcon} label={t('profile.share')} media onClick={shareTopic} />
           {data && <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} />}

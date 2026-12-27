@@ -17,8 +17,17 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
   natifs, faute de composant Joutio : le champ date (`Field type="date"`) et le sélecteur de fichiers.
 - **Aucun formulaire dans une feuille** : toute saisie au clavier ou tout envoi a sa route, en `FormScreen`
   (`design/specs/components/formulaires.md`, gardé par `src/form-sheets.test.ts`). `MobileSheet` : choix, menus, Premium.
+  Un contenu de feuille qui coûte (requête, longue liste) se monte dans `SheetDeferred`, des `Skeleton` à sa place :
+  l'animation passe avant le réseau.
 - **Enregistrer en barre basse** (pied de `FormScreen`), jamais dans la barre du haut ; contenu par langue : `FormScreen`
   `tabs`, libellés nommant la langue.
+- **La barre du haut appartient à l'écran** (`design/specs/components/navigation.md`) : un écran ne compose jamais son
+  en-tête. `Screen` : `title`, `back`, `actions`, `intro`, `sticky` (onglets, recherche), `header` pour un parcours
+  plein écran ; `ParallaxScreen` reprend les mêmes noms. Aucun filet sous la barre ni sous un bloc collé : le contenu
+  défile dessous, derrière `ProgressiveBlur`, posé par ces deux gabarits seulement.
+- **Actions du bas en barre basse** (`bottomBar`, `footer` de `FormScreen`), jamais une barre faite à la main ni
+  `bottomNav`. Exceptions du lab : Connexion, « Aucun adversaire trouvé », page 1 du Résultat.
+- **Réglages** : ni description ni valeur en cours sur les lignes, hors E-mail et Version.
 - **Domaine, données et textes** : `@joutio/client` (pin exact) : écrans
   assemblés par le BFF, actions et temps réel, brouillons et schémas de l'atelier, et
   `@joutio/client/core/i18n`. Aucune règle métier dupliquée ici : le serveur juge (droits, plafonds, gel, `actions` des
@@ -55,7 +64,9 @@ src/
   main.tsx      polices, CSS, télémétrie, initSession puis rendu
   app/          JoutioClientProvider (cache vidé en fin de session), router, runtime personnel (pastille Défis, toasts de notification)
   styles/       index.css + fichiers synchronisés du lab (ne pas éditer)
-  ui/           design system porté du lab (barrel `@/ui`) : lib/ brand/ primitives/ mobile/ web/ site/
+  ui/           design system porté du lab (barrel `@/ui`), rangé en atomic design : atoms/ molecules/ organisms/
+                templates/, plus lib/ et site/ ; un niveau n'importe que le sien ou un niveau inférieur
+                (`scripts/check-layers.mjs`, lancé par `npm run typecheck`)
   lib/          config (Zod), endpoints, api (HTTP + RFC 7807, `http` : HttpClient de la lib), session (OIDC PKCE
                 maison), realtime (`createRealtime` de la lib, horloge serveur), i18n, telemetry
   shared/       routes, stores, toasts, dialogues, avatars, utilitaires

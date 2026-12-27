@@ -7,7 +7,7 @@ import { useLanguageStore, useT, type Translator } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { Button, cn, DetentSheet, EmptyState, MorphingHeader, StickyBar, Pill, QuestionBlock, Screen, Segmented, Skeleton, SwipePages, type Detent } from '@/ui'
+import { Button, cn, DetentSheet, EmptyState, Pill, QuestionBlock, Screen, Segmented, Skeleton, SwipePages, type Detent } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { REASON_LABEL } from '../lib/labels'
 import { errorText } from '@/shared/error'
@@ -125,15 +125,13 @@ export function QuestionReportsPage() {
   const queue = data?.queue ?? []
   const index = Math.max(0, queue.indexOf(current))
   const position = queue.length > 1 ? ` · ${t('common.countOf', { index: index + 1, total: queue.length })}` : ''
-  const header = (
-    <MorphingHeader
-      back={t(fromNotifications ? 'home.notifications' : 'workshop.moderation')}
-      title={t('workshop.reports')}
-      subtitle={`${data?.topic.name ?? ''}${position}`}
-      onBack={back}
-      compact
-    />
-  )
+  const bar = {
+    back: t(fromNotifications ? 'home.notifications' : 'workshop.moderation'),
+    title: t('workshop.reports'),
+    subtitle: `${data?.topic.name ?? ''}${position}`,
+    onBack: back,
+    compact: true,
+  }
 
   const select = (next: string) => {
     if (next === current) return
@@ -153,13 +151,13 @@ export function QuestionReportsPage() {
 
   if (allDone)
     return (
-      <Screen header={header}>
+      <Screen {...bar}>
         <EmptyState className="pt-16" icon={CheckCircleIcon} title={t('workshop.allDone')} description={t('workshop.allDoneText')} action={<Button onClick={back}>{t('workshop.back')}</Button>} />
       </Screen>
     )
   if (!data)
     return (
-      <Screen header={header}>
+      <Screen {...bar}>
         {screen.isError ? (
           <EmptyState
             className="pt-16"
@@ -196,7 +194,7 @@ export function QuestionReportsPage() {
 
   return (
     <Screen
-      header={header}
+      {...bar}
       overlay={
         <DetentSheet
           label={t('workshop.reportsOfQuestion')}
@@ -244,20 +242,22 @@ export function QuestionReportsPage() {
           </div>
         </DetentSheet>
       }
+      sticky={
+        data.reported && (
+          <div className="px-4 pt-1 pb-2">
+            <Segmented
+              label={t('workshop.version')}
+              value={version}
+              onChange={setVersion}
+              options={[
+                { value: 'current', label: t('workshop.versionCurrent') },
+                { value: 'reported', label: t('workshop.versionReported') },
+              ]}
+            />
+          </div>
+        )
+      }
     >
-      {data.reported && (
-        <StickyBar className="px-4 pt-1 pb-2">
-          <Segmented
-            label={t('workshop.version')}
-            value={version}
-            onChange={setVersion}
-            options={[
-              { value: 'current', label: t('workshop.versionCurrent') },
-              { value: 'reported', label: t('workshop.versionReported') },
-            ]}
-          />
-        </StickyBar>
-      )}
       {/* File à balayer comme le lab : défilement horizontal natif aimanté. */}
       <SwipePages
         className="h-full"

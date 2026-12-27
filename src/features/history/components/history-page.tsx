@@ -8,7 +8,7 @@ import { useT, type MessageKey } from '@/lib/i18n'
 import { finishedMatches } from '@/shared/match'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, MorphingHeader, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { GameGroups } from './game-groups'
 import { errorText } from '@/shared/error'
 
@@ -91,22 +91,18 @@ export function HistoryPage() {
 
   return (
     <Screen
-      header={
-        <MorphingHeader
-          back={t(topicId ? 'history.backTopic' : opponentId ? 'history.backPlayer' : 'nav.profile')}
-          title={t('history.title')}
-          subtitle={first?.topic ? first.topic.name : first?.opponent ? t('history.against', { name: first.opponent.pseudonym }) : undefined}
-          onBack={back}
-          rightAction={
-            <IconButton
-              icon={SlidersHorizontalIcon}
-              label={t('history.filter')}
-              variant="gray"
-              tone="neutral"
-              badge={filterActive ? 'dot' : undefined}
-              onClick={() => setSheetOpen(true)}
-            />
-          }
+      back={t(topicId ? 'history.backTopic' : opponentId ? 'history.backPlayer' : 'nav.profile')}
+      title={t('history.title')}
+      subtitle={first?.topic ? first.topic.name : first?.opponent ? t('history.against', { name: first.opponent.pseudonym }) : undefined}
+      onBack={back}
+      actions={
+        <IconButton
+          icon={SlidersHorizontalIcon}
+          label={t('history.filter')}
+          variant="gray"
+          tone="neutral"
+          badge={filterActive ? 'dot' : undefined}
+          onClick={() => setSheetOpen(true)}
         />
       }
       bottomNav={<TabNav active={topicId ? 'topics' : opponentId ? 'social' : 'profile'} />}

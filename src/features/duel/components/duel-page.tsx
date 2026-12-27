@@ -220,13 +220,14 @@ export function DuelPage() {
       {/* Coupure réseau : la bande globale se pose en haut de l'arène (plus de `ReconnectCountdown`). */}
       {connectionBanner && <div className="absolute inset-x-0 top-0 z-10">{connectionBanner}</div>}
       {/* En tête, dans le flux : elle pousse l'arène sans couvrir le chrono ni les réponses, et porte la safe area. */}
-      {forfeitBanner}
+      {forfeitBanner && <div className="relative z-30 flex-none">{forfeitBanner}</div>}
+      <div aria-hidden className={`h-[var(--jo-safe-top,0px)] flex-none ${forfeitBanner ? 'jo-under-banner' : ''}`} />
       <span role="status" className="sr-only">
         {forfeitIn === null ? '' : t('duel.disconnectedA11y', { name: opponentName })}
       </span>
       <div className="relative flex min-h-0 flex-1 flex-col">
       {inRound && (
-        <div className={`flex h-full flex-col ${forfeitBanner ? '' : 'pt-[var(--jo-safe-top,0px)]'}`}>
+        <div className="flex h-full flex-col">
           <TimerBar
             seconds={arena.timeLeftDisplay}
             state={timerState}

@@ -31,7 +31,7 @@ export function LoginStep() {
       <div className="flex min-h-full flex-col gap-6 px-6 pt-8 pb-6">
         <Logo variant="lockup" size={32} className="self-start" />
         <div className="grid flex-1 content-center gap-2">
-          <h1 className="jo-type-large-title m-0 text-balance">{t('onboarding.login.title')}</h1>
+          <h1 className="jo-type-large-title m-0 whitespace-pre-line">{t('onboarding.login.title')}</h1>
           <p className="jo-type-body m-0 text-pretty text-jo-muted">{t('onboarding.login.subtitle')}</p>
         </div>
         <form

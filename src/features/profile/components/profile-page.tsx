@@ -108,7 +108,7 @@ export function ProfilePage() {
 
   if (screen.isError) {
     return (
-      <ParallaxScreen back={false} title={t('nav.profile')} bottomNav={<TabNav active="profile" />}>
+      <ParallaxScreen title={t('nav.profile')} bottomNav={<TabNav active="profile" />}>
         <EmptyState
           className="pt-16"
           icon={WarningCircleIcon}
@@ -133,13 +133,12 @@ export function ProfilePage() {
   return (
     <ParallaxScreen
       heroHeight={HERO_HEIGHT}
-      back={false}
       centered
       image={data?.bannerUrl ?? undefined}
       title={name}
       premium={player?.premium === true}
       eyebrow={data ? <Avatar name={name} src={src} tier={tier} size="xxl" /> : undefined}
-      right={
+      actions={
         <>
           <NotificationBell media />
           <IconButton icon={GearSixIcon} label={t('profile.settings')} media onClick={() => void navigate(ROUTES.settings)} />

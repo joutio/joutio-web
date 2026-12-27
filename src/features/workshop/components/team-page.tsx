@@ -12,7 +12,7 @@ import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, cn, EmptyState, FloatingButton, ListRow, MobileSheet, MorphingHeader, StickyBar, PlayerRow, Screen, SearchField, Segmented, Skeleton, TabPanel } from '@/ui'
+import { Button, cn, EmptyState, FloatingButton, ListRow, MobileSheet, PlayerRow, Screen, SearchField, Segmented, Skeleton, TabPanel } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { errorText } from '@/shared/error'
 
@@ -154,7 +154,9 @@ export function TeamPage() {
 
   return (
     <Screen
-      header={<MorphingHeader back={t('workshop.topic')} title={t('workshop.team')} onBack={back} />}
+      back={t('workshop.topic')}
+      title={t('workshop.team')}
+      onBack={back}
       floating={
         manage && tab === 'WRITER' ? (
           <FloatingButton
@@ -239,12 +241,14 @@ export function TeamPage() {
           </MobileSheet>
         </>
       }
+      sticky={
+        listed && (
+          <div className="px-4 pt-1 pb-3">
+            <Segmented tabs label={t('workshop.team')} options={tabs} value={tab} onChange={setTab} />
+          </div>
+        )
+      }
     >
-      {listed && (
-        <StickyBar className="flex-none px-4 pt-1 pb-3">
-          <Segmented tabs label={t('workshop.team')} options={tabs} value={tab} onChange={setTab} />
-        </StickyBar>
-      )}
       {content()}
     </Screen>
   )

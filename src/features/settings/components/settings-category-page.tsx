@@ -20,9 +20,9 @@ import {
   UserPlusIcon,
 } from '@phosphor-icons/react'
 import {
-  useBlockedPlayersScreen,
   useDisableNotificationCategory,
   useEnableNotificationCategory,
+  useRequestDeletionCode,
   useSettingsScreen,
   useUpdateLanguage,
   type NotificationCategory,
@@ -32,10 +32,11 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAutoTrain } from '@/features/play'
 import { showPremium } from '@/features/premium'
 import { config } from '@/lib/config'
-import { useLanguageStore, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import { useThemeStore } from '@/lib/theme'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES, type SettingsPage } from '@/shared/routes'
+import { showDialog } from '@/shared/dialog'
 import { ListRow, MobileSheet, RadioGroup } from '@/ui'
 import { APPEARANCE, LANGUAGES, useSettingsOrigin } from '../lib/settings-options'
 import { Group, SettingsScreen } from './settings-screen'
@@ -70,22 +71,40 @@ function AccountPage() {
   const t = useT()
   const navigate = useNavigate()
   const from = useSettingsOrigin()
-  const language = useLanguageStore((state) => state.language)
   const settings = useSettingsScreen().data
-  const birthDate = settings?.birthDate ? new Date(`${settings.birthDate}T12:00:00`).toLocaleDateString(language, { day: '2-digit', month: '2-digit', year: 'numeric' }) : t('account.birthDateEmpty')
+  const requestCode = useRequestDeletionCode()
+
+  // Le code part à la confirmation, puis l'écran de suppression s'ouvre (`reglages.md` § 3).
+  const confirmDeletion = () =>
+    showDialog({
+      tone: 'danger',
+      icon: TrashIcon,
+      title: t('deletion.confirmTitle'),
+      message: t('deletion.confirmText', { email: settings?.email ?? '' }),
+      actions: [
+        {
+          label: t('deletion.sendCode'),
+          variant: 'filled',
+          tone: 'destructive',
+          onClick: () => requestCode.mutateAsync(undefined, { onError: (error) => toastError(error) }).then(() => navigate(ROUTES.deleteAccount, { state: { from } })),
+        },
+        { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
+      ],
+    })
+
   return (
     <SettingsScreen title={t('settings.account')}>
       <Group title={t('account.connection')}>
         <ListRow icon={EnvelopeSimpleIcon} label={t('account.email')} value={settings?.email} control="value" last />
       </Group>
-      <Group footer={t('account.birthDateFooter')}>
-        <ListRow icon={CakeIcon} label={t('account.birthDate')} value={birthDate} control="chevron" onClick={() => void navigate(ROUTES.birthDate)} last />
+      <Group>
+        <ListRow icon={CakeIcon} label={t('account.birthDate')} control="chevron" onClick={() => void navigate(ROUTES.birthDate)} last />
       </Group>
       <Group>
-        <ListRow icon={CrownSimpleIcon} label="Premium" value={t(settings?.premium ? 'settings.premiumActive' : 'settings.premiumSoon')} control="chevron" onClick={() => showPremium()} last />
+        <ListRow icon={CrownSimpleIcon} label="Premium" control="chevron" onClick={() => showPremium()} last />
       </Group>
       <Group>
-        <ListRow icon={TrashIcon} label={t('settings.deleteAccount')} control="none" destructive onClick={() => void navigate(ROUTES.deleteAccount, { state: { from } })} last />
+        <ListRow icon={TrashIcon} label={t('settings.deleteAccount')} control="none" destructive onClick={confirmDeletion} last />
       </Group>
     </SettingsScreen>
   )
@@ -95,22 +114,14 @@ function PrivacyPage() {
   const t = useT()
   const navigate = useNavigate()
   const from = useSettingsOrigin()
-  const blocked = useBlockedPlayersScreen().data?.pages[0]?.players.totalElements ?? 0
   return (
     <SettingsScreen title={t('settings.privacyCategory')}>
       <Group title={t('privacy.players')}>
-        <ListRow
-          icon={ProhibitIcon}
-          label={t('privacy.blocked')}
-          value={blocked > 0 ? String(blocked) : undefined}
-          control="chevron"
-          onClick={() => void navigate(ROUTES.blockedPlayers, { state: { from } })}
-          last
-        />
+        <ListRow icon={ProhibitIcon} label={t('privacy.blocked')} control="chevron" onClick={() => void navigate(ROUTES.blockedPlayers, { state: { from } })} last />
       </Group>
       <Group title={t('privacy.data')}>
         <ListRow icon={ShieldCheckIcon} label={t('privacy.policy')} control="chevron" onClick={openSite('/privacy')} />
-        <ListRow icon={DatabaseIcon} label={t('privacy.myData')} sub={t('privacy.myDataSub')} control="chevron" onClick={openSite('/data-deletion')} last />
+        <ListRow icon={DatabaseIcon} label={t('privacy.myData')} control="chevron" onClick={openSite('/data-deletion')} last />
       </Group>
     </SettingsScreen>
   )
@@ -131,10 +142,10 @@ function NotificationsPage() {
   return (
     <SettingsScreen title={t('home.notifications')}>
       <Group title={t('notifications.when')}>
-        <ListRow icon={LightningIcon} label={t('settings.notifyChallenges')} sub={t('notifications.challengesSub')} control="toggle" loading={sending('ROOM')} disabled={busy} on={enabled('ROOM')} onToggle={toggle('ROOM')} />
-        <ListRow icon={ArrowCounterClockwiseIcon} label={t('settings.notifyRematches')} sub={t('notifications.rematchesSub')} control="toggle" loading={sending('REMATCH')} disabled={busy} on={enabled('REMATCH')} onToggle={toggle('REMATCH')} />
-        <ListRow icon={UserPlusIcon} label={t('settings.notifyFollowers')} sub={t('notifications.followersSub')} control="toggle" loading={sending('FOLLOW')} disabled={busy} on={enabled('FOLLOW')} onToggle={toggle('FOLLOW')} />
-        <ListRow icon={FlagIcon} label={t('settings.notifyReports')} sub={t('notifications.reportsSub')} control="toggle" loading={sending('QUESTION')} disabled={busy} on={enabled('QUESTION')} onToggle={toggle('QUESTION')} last />
+        <ListRow icon={LightningIcon} label={t('settings.notifyChallenges')} control="toggle" loading={sending('ROOM')} disabled={busy} on={enabled('ROOM')} onToggle={toggle('ROOM')} />
+        <ListRow icon={ArrowCounterClockwiseIcon} label={t('settings.notifyRematches')} control="toggle" loading={sending('REMATCH')} disabled={busy} on={enabled('REMATCH')} onToggle={toggle('REMATCH')} />
+        <ListRow icon={UserPlusIcon} label={t('settings.notifyFollowers')} control="toggle" loading={sending('FOLLOW')} disabled={busy} on={enabled('FOLLOW')} onToggle={toggle('FOLLOW')} />
+        <ListRow icon={FlagIcon} label={t('settings.notifyReports')} control="toggle" loading={sending('QUESTION')} disabled={busy} on={enabled('QUESTION')} onToggle={toggle('QUESTION')} last />
       </Group>
     </SettingsScreen>
   )
@@ -149,10 +160,10 @@ function GamePage() {
     <SettingsScreen title={t('settings.game')}>
       <Group title={t('settings.duel')}>
         <ListRow icon={SpeakerHighIcon} label={t('settings.sound')} control="toggle" on={device.sound} onToggle={(on) => device.set('sound', on)} />
-        <ListRow icon={CheckCircleIcon} label={t('settings.answerDetails')} sub={t('settings.answerDetailsSub')} control="toggle" on={device.answerDetails} onToggle={(on) => device.set('answerDetails', on)} last />
+        <ListRow icon={CheckCircleIcon} label={t('settings.answerDetails')} control="toggle" on={device.answerDetails} onToggle={(on) => device.set('answerDetails', on)} last />
       </Group>
       <Group title={t('game.matchmaking')}>
-        <ListRow icon={RobotIcon} label={t('settings.autoTrain')} sub={t('settings.autoTrainSub')} control="toggle" loading={autoTrain.pending} on={autoTrain.enabled} onToggle={autoTrain.set} last />
+        <ListRow icon={RobotIcon} label={t('settings.autoTrain')} control="toggle" loading={autoTrain.pending} on={autoTrain.enabled} onToggle={autoTrain.set} last />
       </Group>
     </SettingsScreen>
   )
@@ -212,15 +223,8 @@ function DisplayPage() {
       }
     >
       <Group>
-        <ListRow icon={GlobeHemisphereWestIcon} label={t('settings.language')} value={LANGUAGES.find((option) => option.value === language)?.label} control="chevron" onClick={() => setSheet('language')} />
-        <ListRow
-          icon={PaletteIcon}
-          label={t('settings.appearance')}
-          value={t(APPEARANCE.find((option) => option.value === theme.preference)?.label ?? 'settings.system')}
-          control="chevron"
-          onClick={() => setSheet('appearance')}
-          last
-        />
+        <ListRow icon={GlobeHemisphereWestIcon} label={t('settings.language')} control="chevron" onClick={() => setSheet('language')} />
+        <ListRow icon={PaletteIcon} label={t('settings.appearance')} control="chevron" onClick={() => setSheet('appearance')} last />
       </Group>
     </SettingsScreen>
   )

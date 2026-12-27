@@ -84,8 +84,8 @@
   }
 }
 
-/* Bannière, même mouvement que l'« Annuler » du champ de recherche : elle arrive du haut (translation -100 % → 0, fondu)
-   pendant que sa hauteur se déplie, ce qui pousse la barre du haut et le contenu en dessous. */
+/* Bannière : sa bande de safe area ne bouge pas, seul son contenu se déplie dessous (hauteur, translation et fondu d'un
+   même mouvement), et son fond apparaît avec lui. L'écran, posé sous la bande, suit ce seul mouvement. */
 @keyframes jo-banner-in {
   from {
     grid-template-rows: 0fr;
@@ -99,7 +99,13 @@
   }
 }
 
-.jo-banner {
+@keyframes jo-banner-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.jo-banner-row {
   display: grid;
   grid-template-rows: 1fr;
   animation: jo-banner-in 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
@@ -107,6 +113,16 @@
 
 .jo-banner-content {
   animation: jo-banner-slide 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.jo-banner-surface {
+  animation: jo-banner-fade 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* L'écran remonte de la safe area haute sous la bannière, qui la porte : repliée, elle mesure exactement cette bande, et
+   la retirer ne déplace rien. */
+.jo-under-banner {
+  margin-top: calc(-1 * var(--jo-safe-top, 0px));
 }
 
 /* Sortie (`useBannerPresence`) : le mouvement inverse, vers le haut ; la barre et le contenu remontent avec elle. */
@@ -123,12 +139,22 @@
   }
 }
 
-.jo-banner-leaving > .jo-banner {
+@keyframes jo-banner-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.jo-banner-leaving .jo-banner-row {
   animation: jo-banner-out 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
-.jo-banner-leaving > .jo-banner .jo-banner-content {
+.jo-banner-leaving .jo-banner-content {
   animation: jo-banner-slide-out 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.jo-banner-leaving .jo-banner-surface {
+  animation: jo-banner-fade-out 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
 /* Toujours la place de deux scores à 3 chiffres : (6 × 0,6 em) + éclair 24 px + gaps 16 px. */
@@ -222,7 +248,7 @@
 }
 
 .jo-morph-title {
-  inset-block-start: 100%;
+  inset-block-start: var(--jo-size-top-bar);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -235,12 +261,12 @@
 
 /* Avec un sous-titre, les deux lignes se partagent la rangée. */
 .jo-morph-title-over {
-  inset-block-start: calc(100% + 5.5px);
+  inset-block-start: calc(var(--jo-size-top-bar) + 5.5px);
   height: 41px;
 }
 
 .jo-morph-subtitle {
-  inset-block-start: calc(100% + 46.5px);
+  inset-block-start: calc(var(--jo-size-top-bar) + 46.5px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -252,6 +278,15 @@
 .jo-morph-title:dir(rtl),
 .jo-morph-subtitle:dir(rtl) {
   transform-origin: right center;
+}
+
+.jo-morph-title,
+.jo-morph-subtitle {
+  max-width: var(--jo-morph-large);
+}
+
+.jo-morph[data-docked] :is(.jo-morph-title, .jo-morph-subtitle) {
+  max-width: var(--jo-morph-docked);
 }
 
 .jo-morph-brand {
@@ -344,11 +379,6 @@
   }
 }
 
-/* Sous un grand titre, la barre est collée dès que le défilement l'atteint : repère avancé d'un pixel. */
-main[data-jo-morph]:not([data-jo-morph='0']) .jo-sticky-mark {
-  top: -1px;
-}
-
 /* Colonne : la page d'onglet prend la place qui reste sous ce qui la précède. */
 main[data-jo-morph] {
   display: flex;
@@ -392,13 +422,8 @@ main[data-jo-morph]::after {
   height: var(--jo-morph-extra, 0px);
 }
 
-/* Hors d'un `Screen` (vitrine), rien ne défile : la place du grand titre reste sous la barre. */
-.jo-morph:not([data-jo-screen] .jo-morph) {
-  margin-block-end: 52px;
-}
-
 @supports (animation-timeline: scroll()) {
-  [data-jo-screen]:has(> div > main[data-jo-morph]) {
+  [data-jo-screen]:has(> div > div > main[data-jo-morph]) {
     timeline-scope: --jo-morph;
   }
 
@@ -485,11 +510,6 @@ main[data-jo-morph]::after {
   opacity: calc(1 - var(--jo-parallax-progress) * 1.3);
 }
 
-/* Opaque avant que le contenu passe dessous. */
-.jo-parallax-bar {
-  opacity: calc(var(--jo-parallax-progress) * 1.3);
-}
-
 /*
  * Défilement piloté par CSS (2026-11-14) : le compositeur anime l'image, le titre, la barre et ses boutons sans JS.
  * Les variables écrites à chaque frame invalidaient le style de tout l'écran : sur Chrome mobile, les surfaces se
@@ -534,13 +554,6 @@ main[data-jo-morph]::after {
     animation: jo-hero-collapse 1ms cubic-bezier(0.333, 0.667, 0.667, 1) both;
     animation-timeline: --jo-parallax;
     animation-range: var(--jo-title-from) var(--jo-title-rise);
-  }
-
-  .jo-parallax-bar {
-    opacity: 0;
-    animation: jo-parallax-bar linear both;
-    animation-timeline: --jo-parallax;
-    animation-range: 0 var(--jo-parallax-distance);
   }
 
   .jo-parallax-scrim {
@@ -594,18 +607,6 @@ main[data-jo-morph]::after {
   77%,
   to {
     opacity: 0;
-  }
-}
-
-/* `progress × 1,3` : opaque à 77 % de la course, avant que le contenu passe dessous. */
-@keyframes jo-parallax-bar {
-  from {
-    opacity: 0;
-  }
-
-  77%,
-  to {
-    opacity: 1;
   }
 }
 
@@ -719,25 +720,42 @@ main[data-jo-morph]::after {
   }
 }
 
-.jo-celebrate {
-  animation: jo-celebrate var(--jo-motion-celebration-duration) var(--jo-motion-celebration-easing) both;
+/* Caret de `SwipeHint` : deux élans dans le sens du geste, puis un temps de repos. */
+.jo-nudge-up,
+.jo-nudge-down {
+  --jo-nudge: -4px;
+  animation: jo-nudge 2.4s var(--jo-motion-base-easing) infinite;
 }
 
-.jo-cascade {
-  animation: jo-cascade var(--jo-motion-micro-duration) var(--jo-motion-base-easing) both;
+.jo-nudge-down {
+  --jo-nudge: 4px;
+}
+
+@keyframes jo-nudge {
+  12%,
+  36% {
+    translate: 0 var(--jo-nudge);
+  }
+
+  24%,
+  48% {
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jo-nudge-up,
+  .jo-nudge-down { animation: none; }
+}
+
+.jo-celebrate {
+  animation: jo-celebrate var(--jo-motion-celebration-duration) var(--jo-motion-celebration-easing) both;
 }
 
 @keyframes jo-celebrate {
   from {
     opacity: 0;
     transform: scale(0.7);
-  }
-}
-
-@keyframes jo-cascade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
   }
 }
 
@@ -1050,6 +1068,59 @@ main[data-jo-morph]::after {
   }
 }
 
+
+
+/*
+ * `ProgressiveBlur` : matériau `systemUltraThinMaterial` d'iOS à l'intensité 25, plein sur les 40 % du haut du fondu,
+ * sous un voile du fond à 85 %. Courbes en `smoothstep`, comme `ProgressiveBlurView`. L'opacité est posée sur chaque
+ * calque : sur leur parent, elle les couperait de ce qui est derrière.
+ */
+.jo-progressive-blur {
+  height: var(--jo-blur-height, 0px);
+}
+
+.jo-progressive-blur-filter {
+  --jo-ramp: calc(var(--jo-blur-fade, 0px) * 0.6);
+  opacity: var(--jo-blur-reveal, 0);
+  -webkit-backdrop-filter: blur(7px) saturate(1.03);
+  backdrop-filter: blur(7px) saturate(1.03);
+  -webkit-mask-image: linear-gradient(to top, transparent 0, rgb(0 0 0 / 0.104) calc(var(--jo-ramp) * 0.2), rgb(0 0 0 / 0.352) calc(var(--jo-ramp) * 0.4), rgb(0 0 0 / 0.648) calc(var(--jo-ramp) * 0.6), rgb(0 0 0 / 0.896) calc(var(--jo-ramp) * 0.8), #000 var(--jo-ramp));
+  mask-image: linear-gradient(to top, transparent 0, rgb(0 0 0 / 0.104) calc(var(--jo-ramp) * 0.2), rgb(0 0 0 / 0.352) calc(var(--jo-ramp) * 0.4), rgb(0 0 0 / 0.648) calc(var(--jo-ramp) * 0.6), rgb(0 0 0 / 0.896) calc(var(--jo-ramp) * 0.8), #000 var(--jo-ramp));
+}
+
+.jo-progressive-blur-wash {
+  --jo-ramp: var(--jo-blur-fade, 0px);
+  opacity: calc(var(--jo-blur-reveal, 0) * 0.85);
+  background: var(--jo-bg);
+  -webkit-mask-image: linear-gradient(to top, transparent 0, rgb(0 0 0 / 0.104) calc(var(--jo-ramp) * 0.2), rgb(0 0 0 / 0.352) calc(var(--jo-ramp) * 0.4), rgb(0 0 0 / 0.648) calc(var(--jo-ramp) * 0.6), rgb(0 0 0 / 0.896) calc(var(--jo-ramp) * 0.8), #000 var(--jo-ramp));
+  mask-image: linear-gradient(to top, transparent 0, rgb(0 0 0 / 0.104) calc(var(--jo-ramp) * 0.2), rgb(0 0 0 / 0.352) calc(var(--jo-ramp) * 0.4), rgb(0 0 0 / 0.648) calc(var(--jo-ramp) * 0.6), rgb(0 0 0 / 0.896) calc(var(--jo-ramp) * 0.8), #000 var(--jo-ramp));
+}
+
+/* Actions à droite de la barre : le titre qui monte s'efface avant elles, sans fond opaque sur le flou. */
+.jo-morph-titles {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(var(--jo-size-top-bar) + 72px);
+  pointer-events: none;
+}
+
+.jo-morph-titles[data-actions] {
+  --jo-fade-to: left;
+  -webkit-mask-image: linear-gradient(to var(--jo-fade-to), transparent var(--jo-morph-taken), #000 calc(var(--jo-morph-taken) + 24px)), linear-gradient(#000, #000);
+  mask-image: linear-gradient(to var(--jo-fade-to), transparent var(--jo-morph-taken), #000 calc(var(--jo-morph-taken) + 24px)), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% var(--jo-size-top-bar), 100% calc(100% - var(--jo-size-top-bar));
+  mask-size: 100% var(--jo-size-top-bar), 100% calc(100% - var(--jo-size-top-bar));
+  -webkit-mask-position: top, bottom;
+  mask-position: top, bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.jo-morph-titles[data-actions]:dir(rtl) {
+  --jo-fade-to: right;
+}
+
 /* Reflet du `PremiumBadge` : deux passages de 0,6 s à 2,2 s d'intervalle à l'apparition, puis plus rien. */
 .jo-premium-shine {
   animation: jo-premium-shine 2.2s ease-in-out 2;
@@ -1100,9 +1171,9 @@ main[data-jo-morph]::after {
   .jo-question-rise,
   .jo-answer-in,
   .jo-drop,
-  .jo-banner,
+  .jo-banner-row,
   .jo-banner-content,
-  .jo-cascade,
+  .jo-banner-surface,
   .jo-spin,
   .jo-premium-shine,
   .jo-frame-spin,

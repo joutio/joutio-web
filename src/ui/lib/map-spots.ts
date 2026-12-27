@@ -5,7 +5,6 @@ export type MapSpot = { lon: number; lat: number }
 /** Épingles d'une recherche : une surgit toutes les 210 ms et chacune vit 16 fois ce temps. */
 export const PIN_STAGGER_MS = 210
 export const PIN_SLOTS = 16
-export const PIN_CYCLE_MS = PIN_SLOTS * PIN_STAGGER_MS
 
 /** Bande de latitudes où une épingle reste sous la barre du haut et au-dessus des actions du bas. */
 export const PIN_LATITUDES = { min: -32, max: 52 }

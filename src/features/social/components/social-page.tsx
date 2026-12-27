@@ -14,7 +14,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Segmented, MorphingHeader, PlayerRow, Screen, Skeleton, StickyBar, TabPanel } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, PlayerRow, Screen, Skeleton, TabPanel } from '@/ui'
 import { errorText } from '@/shared/error'
 
 type Tab = 'following' | 'followers'
@@ -118,16 +118,12 @@ export function SocialPage() {
 
   return (
     <Screen
-      header={
-        <MorphingHeader
-          title={t('nav.social')}
-          rightAction={
-            <>
-              <NotificationBell />
-              <SettingsButton from="social" />
-            </>
-          }
-        />
+      title={t('nav.social')}
+      actions={
+        <>
+          <NotificationBell />
+          <SettingsButton from="social" />
+        </>
       }
       bottomNav={<TabNav active="social" />}
       overlay={
@@ -143,8 +139,7 @@ export function SocialPage() {
           />
         </>
       }
-    >
-      <StickyBar>
+      sticky={
         <div className="grid gap-3 px-4 pt-1 pb-2">
           <Segmented tabs
             label={t('social.tabs')}
@@ -156,7 +151,8 @@ export function SocialPage() {
             ]}
           />
         </div>
-      </StickyBar>
+      }
+    >
       <TabPanel value={tab} pages={pages} />
     </Screen>
   )

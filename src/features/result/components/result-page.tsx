@@ -46,7 +46,7 @@ import { ResultProgress } from './result-progress'
 import type { ResultReportContext } from './report-pages'
 
 /** Hauteur des pages sous laquelle le résultat passe en compact (`resultat.md` § 4 bis) : l'iPhone Duo plié y passe. */
-const COMPACT_RESULT_HEIGHT = 640
+const COMPACT_RESULT_HEIGHT = 690
 
 const ORDER = Object.keys(tokens.tier) as TierCode[]
 
@@ -269,7 +269,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   // Résultat (en-tête, Elo, maîtrise, actions) : page 1 du pager, ou volet gauche en largeur « regular ».
   const summary = (
     // Trois zones à place fixe (`resultat.md` § 4) : en-tête en haut, actions en bas, progression dans le reste.
-    <div className="flex min-h-0 flex-1 flex-col px-4 pb-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-5 px-4 pb-2">
       <ResultHeader
         outcome={cancelled ? 'draw' : outcome}
         topic={topic.name}

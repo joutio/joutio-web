@@ -53,10 +53,10 @@ export function SettingsPage() {
         action={{ label: t(premium ? 'settings.premiumManage' : 'settings.premiumDiscover'), onClick: () => showPremium() }}
       />
       <Group>
-        <ListRow icon={UserCircleIcon} label={t('settings.account')} sub={t('settings.accountSub')} control="chevron" onClick={open('account')} />
+        <ListRow icon={UserCircleIcon} label={t('settings.account')} control="chevron" onClick={open('account')} />
         <ListRow icon={ShieldCheckIcon} label={t('settings.privacyCategory')} control="chevron" onClick={open('privacy')} />
         <ListRow icon={BellIcon} label={t('home.notifications')} control="chevron" onClick={open('notifications')} />
-        <ListRow icon={GameControllerIcon} label={t('settings.game')} sub={t('settings.gameSub')} control="chevron" onClick={open('game')} />
+        <ListRow icon={GameControllerIcon} label={t('settings.game')} control="chevron" onClick={open('game')} />
         <ListRow icon={PaletteIcon} label={t('settings.display')} control="chevron" onClick={open('display')} last />
       </Group>
       <Group>

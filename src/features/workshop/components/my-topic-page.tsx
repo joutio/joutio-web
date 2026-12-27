@@ -1,5 +1,4 @@
 import {
-  customizedTierCount,
   missingForPublication,
   useClearTopicBanner,
   useClearTopicPictogram,
@@ -98,10 +97,7 @@ export function MyTopicPage() {
         )}
       </div>
     )
-
-  const names = { fr: data.names.fr ?? '', en: data.names.en ?? '' }
   const name = workshopTopicName(data.names, language, t)
-  const description = data.descriptions[language] || (data.descriptions.fr ?? '')
   const category = data.category
   const draft = data.status === 'DRAFT'
   const can = (action: TopicAction) => data.actions.includes(action)
@@ -244,8 +240,6 @@ export function MyTopicPage() {
                 label={t('workshop.name')}
                 control={control}
                 disabled={!editable}
-                value={name}
-                sub={names.en ? `English : ${names.en}` : t('workshop.englishOptional')}
                 onClick={editable ? () => void navigate(ROUTES.topicName(topicId)) : undefined}
               />
               <ListRow
@@ -253,20 +247,16 @@ export function MyTopicPage() {
                 label={t('workshop.description')}
                 control={control}
                 disabled={!editable}
-                value={t(description ? 'settings.bannerEdit' : 'settings.bannerAdd')}
-                sub={description || t('workshop.descriptionSub')}
                 onClick={editable ? () => void navigate(ROUTES.topicDescription(topicId)) : undefined}
               />
-              <ListRow icon={SquaresFourIcon} label={t('workshop.universe')} control={control} disabled={!editable} value={category ? tokens.category[category].label : t('workshop.universeEmpty')} onClick={() => setSheet('universe')} />
-              <ListRow icon={ImageIcon} label={t('workshop.thumbnail')} control={control} disabled={!editable} value={t(data.bannerUrl ? 'settings.bannerEdit' : 'settings.bannerAdd')} onClick={() => setSheet('image')} />
-              <ListRow icon={StickerIcon} label={t('workshop.pictogram')} control={control} disabled={!editable} value={t(data.pictogramUrl ? 'settings.bannerEdit' : 'settings.bannerAdd')} onClick={() => setSheet('pictogram')} />
+              <ListRow icon={SquaresFourIcon} label={t('workshop.universe')} control={control} disabled={!editable} onClick={() => setSheet('universe')} />
+              <ListRow icon={ImageIcon} label={t('workshop.thumbnail')} control={control} disabled={!editable} onClick={() => setSheet('image')} />
+              <ListRow icon={StickerIcon} label={t('workshop.pictogram')} control={control} disabled={!editable} onClick={() => setSheet('pictogram')} />
               <ListRow
                 icon={CrownSimpleIcon}
                 label={t('workshop.titles')}
-                sub={t('workshop.titlesSub')}
                 control={control}
                 disabled={!editable}
-                value={`${customizedTierCount(data.titles)} / ${data.tiers.length}`}
                 onClick={editable ? () => void navigate(ROUTES.topicTitles(topicId)) : undefined}
                 last
               />
@@ -280,12 +270,11 @@ export function MyTopicPage() {
               icon={ListChecksIcon}
               label={t('workshop.questions')}
               control="chevron"
-              value={draft ? `${playable.count} / ${playable.minimum}` : String(data.questions.count)}
               onClick={() => void navigate(ROUTES.topicQuestions(topicId))}
               last={!manager}
             />
             {/* Un rédacteur propose des questions : ni équipe ni modération. */}
-            {manager && <ListRow icon={UsersThreeIcon} label={t('workshop.team')} control="chevron" value={String(data.members.length)} onClick={() => void navigate(ROUTES.topicTeam(topicId))} />}
+            {manager && <ListRow icon={UsersThreeIcon} label={t('workshop.team')} control="chevron" onClick={() => void navigate(ROUTES.topicTeam(topicId))} />}
             {manager && <ListRow icon={ShieldCheckIcon} label={t('workshop.moderation')} control="chevron" badge={data.moderationTodo} onClick={() => void navigate(ROUTES.topicModeration(topicId))} last />}
           </div>
         </section>
@@ -305,7 +294,6 @@ export function MyTopicPage() {
                   leading={<QuestionStatusIcon status={row.status} />}
                   label={t(row.label)}
                   control="chevron"
-                  value={String(row.count)}
                   onClick={() => void navigate(`${ROUTES.topicQuestions(topicId)}?status=${row.status}`)}
                   last={index === 2}
                 />

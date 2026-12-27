@@ -1,0 +1,39 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { cn } from '../lib/cn'
+
+export type ScreenFrameProps = {
+  bottomNav?: ReactNode
+  /** Sheets et overlays, rendus dans l'écran. */
+  overlay?: ReactNode
+  className?: string
+  style?: CSSProperties
+  children: ReactNode
+}
+
+/**
+ * Cadre commun de `Screen` et `ParallaxScreen` : une colonne, la bottom nav et les overlays. En largeur « regular »
+ * (cadre web paysage, `jo-regular`, 2026-11-16), la bottom nav passe en rail à gauche du contenu (`flex-row-reverse` :
+ * l'ordre du DOM reste contenu puis navigation).
+ */
+export function ScreenFrame({ bottomNav, overlay, className, style, children }: ScreenFrameProps) {
+  return (
+    <div data-jo-screen className={cn('relative flex h-full flex-col overflow-hidden bg-jo-bg text-jo-text', bottomNav && 'jo-regular:flex-row-reverse', className)} style={style}>
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
+      {bottomNav}
+      {overlay}
+    </div>
+  )
+}
+
+/**
+ * Barre fixe sous le contenu, filet haut permanent (2026-11-19). Sans bottom nav, elle porte la safe area : ses boutons ne
+ * passent jamais sous l'indicateur d'accueil. Le contenu donne ses marges.
+ */
+export function BottomBar({ safeArea, children }: { safeArea: boolean; children: ReactNode }) {
+  return (
+    <div className={cn('jo-bottom-bar relative flex-none', safeArea && 'pb-[var(--jo-safe-bottom,0px)]')}>
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-jo-border" />
+      {children}
+    </div>
+  )
+}

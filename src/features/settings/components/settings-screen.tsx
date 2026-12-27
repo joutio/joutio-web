@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { TabNav, TABS } from '@/features/shell'
 import { useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
-import { MorphingHeader, Screen, SectionHeader } from '@/ui'
+import { Screen, SectionHeader } from '@/ui'
 import { CARD, useSettingsOrigin } from '../lib/settings-options'
 
 /**
@@ -32,18 +32,17 @@ export function SettingsScreen({
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(target, { replace: true, state: { from } }))
   const label = parent?.label ?? (root ? t(origin?.label ?? 'nav.profile') : t('profile.settings'))
   return (
-    <Screen header={<MorphingHeader back={label} title={title} onBack={back} />} bottomNav={<TabNav active={from} />} overlay={overlay}>
+    <Screen back={label} title={title} onBack={back} bottomNav={<TabNav active={from} />} overlay={overlay}>
       <div className="grid gap-6 px-4 pt-2 pb-8">{children}</div>
     </Screen>
   )
 }
 
-export function Group({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
+export function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="grid gap-2">
       {title && <SectionHeader title={title} />}
       <div className={CARD}>{children}</div>
-      {footer && <p className="jo-type-caption m-0 px-1 text-pretty text-jo-muted">{footer}</p>}
     </section>
   )
 }

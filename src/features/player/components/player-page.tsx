@@ -94,12 +94,13 @@ export function PlayerPage() {
     <ParallaxScreen
       heroHeight={HERO_HEIGHT}
       centered
+      back={t('topic.back')}
       onBack={back}
       image={data?.bannerUrl ?? undefined}
       title={name}
       premium={data?.player.premium ?? false}
       eyebrow={data ? <Avatar name={name} src={src} tier={tier} size="xxl" /> : undefined}
-      right={data ? <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} /> : undefined}
+      actions={data ? <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} /> : undefined}
       intro={
         data ? (
           <div className="grid gap-4">

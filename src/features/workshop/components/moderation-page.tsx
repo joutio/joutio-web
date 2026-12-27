@@ -10,7 +10,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Segmented, ListRow, MorphingHeader, ModerationCard, Screen, Skeleton, StickyBar, TabPanel } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, ListRow, ModerationCard, Screen, Skeleton, TabPanel } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { reasonsLabel, reportsLabel } from '../lib/labels'
 import { errorText } from '@/shared/error'
@@ -63,7 +63,7 @@ export function ModerationPage() {
 
   if (moderation.isError && !first)
     return (
-      <Screen header={<MorphingHeader back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back} />}>
+      <Screen back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back}>
         <EmptyState
           className="pt-16"
           icon={WarningCircleIcon}
@@ -80,10 +80,11 @@ export function ModerationPage() {
 
   return (
     <Screen
-      header={<MorphingHeader back={t('workshop.topic')} title={t('workshop.moderation')} onBack={back} />}
-    >
-      <div className="flex min-h-full flex-col">
-        <StickyBar className="flex-none px-4 pt-1 pb-3">
+      back={t('workshop.topic')}
+      title={t('workshop.moderation')}
+      onBack={back}
+      sticky={
+        <div className="px-4 pt-1 pb-3">
           <Segmented tabs
             label={t('workshop.moderation')}
             value={tab}
@@ -93,78 +94,77 @@ export function ModerationPage() {
               { value: 'reports', label: t('workshop.reportsTab', { count: reported.length }) },
             ]}
           />
-        </StickyBar>
-        <div className="min-h-0 flex-1">
-          <TabPanel
-            value={tab}
-            pages={[
-              {
-                value: 'pending',
-                content: moderation.isPending ? (
-                  loading
-                ) : pending.length === 0 ? (
-                  <EmptyState icon={CheckCircleIcon} title={t('workshop.nothingToValidate')} description={t('workshop.nothingToValidateText')} />
-                ) : (
-                  <div className="grid content-start gap-3 px-4 pb-8">
-                    {pending.map((item) => {
-                      const { questionId } = item.question
-                      return (
-                        <ModerationCard
-                          key={questionId}
-                          author={author(item)}
-                          question={item.question.text}
-                          answers={answersOf(item.question)}
-                          correct={QUESTION_CHOICES.indexOf(item.correctAnswer)}
-                          busy={approve.pending && approving === questionId ? 'approve' : undefined}
-                          onApprove={() => {
-                            setApproving(questionId)
-                            approve.run(() => approveQuestion.mutateAsync({ path: { questionId } }))
-                          }}
-                          onReject={() => void navigate(ROUTES.rejectQuestion(topicId, questionId))}
-                          onEdit={() => void navigate(ROUTES.questionEditor(topicId, questionId))}
-                        />
-                      )
-                    })}
-                    <FeedFooter {...feedFooterProps(moderation)} endLabel={t('workshop.validateEnd')} />
-                  </div>
-                ),
-              },
-              {
-                value: 'reports',
-                content: moderation.isPending ? (
-                  loading
-                ) : reported.length === 0 ? (
-                  <EmptyState icon={CheckCircleIcon} title={t('workshop.noReport')} description={t('workshop.noReportText')} />
-                ) : (
-                  <div className="px-4 pb-8">
-                    <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-                      {shownReports.map((item, index) => (
-                        <ListRow
-                          key={item.questionId}
-                          icon={item.suspended ? ProhibitIcon : WarningIcon}
-                          label={item.text}
-                          sub={reportSub(item, t)}
-                          control="chevron"
-                          onClick={() => void navigate(ROUTES.questionReports(topicId, item.questionId))}
-                          last={index === shownReports.length - 1}
-                        />
-                      ))}
-                    </div>
-                    <FeedFooter
-                      className="pt-4"
-                      state={shownReports.length < reported.length ? 'more' : 'end'}
-                      pages={reportPages}
-                      onLoadMore={() => setReportPages((value) => value + 1)}
-                      onRetry={() => setReportPages((value) => value + 1)}
-                      endLabel={t('workshop.reportsEnd')}
-                    />
-                  </div>
-                ),
-              },
-            ]}
-          />
         </div>
-      </div>
+      }
+    >
+      <TabPanel
+        value={tab}
+        pages={[
+          {
+            value: 'pending',
+            content: moderation.isPending ? (
+              loading
+            ) : pending.length === 0 ? (
+              <EmptyState icon={CheckCircleIcon} title={t('workshop.nothingToValidate')} description={t('workshop.nothingToValidateText')} />
+            ) : (
+              <div className="grid content-start gap-3 px-4 pb-8">
+                {pending.map((item) => {
+                  const { questionId } = item.question
+                  return (
+                    <ModerationCard
+                      key={questionId}
+                      author={author(item)}
+                      question={item.question.text}
+                      answers={answersOf(item.question)}
+                      correct={QUESTION_CHOICES.indexOf(item.correctAnswer)}
+                      busy={approve.pending && approving === questionId ? 'approve' : undefined}
+                      onApprove={() => {
+                        setApproving(questionId)
+                        approve.run(() => approveQuestion.mutateAsync({ path: { questionId } }))
+                      }}
+                      onReject={() => void navigate(ROUTES.rejectQuestion(topicId, questionId))}
+                      onEdit={() => void navigate(ROUTES.questionEditor(topicId, questionId))}
+                    />
+                  )
+                })}
+                <FeedFooter {...feedFooterProps(moderation)} endLabel={t('workshop.validateEnd')} />
+              </div>
+            ),
+          },
+          {
+            value: 'reports',
+            content: moderation.isPending ? (
+              loading
+            ) : reported.length === 0 ? (
+              <EmptyState icon={CheckCircleIcon} title={t('workshop.noReport')} description={t('workshop.noReportText')} />
+            ) : (
+              <div className="px-4 pb-8">
+                <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+                  {shownReports.map((item, index) => (
+                    <ListRow
+                      key={item.questionId}
+                      icon={item.suspended ? ProhibitIcon : WarningIcon}
+                      label={item.text}
+                      sub={reportSub(item, t)}
+                      control="chevron"
+                      onClick={() => void navigate(ROUTES.questionReports(topicId, item.questionId))}
+                      last={index === shownReports.length - 1}
+                    />
+                  ))}
+                </div>
+                <FeedFooter
+                  className="pt-4"
+                  state={shownReports.length < reported.length ? 'more' : 'end'}
+                  pages={reportPages}
+                  onLoadMore={() => setReportPages((value) => value + 1)}
+                  onRetry={() => setReportPages((value) => value + 1)}
+                  endLabel={t('workshop.reportsEnd')}
+                />
+              </div>
+            ),
+          },
+        ]}
+      />
     </Screen>
   )
 }
