@@ -1,3 +1,9 @@
+## [0.19.0](https://github.com/joutio/joutio-web/compare/v0.18.0...v0.19.0) (2026-12-27)
+
+### Features
+
+* go from matchmaking to the duel without the room and show the topic on the ongoing game banner ([538aefc](https://github.com/joutio/joutio-web/commit/538aefc9b1b0361b0afc0077fb2864f2c6b4b66d))
+
 ## [0.18.0](https://github.com/joutio/joutio-web/compare/v0.17.2...v0.18.0) (2026-12-27)
 
 ### Features
