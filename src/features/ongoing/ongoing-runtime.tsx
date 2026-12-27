@@ -3,7 +3,7 @@ import { useContext, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
-import { Banner, GlobalBannerContext } from '@/ui'
+import { Banner, GlobalBannerContext, TopicVisual } from '@/ui'
 
 /**
  * Reprendre une partie (`etats-systeme.md`, repris du mobile) : les parties en cours de la coque (`activeGames`),
@@ -21,7 +21,7 @@ export function OngoingRuntime({ children }: { children: ReactNode }) {
   const connectionBanner = useContext(GlobalBannerContext)
   const banner =
     connectionBanner ??
-    (game ? <Banner tone="live" title={t('ongoing.title')} message={game.topic.name} action={{ label: t('ongoing.join'), onClick: () => void navigate(ROUTES.game(game.gameId)) }} /> : null)
+    (game ? <Banner tone="live" visual={<TopicVisual category={game.topic.category} pictogram={game.topic.pictogramUrl ?? undefined} image={game.topic.bannerUrl ?? undefined} />} title={t('ongoing.title')} message={game.topic.name} action={{ label: t('ongoing.join'), onClick: () => void navigate(ROUTES.game(game.gameId)) }} /> : null)
 
   return <GlobalBannerContext.Provider value={banner}>{children}</GlobalBannerContext.Provider>
 }

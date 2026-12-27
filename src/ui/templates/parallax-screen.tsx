@@ -185,7 +185,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       className={cn('jo-parallax', className)}
       style={{ '--jo-parallax-hero': `${heroHeight}px`, '--jo-parallax-distance': `${heroHeight - BAR_HEIGHT}px` } as React.CSSProperties}
     >
-      {banner && <div className="pointer-events-auto relative z-30 flex-none">{banner}</div>}
+      {banner && <div className="pointer-events-auto relative z-[12] flex-none">{banner}</div>}
       <div className={cn('relative flex min-h-0 flex-1 flex-col', banner && 'jo-under-banner')}>
       <div className="relative min-h-0 flex-1">
       {/* Sans `overscroll-contain` (écart web du 2026-11-12) : en haut du défilement, le geste rejoint la page et le

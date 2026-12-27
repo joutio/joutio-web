@@ -6,7 +6,8 @@ export type ReviewAnswer = 'correct' | 'wrong' | 'none'
 const DOTS: Record<ReviewAnswer, { className: string; label: MessageKey }> = {
   correct: { className: 'bg-jo-correct', label: 'ds.correctLower' },
   wrong: { className: 'bg-jo-wrong', label: 'ds.wrongLower' },
-  none: { className: 'bg-jo-raised', label: 'ds.noAnswer' },
+  // Carré vide : une teinte de fond se confond avec l'onglet, et la forme distingue sans la couleur.
+  none: { className: 'border-[1.5px] border-jo-muted', label: 'ds.noAnswer' },
 }
 
 export type ReviewRoundTab = {

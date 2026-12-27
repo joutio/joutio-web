@@ -71,7 +71,7 @@ export function Screen({ title, subtitle, badge, back, onBack, actions, brand, c
 
   return (
     <ScreenFrame bottomNav={bottomNav} overlay={overlay} className={className}>
-      {banner && <div className="pointer-events-auto relative z-30 flex-none">{banner}</div>}
+      {banner && <div className="pointer-events-auto relative z-[12] flex-none">{banner}</div>}
       <div className={cn('relative flex min-h-0 flex-1 flex-col', banner && 'jo-under-banner')}>
         <div className="relative z-[11] flex-none pt-[var(--jo-safe-top,0px)]">{bar}</div>
         <main ref={attach} className={cn('jo-no-scrollbar min-h-0 flex-1 overflow-y-auto', !bottomNav && !bottomBar && 'pb-[var(--jo-safe-bottom,0px)]', floating && (!bottomNav && !bottomBar ? 'pb-[calc(var(--jo-safe-bottom,0px)+161px)] jo-regular:pb-[calc(var(--jo-safe-bottom,0px)+80px)]' : 'pb-20'))}>

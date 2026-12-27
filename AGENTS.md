@@ -136,6 +136,10 @@ Routes notables :
   `useAcceptChallenge` puis le salon que matchmaking ouvre (`useAcceptedChallengeStore.follow`, salon ouvert par
   `AcceptedChallengeRuntime`). Revanche : `useRematchRequest` (`useIssueChallenge`, puis `useSentChallenge`, échéance du
   serveur ; acceptée, suivie par `AcceptedChallengeRuntime`) ; reçue : `RematchHost` (`incomingRematch` de la coque).
+- **Recherche d'adversaire** : créée au geste (`useCreateMatchmaking`), démarrée par sa page une fois les volets de
+  `SearchIntro` rouverts (`useSearchStart`). Apparié, `VersusIntro` se ferme sur la recherche sans montrer le salon
+  (`RoomTransition`, `useRoomDuel`) ; adversaire absent ou échec, il s'ouvre sur le salon.
+  Contre le robot (fiche, résultat, repli après une recherche), même chemin : `startFromRoom`.
 - **Salon** : `useRoomScreen(roomId)` (écran ordinaire) et `useRoomPresence(roomId)`
   (entre et sort ; `refusal`, « Réessayer » = `retry`) ; relance de l'absent sur `reminderState`.
 - **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion.

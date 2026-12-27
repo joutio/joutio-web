@@ -145,6 +145,13 @@
   }
 }
 
+/* Changement de page : la bande est déjà là, elle ne se déplie pas de nouveau. */
+.jo-banner-still .jo-banner-row,
+.jo-banner-still .jo-banner-content,
+.jo-banner-still .jo-banner-surface {
+  animation: none;
+}
+
 .jo-banner-leaving .jo-banner-row {
   animation: jo-banner-out 800ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
@@ -798,46 +805,27 @@ main[data-jo-morph]::after {
 }
 
 /*
- * `SearchIntro` joue la timeline du face-à-face. `hold` marque le milieu de la tenue, où la séquence attend la page
+ * `SearchIntro` joue la timeline du face-à-face. `hold` marque le milieu de la tenue, où les deux attendent ce qui suit
  * (`.jo-held`) ; `end`, sa fin.
  */
-.jo-search-hold { animation: jo-versus-cover calc(var(--jo-versus-duration, 4000ms) * 0.5) linear both; }
 .jo-search-end { animation: jo-versus-cover var(--jo-versus-duration, 4000ms) linear both; }
-.jo-held, .jo-held * { animation-play-state: paused !important; }
+.jo-intro-hold { animation: jo-versus-cover calc(var(--jo-versus-duration, 4000ms) * 0.5) linear var(--jo-versus-delay, 0ms) both; }
+.jo-held, .jo-held *:not(.jo-intro-pulse) { animation-play-state: paused !important; }
+
+/* L'attente : la seule animation qui continue pendant la pause. */
+.jo-intro-pulse { animation: jo-intro-pulse 1200ms ease-out infinite; }
+
+@keyframes jo-intro-pulse {
+  0% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .jo-search-stage { --jo-versus-duration: 1ms !important; }
 }
 
-/*
- * « Adversaire trouvé » vers le salon (`matchmaking.md` § 1), par View Transition : la page s'efface avant que le salon
- * apparaisse, l'avatar de l'adversaire quitte sa carte pour sa place, le mien arrive par la gauche.
- */
-[data-flight='me'] { view-transition-name: seat-me; }
-[data-flight='opponent'],
-[data-flight-from='opponent'] { view-transition-name: seat-opponent; }
-
-::view-transition-old(root) { animation: jo-flight-leave 250ms linear both; }
-::view-transition-new(root) { animation: jo-flight-enter 400ms linear 250ms both; }
-
-::view-transition-group(seat-me),
-::view-transition-group(seat-opponent) {
-  animation-duration: 700ms;
-  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-::view-transition-new(seat-me):only-child { animation: jo-flight-me 700ms cubic-bezier(0.65, 0, 0.35, 1) both; }
-
-@keyframes jo-flight-leave { to { opacity: 0; } }
-@keyframes jo-flight-enter { from { opacity: 0; } }
-@keyframes jo-flight-me { from { opacity: 0; transform: translateX(-140%); } }
-
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
+  .jo-intro-pulse { display: none; }
 }
 
 /* Timeline du face-à-face (et de la recherche) : entrée, tenue, repli du disque, ouverture des volets. */

@@ -1,40 +1,31 @@
 import { countryName } from '@joutio/client/core/geo'
-import { useCancelRoom, useCreateRoom, useMatchmakingScreen, useRoomScreen, useStartMatchmaking } from '@joutio/client/game'
-import { CheckCircleIcon, RobotIcon } from '@phosphor-icons/react'
+import { useCancelRoom, searchSecondsLeftOf, searchSecondsOf, useCreateMatchmaking, useCreateRoom, useMatchmakingScreen, useSearchStart } from '@joutio/client/game'
+import { CheckCircleIcon, RobotIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { readServerNow, useServerClock } from '@/lib/realtime'
+import { useServerClock, useServerNow } from '@/lib/realtime'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { toast } from '@/shared/toast'
 import { Avatar, Button, cn, EmptyState, MatchmakingMap, Notice, PlayerName, tokens, TopicChip } from '@/ui'
 import { useAutoTrain, useBotDifficulty, useBotRoomError } from '../hooks/use-play'
 import { useSearchPlayers } from '../lib/search-players'
 import { BotLevelSheet } from './bot-level-sheet'
 import { DuelSheet } from './duel-sheet'
 import { toastError } from '@/shared/error'
-import { useRevealSearch } from '../lib/search-transition'
+import { useRevealSearch, useSearchTransition } from '../lib/search-transition'
+import { useVersusTransition } from '@/features/duel'
 
 /** La salle n'expose pas de coordonnées : l'adversaire trouvé est posé sur l'Europe. */
 const FOUND_AT = { lon: 2.35, lat: 46.6 }
-/** Carte de l'adversaire trouvé avant la salle. */
+/** Carte de l'adversaire trouvé avant le face-à-face. */
 const FOUND_MS = 1200
 
 /** Panneau bas d'un état, sur toute la largeur. */
 const PANEL = 'absolute inset-x-4 bottom-[calc(var(--jo-safe-bottom,0px)+16px)]'
 /** Panneau de la recherche et de l'entraînement automatique, plus haut : leur bouton Annuler reste loin du bord, au même endroit. */
 const PANEL_RAISED = 'absolute inset-x-4 bottom-[calc(var(--jo-safe-bottom,0px)+40px)]'
-
-function useSecondsLeft(deadlineAt: string | null) {
-  const [now, setNow] = useState(readServerNow)
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(readServerNow()), 250)
-    return () => window.clearInterval(timer)
-  }, [])
-  return deadlineAt ? Math.max(0, Math.ceil((Date.parse(deadlineAt) - now) / 1000)) : null
-}
 
 /** Mode de la partie, seul en haut : toutes les actions sont en bas, à portée de pouce. */
 function Chrome() {
@@ -59,7 +50,7 @@ function Dark({ children }: { children: ReactNode }) {
  * entre-temps (« Annuler l'entraînement ») : le salon créé trop tard est fermé.
  */
 function useTrainingAfterSearch() {
-  const navigate = useNavigate()
+  const startFromRoom = useVersusTransition((versus) => versus.startFromRoom)
   const create = useCreateRoom()
   const cancel = useCancelRoom()
   const onError = useBotRoomError()
@@ -78,7 +69,7 @@ function useTrainingAfterSearch() {
         { body: { topicId, type: 'BOT', difficulty } },
         {
           onSuccess: ({ roomId }) => {
-            if (mounted.current) void navigate(ROUTES.room(roomId), { replace: true })
+            if (mounted.current) startFromRoom(roomId, { replace: true })
             else cancel.mutate({ path: { roomId } })
           },
           onError,
@@ -89,16 +80,10 @@ function useTrainingAfterSearch() {
 
 /**
  * Recherche d'adversaire (`matchmaking.md`, lab `matchmaking.tsx`) : plein écran, carte en fond. L'écran vient
- * du BFF (`useMatchmakingScreen`) ; quitter l'écran annule la
- * recherche. Le décompte suit l'échéance serveur (`deadlineAt`). À l'expiration, le serveur ne bascule
+ * du serveur (`useMatchmakingScreen`) ; la recherche démarre une fois la page montrée (`useSearchStart`) et quitter
+ * l'écran l'annule. Le décompte suit l'échéance serveur (`deadlineAt`). À l'expiration, le serveur ne bascule
  * jamais seul vers un bot : l'entraînement automatique (réglage du joueur) ou les choix.
  */
-/** Lit le salon pendant « Adversaire trouvé » : sa page s'ouvre remplie, les avatars ont leur place d'arrivée. */
-function PreloadRoom({ roomId }: { roomId: string }) {
-  useRoomScreen(roomId)
-  return null
-}
-
 export function MatchmakingPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
@@ -106,16 +91,22 @@ export function MatchmakingPage() {
   const [params] = useSearchParams()
   const matchmakingId = params.get('matchmaking') ?? ''
   useServerClock()
-  const { data: screen, isError } = useMatchmakingScreen(matchmakingId)
-  const status = screen?.state.status ?? 'SEARCHING'
-  useRevealSearch(screen !== undefined || isError)
+  const search = useMatchmakingScreen(matchmakingId)
+  const { data: screen, isError } = search
+  const status = screen?.state.status ?? 'PREPARING'
+  const players = useSearchPlayers()
+  useRevealSearch((screen !== undefined && players.loaded) || isError)
+  // Volets « Défier le monde » rouverts (ou jamais fermés) : la recherche peut démarrer.
+  const shown = useSearchTransition((state) => state.topic === null)
+  const start = useSearchStart(matchmakingId, search, { shown })
   const roomId = screen?.state.roomId ?? null
   const topic = screen?.topic
-  const seconds = useSecondsLeft(screen?.state.deadlineAt ?? null)
+  const now = useServerNow(250)
+  const seconds = screen ? searchSecondsLeftOf(screen.state, now) : null
+  const duration = screen ? searchSecondsOf(screen.state) : null
   const autoTrain = useAutoTrain()
-  const searchPlayers = useSearchPlayers()
   const training = useTrainingAfterSearch()
-  const restart = useStartMatchmaking()
+  const restart = useCreateMatchmaking()
   const [friendOpen, setFriendOpen] = useState(false)
   const [levelOpen, setLevelOpen] = useState(false)
 
@@ -134,12 +125,13 @@ export function MatchmakingPage() {
 
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.topics, { replace: true }))
 
-  // Adversaire trouvé : un temps sur sa carte, puis le salon prépare le duel.
+  // Adversaire trouvé : un temps sur sa carte, puis le face-à-face, qui se ferme sur elle.
+  const startFromRoom = useVersusTransition((versus) => versus.startFromRoom)
   useEffect(() => {
     if (status !== 'COMPLETED' || !roomId) return
-    const timer = window.setTimeout(() => void navigate(ROUTES.room(roomId), { replace: true, viewTransition: true }), FOUND_MS)
+    const timer = window.setTimeout(() => startFromRoom(roomId, { replace: true }), FOUND_MS)
     return () => window.clearTimeout(timer)
-  }, [status, roomId, navigate])
+  }, [status, roomId, startFromRoom])
 
   // Expirée, réglage activé : l'entraînement démarre seul, une fois.
   const autoTrained = useRef(false)
@@ -148,16 +140,6 @@ export function MatchmakingPage() {
     autoTrained.current = true
     training.start(topic.topicId)
   }, [status, autoTrain.enabled, topic, training])
-
-  // Échec de la recherche : retour, avec son message.
-  const failed = useRef(false)
-  useEffect(() => {
-    if (status !== 'FAILED' || failed.current) return
-    failed.current = true
-    toast.error(t('mm.failed'), t('mm.failedText'))
-    back()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status])
 
   const retry = (topicId: string) =>
     restart.mutate(
@@ -171,14 +153,11 @@ export function MatchmakingPage() {
   if (status === 'COMPLETED') {
     return (
       <Dark>
-        {roomId && <PreloadRoom roomId={roomId} />}
         <MatchmakingMap state="found" opponent={{ name: opponentName, src: opponentAvatar, ...FOUND_AT, label: opponent?.player.pseudonym }} />
         <div className={cn(PANEL, 'grid justify-items-center gap-3')}>
           {topic && <TopicChip topic={topic.name} category={topic.category} />}
           <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-jo-lg bg-jo-surface p-4 ring-1 ring-jo-border">
-            <span data-flight-from="opponent" className="flex">
-              <Avatar name={opponentName} src={opponentAvatar} tier={tier} size="lg" />
-            </span>
+            <Avatar name={opponentName} src={opponentAvatar} tier={tier} size="lg" />
             <div className="grid min-w-0">
               <span className="jo-type-caption font-semibold text-jo-correct">{t('mm.found')}</span>
               <PlayerName name={opponentName} premium={opponent?.player.premium === true} className="jo-type-headline" />
@@ -191,10 +170,42 @@ export function MatchmakingPage() {
     )
   }
 
+  if (status === 'PREPARING' && start.failure) {
+    // Ticket disparu : « Réessayer » en crée un autre ; sujet retiré : il n'y a plus rien à réessayer.
+    const again = start.failure === 'GONE' && topic ? () => retry(topic.topicId) : start.retry
+    const retrying = start.failure === 'GONE' ? restart.isPending : start.retrying
+    return (
+      <Dark>
+        <MatchmakingMap pins={[]} />
+        <Chrome />
+        <div className={cn(PANEL, 'rounded-jo-xl bg-jo-surface ring-1 ring-jo-border')}>
+          <EmptyState
+            icon={WarningCircleIcon}
+            title={t('mm.startFailed')}
+            description={start.failure === 'WITHDRAWN' ? t('mm.withdrawnText', { topic: topic?.name ?? '' }) : t('mm.startFailedText')}
+            action={
+              <div className="grid gap-2">
+                {start.failure !== 'WITHDRAWN' && (
+                  <Button full size="L" loading={retrying} onClick={again}>
+                    {t('common.retry')}
+                  </Button>
+                )}
+                <Button variant="plain" tone="neutral" full disabled={retrying} onClick={back}>
+                  {t('play.close')}
+                </Button>
+              </div>
+            }
+            className="py-6"
+          />
+        </div>
+      </Dark>
+    )
+  }
+
   if (status === 'EXPIRED' && autoTrain.enabled) {
     return (
       <Dark>
-        <MatchmakingMap pins={searchPlayers} />
+        <MatchmakingMap pins={players.pins} />
         <Chrome />
         {/* Plus haut et plus espacé (2026-11-15) : « Annuler l'entraînement » à portée de pouce, loin du bord. */}
         <div className={cn(PANEL_RAISED, 'grid gap-6')}>
@@ -216,7 +227,7 @@ export function MatchmakingPage() {
           <EmptyState
             icon={RobotIcon}
             title={t('mm.noneTitle')}
-            description={t('mm.noneText', { topic: topic?.name ?? '' })}
+            description={t('mm.noneText', { topic: topic?.name ?? '', seconds: duration ?? 0 })}
             action={
               topic && (
                 <div className="grid gap-2">
@@ -258,7 +269,7 @@ export function MatchmakingPage() {
 
   return (
     <Dark>
-      <MatchmakingMap pins={searchPlayers} />
+      <MatchmakingMap pins={players.pins} />
       <Chrome />
       {/* Même hauteur que l'entraînement automatique (2026-11-15) : « Annuler la recherche » au même endroit. */}
       <div className={cn(PANEL_RAISED, 'grid justify-items-center gap-3 text-center')}>

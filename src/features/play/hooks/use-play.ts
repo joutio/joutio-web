@@ -1,5 +1,6 @@
 import { premiumOfferOf, quotaProblemOf, quotaRefusalOf, useSettingsScreen, useUpdateAutoTrain } from '@joutio/client/account'
-import { BOT_DIFFICULTIES, useCreateRoom, useIssueChallenge, useStartMatchmaking as useStartMatchmakingAction, type BotDifficulty } from '@joutio/client/game'
+import { BOT_DIFFICULTIES, useCreateRoom, useIssueChallenge, useCreateMatchmaking, type BotDifficulty } from '@joutio/client/game'
+import { useVersusTransition } from '@/features/duel'
 import type { TopicItem } from '@joutio/client/topics'
 import { LightningIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
@@ -103,9 +104,9 @@ export function useBotRoomError() {
     quotaProblemOf(error) === 'rooms' ? toast.error(t('play.botQuotaError'), t('play.botQuotaText')) : toastError(error, t('play.trainingError'))
 }
 
-/** Entraînement contre le robot : le salon bot se prépare, puis le duel s'ouvre. */
+/** Entraînement contre le robot : le face-à-face se ferme, le salon bot se prépare, puis le duel s'ouvre. */
 export function useStartTraining({ replace = false }: LaunchOptions = {}) {
-  const navigate = useNavigate()
+  const startFromRoom = useVersusTransition((versus) => versus.startFromRoom)
   const onError = useBotRoomError()
   const create = useCreateRoom()
   return {
@@ -116,7 +117,7 @@ export function useStartTraining({ replace = false }: LaunchOptions = {}) {
         {
           onSuccess: ({ roomId }) => {
             then.onSuccess?.()
-            void navigate(ROUTES.room(roomId), { replace })
+            startFromRoom(roomId, { replace })
           },
           onError,
         },
@@ -125,13 +126,13 @@ export function useStartTraining({ replace = false }: LaunchOptions = {}) {
 }
 
 /**
- * « Défier le monde » : la recherche démarre, puis son écran s'ouvre. Depuis la fiche sujet (`intro`), `SearchIntro`
+ * « Défier le monde » : la recherche est créée, puis son écran s'ouvre et la démarre. Depuis la fiche sujet (`intro`), `SearchIntro`
  * couvre l'attente : la feuille se ferme tout de suite, et un échec rouvre les volets sur la fiche avec un toast.
  */
 export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
   const navigate = useNavigate()
   const t = useT()
-  const start = useStartMatchmakingAction()
+  const start = useCreateMatchmaking()
   const transition = useSearchTransition()
   return {
     isPending: start.isPending,

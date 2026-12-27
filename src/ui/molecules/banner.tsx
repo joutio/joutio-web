@@ -41,6 +41,7 @@ export type BannerProps =
       title?: never
       message?: never
       icon?: never
+      visual?: never
       action?: never
     }
   | {
@@ -50,6 +51,8 @@ export type BannerProps =
       title: string
       message?: string
       icon?: Icon
+      /** À la place de l'icône, par exemple le pictogramme du sujet (`TopicVisual`). */
+      visual?: ReactNode
       /** `loading` : nouvelle tentative en cours (roue, bouton inactif). */
       action?: BannerAction
       className?: string
@@ -71,6 +74,7 @@ export function Banner(props: BannerProps) {
   let message: string | undefined
   let icon: Icon | undefined
   let action: BannerAction | undefined
+  let visual: ReactNode
   if (props.connection) {
     const restored = props.connection === 'restored'
     const connection = CONNECTION[props.connection]
@@ -80,7 +84,7 @@ export function Banner(props: BannerProps) {
     tone = restored ? 'success' : 'error'
     action = restored ? undefined : { label: t('common.retry'), onClick: props.onRetry, loading: props.connection === 'retrying' }
   } else {
-    ;({ title, message, icon, action } = props)
+    ;({ title, message, icon, visual, action } = props)
     tone = props.tone ?? 'error'
   }
   const { icon: toneIcon, iconClass, tint, filledAction, fill } = TONES[tone]
@@ -92,7 +96,7 @@ export function Banner(props: BannerProps) {
         <div className={cn('absolute inset-0', tint)} />
       </div>
       <div className="jo-banner-row relative"><div className="min-h-0 overflow-hidden"><div className="jo-banner-content flex min-h-[var(--jo-size-top-bar)] items-center gap-3 py-2 pr-3 pl-4">
-        <IconComponent size={22} weight={fill ? 'fill' : 'regular'} className={cn('flex-none', iconClass)} aria-hidden />
+        {visual ?? <IconComponent size={22} weight={fill ? 'fill' : 'regular'} className={cn('flex-none', iconClass)} aria-hidden />}
         <div className="grid min-w-0 flex-1">
           <strong className={cn('jo-type-callout truncate font-semibold', tone === 'training' ? 'text-jo-accent-ink' : 'text-jo-text')}>
             {title}
@@ -122,6 +126,9 @@ export function Banner(props: BannerProps) {
  */
 export const BANNER_EXIT_MS = 800
 
+/** La bande du dernier écran affiché : le suivant la reprend telle quelle. */
+let bannerOnScreen = false
+
 /**
  * Garde la bannière montée le temps de sa sortie : quand `banner` devient vide, la dernière bande reste affichée
  * `BANNER_EXIT_MS` en jouant le mouvement inverse de l'apparition (elle remonte, la barre du haut et le contenu
@@ -129,6 +136,12 @@ export const BANNER_EXIT_MS = 800
  */
 export function useBannerPresence(banner: ReactNode): ReactNode {
   const present = Boolean(banner)
+  // Déjà à l'écran quand cet écran est monté : on a changé de page, la bande ne rejoue pas son arrivée.
+  const [still, setStill] = useState(() => bannerOnScreen)
+  useLayoutEffect(() => {
+    bannerOnScreen = present
+    if (!present) setStill(false)
+  }, [present])
   // Dernière bande présente, lue seulement dans les effets. On ne réagit qu'au passage de présente à absente : `banner`
   // est souvent un nouvel élément à chaque rendu, et le recopier dans un état relançait le rendu sans fin (2026-11-16).
   const last = useRef<ReactNode>(null)
@@ -151,7 +164,7 @@ export function useBannerPresence(banner: ReactNode): ReactNode {
   }, [present])
   const shown = present ? banner : leaving
   if (!shown) return null
-  return <div className={present ? 'flex-none' : 'jo-banner-leaving pointer-events-none flex-none'}>{shown}</div>
+  return <div className={present ? cn('flex-none', still && 'jo-banner-still') : 'jo-banner-leaving pointer-events-none flex-none'}>{shown}</div>
 }
 
 export const GlobalBannerContext = createContext<ReactNode>(null)

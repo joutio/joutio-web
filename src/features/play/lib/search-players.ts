@@ -24,15 +24,21 @@ const players = (loaded: boolean): MapPlayer[] =>
     return { name, tier, src: options ? `data:image/svg+xml;utf8,${encodeURIComponent(dicebearSvg(options, name))}` : undefined }
   })
 
-/** Joueurs décoratifs de la carte pendant la recherche (le BFF n'expose pas la file d'attente). */
-export function useSearchPlayers(): MapPlayer[] {
-  const [list, setList] = useState(() => players(false))
+/**
+ * Joueurs décoratifs de la carte pendant la recherche (le BFF n'expose pas la file d'attente). `loaded` : leurs avatars
+ * sont là, ou ne viendront pas (initiales).
+ */
+export function useSearchPlayers(): { pins: MapPlayer[]; loaded: boolean } {
+  const [state, setState] = useState(() => ({ pins: players(false), loaded: false }))
   useEffect(() => {
     let active = true
-    void Promise.all(STYLES.flatMap((style) => (style ? [loadAvatarStyle(style)] : []))).then(() => active && setList(players(true)))
+    Promise.all(STYLES.flatMap((style) => (style ? [loadAvatarStyle(style)] : []))).then(
+      () => active && setState({ pins: players(true), loaded: true }),
+      () => active && setState({ pins: players(false), loaded: true }),
+    )
     return () => {
       active = false
     }
   }, [])
-  return list
+  return state
 }

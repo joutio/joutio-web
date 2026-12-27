@@ -8,7 +8,7 @@ import { Badge } from '../atoms/badge'
 import { Pill } from '../atoms/pill'
 import { PlayerName } from '../molecules/player-name'
 import { TopicChip } from '../molecules/topic-chip'
-import { IntroStage } from './intro-stage.tsx'
+import { IntroStage } from './intro-stage'
 
 export type VersusPlayer = {
   name: string
@@ -40,6 +40,8 @@ export type VersusIntroProps = {
    * de rejouer depuis le début. Figé au montage.
    */
   elapsedMs?: number
+  /** La partie peut être dévoilée : tant que c'est faux, la scène attend au milieu de la tenue. */
+  ready?: boolean
   /** Fin de la séquence, y compris en mouvement réduit : l'écran démonte alors le composant. */
   /** Volets fermés : le moment de retirer la page dessous. */
   onCovered?: () => void
@@ -100,20 +102,24 @@ const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) :
  * Face-à-face plein écran avant la première manche, et transition vers elle : les volets se ferment sur la page en cours
  * (le salon), qui reste visible jusque-là, puis se rouvrent sur la partie.
  */
-export function VersusIntro({ me, opponent, topic, category, rounds, animated = false, duration = 4000, elapsedMs = 0, onCovered, onComplete, className }: VersusIntroProps) {
+export function VersusIntro({ me, opponent, topic, category, rounds, animated = false, duration = 4000, elapsedMs = 0, ready = true, onCovered, onComplete, className }: VersusIntroProps) {
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), duration))
+  const [held, setHeld] = useState(false)
+  const waiting = animated && held && !ready
   return (
     <div
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) onComplete?.()
       }}
       style={{ '--jo-versus-duration': `${duration}ms`, '--jo-versus-delay': `${startAt}ms` } as CSSProperties}
-      className={cn('relative h-full overflow-hidden text-jo-text', animated ? 'jo-versus-clock' : 'bg-jo-bg', className)}
+      className={cn('relative h-full overflow-hidden text-jo-text', animated ? 'jo-versus-clock' : 'bg-jo-bg', waiting && 'jo-held', className)}
     >
       {animated && onCovered && <span className="jo-versus-cover" onAnimationEnd={onCovered} />}
+      {animated && <span className="jo-intro-hold" onAnimationEnd={() => setHeld(true)} />}
       <IntroStage
         animated={animated}
+        waiting={waiting}
         topGlow={glowOf(me)}
         bottomGlow={glowOf(opponent)}
         top={<Player player={me} side="top" animated={animated} />}
