@@ -1,3 +1,9 @@
+## [0.17.1](https://github.com/joutio/joutio-web/compare/v0.17.0...v0.17.1) (2026-12-27)
+
+### Bug Fixes
+
+* keep the topic and profile tabs inside their margins ([93c4975](https://github.com/joutio/joutio-web/commit/93c497588d2e0ae5ea05727f27b20f52d80ad99b))
+
 ## [0.17.0](https://github.com/joutio/joutio-web/compare/v0.16.4...v0.17.0) (2026-12-27)
 
 ### Features
