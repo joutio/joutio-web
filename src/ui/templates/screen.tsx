@@ -1,9 +1,6 @@
 import { CaretLeftIcon } from '@phosphor-icons/react'
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
-import { useScrollEdge } from '../lib/scroll-edge'
-import { setStyleVar } from '../lib/style-var'
-import { ProgressiveBlur } from '../atoms/progressive-blur'
 import { useBannerPresence, useGlobalBanner } from '../molecules/banner'
 import { IconButton } from '../atoms/icon-button'
 import { useT } from '@/lib/i18n'
@@ -50,9 +47,7 @@ export type ScreenProps = {
 }
 
 /**
- * Structure d'un écran mobile : barre du haut, contenu scrollable, barre basse facultative, bottom nav. Le contenu défile
- * **sous** la barre du haut et le bloc collé, derrière un `ProgressiveBlur`.
- * Les safe areas viennent de `--jo-safe-top` et `--jo-safe-bottom`, à 0 par défaut.
+ * Structure d'un écran mobile : barre du haut, contenu scrollable, barre basse facultative, bottom nav. Les safe areas viennent de `--jo-safe-top` et `--jo-safe-bottom`, à 0 par défaut.
  */
 export function Screen({ title, subtitle, badge, back, onBack, actions, brand, compact = false, header, intro, sticky, banner: own, bottomBar, bottomNav, floating, overlay, className, children }: ScreenProps) {
   const t = useT()
@@ -64,32 +59,6 @@ export function Screen({ title, subtitle, badge, back, onBack, actions, brand, c
     main.current = element
     setScroller(element)
   }, [])
-  const body = useRef<HTMLDivElement>(null)
-  const head = useRef<HTMLDivElement>(null)
-  const blur = useRef<HTMLDivElement>(null)
-  const marker = useRef<HTMLDivElement>(null)
-  const block = useRef<HTMLDivElement>(null)
-  // La barre est posée sur le contenu, qui lui réserve sa hauteur.
-  useLayoutEffect(() => {
-    const bar = head.current
-    if (!bar) return
-    const update = () => setStyleVar(body.current, '--jo-head', `${bar.offsetHeight}px`)
-    update()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(update)
-    observer.observe(bar)
-    return () => observer.disconnect()
-  }, [])
-  useScrollEdge({
-    scroller: main,
-    blur,
-    marker,
-    block,
-    bar: () => head.current?.offsetHeight ?? 0,
-    // Sous un grand titre, rien ne touche la barre avant qu'il y soit monté.
-    under: (top) => top - Number(main.current?.dataset.joMorph ?? 0),
-  })
-
   const bar =
     header ??
     (title !== undefined ? (
@@ -103,25 +72,16 @@ export function Screen({ title, subtitle, badge, back, onBack, actions, brand, c
   return (
     <ScreenFrame bottomNav={bottomNav} overlay={overlay} className={className}>
       {banner && <div className="pointer-events-auto relative z-30 flex-none">{banner}</div>}
-      <div ref={body} className={cn('relative flex min-h-0 flex-1 flex-col', banner && 'jo-under-banner')}>
-        <div ref={head} className="absolute inset-x-0 top-0 z-[11] pt-[var(--jo-safe-top,0px)]">
-          {bar}
-        </div>
-        {(bar || sticky) && <ProgressiveBlur ref={blur} className="z-[5]" />}
-        <main ref={attach} className={cn('jo-no-scrollbar min-h-0 flex-1 scroll-pt-[var(--jo-head,0px)] overflow-y-auto pt-[var(--jo-head,0px)]', !bottomNav && !bottomBar && 'pb-[var(--jo-safe-bottom,0px)]', floating && (!bottomNav && !bottomBar ? 'pb-[calc(var(--jo-safe-bottom,0px)+161px)] jo-regular:pb-[calc(var(--jo-safe-bottom,0px)+80px)]' : 'pb-20'))}>
+      <div className={cn('relative flex min-h-0 flex-1 flex-col', banner && 'jo-under-banner')}>
+        <div className="relative z-[11] flex-none pt-[var(--jo-safe-top,0px)]">{bar}</div>
+        <main ref={attach} className={cn('jo-no-scrollbar min-h-0 flex-1 overflow-y-auto', !bottomNav && !bottomBar && 'pb-[var(--jo-safe-bottom,0px)]', floating && (!bottomNav && !bottomBar ? 'pb-[calc(var(--jo-safe-bottom,0px)+161px)] jo-regular:pb-[calc(var(--jo-safe-bottom,0px)+80px)]' : 'pb-20'))}>
           {intro === undefined && sticky === undefined ? (
             children
           ) : (
             <div className={cn('flex flex-col', compact ? 'h-full' : 'min-h-full')}>
               {intro}
-              {sticky && (
-                <>
-                  <div ref={marker} />
-                  <div ref={block} className="sticky top-0 z-10 flex-none">
-                    {sticky}
-                  </div>
-                </>
-              )}
+              {/* L'ombre couvre le pixel que la réduction du téléphone laisse visible au bord du défilement. */}
+              {sticky && <div className="sticky top-0 z-10 flex-none bg-jo-bg shadow-[0_-1px_0_var(--jo-bg)]">{sticky}</div>}
               <div className="flex min-h-0 flex-1 flex-col">{children}</div>
             </div>
           )}

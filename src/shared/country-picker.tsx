@@ -2,7 +2,7 @@ import { countryFlag, countryName, searchCountries, suggestedCountries, regionOf
 import { MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { EmptyState, ListRow, MobileSheet, RadioGroup, SearchField, SectionHeader } from '@/ui'
+import { EmptyState, ListRow, MobileSheet, RadioGroup, SearchField, SectionHeader, SheetDeferred, Skeleton } from '@/ui'
 
 const GROUP = 'overflow-hidden rounded-jo-lg bg-jo-raised'
 
@@ -47,25 +47,37 @@ export function CountryPicker({ open, onClose, value, onChange }: CountryPickerP
         <div className="sticky top-0 z-10 bg-jo-surface pb-1">
           <SearchField value={query} onChange={setQuery} placeholder={t('settings.countrySearch')} label={t('settings.countrySearch')} />
         </div>
-        {query.trim() === '' && (
-          <>
-            <section className="grid gap-2">
-              <SectionHeader title={t('country.suggested')} level={3} />
-              <RadioGroup label={t('country.suggested')} className={GROUP}>
-                {suggested.map((code) => row(code, false))}
-                <ListRow label={t('country.hidden')} sub={t('country.hiddenSub')} control="radio" on={value === null} onToggle={() => pick(null)} last />
+        <SheetDeferred
+          fallback={
+            <div className="grid gap-3">
+              {Array.from({ length: 8 }, (_, index) => (
+                <Skeleton key={index} shape="row" className="h-14" />
+              ))}
+            </div>
+          }
+        >
+          <div className="grid gap-4">
+            {query.trim() === '' && (
+              <>
+                <section className="grid gap-2">
+                  <SectionHeader title={t('country.suggested')} level={3} />
+                  <RadioGroup label={t('country.suggested')} className={GROUP}>
+                    {suggested.map((code) => row(code, false))}
+                    <ListRow label={t('country.hidden')} sub={t('country.hiddenSub')} control="radio" on={value === null} onToggle={() => pick(null)} last />
+                  </RadioGroup>
+                </section>
+                <SectionHeader title={t('country.all')} level={3} />
+              </>
+            )}
+            {results.length > 0 ? (
+              <RadioGroup label={t('settings.country')} className={GROUP}>
+                {results.map(({ code }, index) => row(code, index === results.length - 1))}
               </RadioGroup>
-            </section>
-            <SectionHeader title={t('country.all')} level={3} />
-          </>
-        )}
-        {results.length > 0 ? (
-          <RadioGroup label={t('settings.country')} className={GROUP}>
-            {results.map(({ code }, index) => row(code, index === results.length - 1))}
-          </RadioGroup>
-        ) : (
-          <EmptyState icon={MagnifyingGlassIcon} title={t('settings.noCountry')} description={t('country.noResultText')} />
-        )}
+            ) : (
+              <EmptyState icon={MagnifyingGlassIcon} title={t('settings.noCountry')} description={t('country.noResultText')} />
+            )}
+          </div>
+        </SheetDeferred>
       </div>
     </MobileSheet>
   )

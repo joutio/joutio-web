@@ -23,8 +23,8 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
   `tabs`, libellés nommant la langue.
 - **La barre du haut appartient à l'écran** (`design/specs/components/navigation.md`) : un écran ne compose jamais son
   en-tête. `Screen` : `title`, `back`, `actions`, `intro`, `sticky` (onglets, recherche), `header` pour un parcours
-  plein écran ; `ParallaxScreen` reprend les mêmes noms. Aucun filet sous la barre ni sous un bloc collé : le contenu
-  défile dessous, derrière `ProgressiveBlur`, posé par ces deux gabarits seulement.
+  plein écran ; `ParallaxScreen` reprend les mêmes noms. Aucun filet sous la barre ni sous un bloc collé : la barre et le
+  bloc collé ont le fond de l'écran, opaque : aucun flou ni voile.
 - **Actions du bas en barre basse** (`bottomBar`, `footer` de `FormScreen`), jamais une barre faite à la main ni
   `bottomNav`. Exceptions du lab : Connexion, « Aucun adversaire trouvé », page 1 du Résultat.
 - **Réglages** : ni description ni valeur en cours sur les lignes, hors E-mail et Version.

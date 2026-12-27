@@ -66,9 +66,9 @@
   outline-offset: -2px;
 }
 
-/* Fond des barres d'actions (barre basse d'un écran, saisie du chat) : celui de la barre d'onglets, teinte `glass`
-   sur le fond de l'écran, opaque même quand le contenu défile dessous. */
-.jo-bottom-bar {
+/* Verre : la teinte `glass` sur le fond de l'écran, opaque même quand le contenu défile dessous (barre d'onglets,
+   barre d'actions d'un écran, saisie du chat, en-tête du site). */
+.jo-glass {
   background: linear-gradient(var(--jo-glass), var(--jo-glass)), var(--jo-bg);
 }
 

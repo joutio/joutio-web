@@ -1,8 +1,6 @@
 import { CaretLeftIcon } from '@phosphor-icons/react'
 import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
-import { useScrollEdge } from '../lib/scroll-edge'
-import { ProgressiveBlur } from '../atoms/progressive-blur'
 import { ParallaxScrollContext } from '../lib/parallax-scroll'
 import { setStyleVar, supportsScrollTimeline } from '../lib/style-var'
 import { OfficialBadge, PremiumBadge } from '../atoms/premium-badge'
@@ -79,17 +77,6 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
   const leading = useRef<HTMLSpanElement>(null)
   const trailing = useRef<HTMLSpanElement>(null)
   const rebound = useRef(false)
-  const blur = useRef<HTMLDivElement>(null)
-  const marker = useRef<HTMLDivElement>(null)
-  useScrollEdge({
-    scroller: main,
-    blur,
-    marker,
-    block: stickyBlock,
-    bar: () => bar.current?.offsetHeight ?? 0,
-    // La barre compacte s'installe sur la course de l'image, un peu avant son terme.
-    under: (top) => (top / (heroHeight - BAR_HEIGHT)) * 1.3 * 24,
-  })
 
   // Le contenu remplit juste l'espace sous le bloc collé, ou sous la barre sans bloc collé : le titre peut toujours
   // monter jusqu'au bout, même sous un contenu court.
@@ -128,16 +115,20 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       const taken = trailing.current?.offsetWidth ?? 0
       const end = taken ? taken + 12 + 8 : 16
       const scale = Math.min(1, COLLAPSED_SIZE / (Number.parseFloat(getComputedStyle(heading).fontSize) || COLLAPSED_SIZE))
-      // Un titre long est tronqué dès l'image, à ce que la barre saura loger une fois réduit.
-      const max = `${Math.min(block.clientWidth, (top.offsetWidth - start - end) / scale)}px`
-      place.style.maxWidth = max
-      heading.style.maxWidth = max
+      // Une seule ligne, badge après l'ellipse. Deux largeurs : sur l'image, celle du bloc ; arrivé dans la barre, toute
+      // la place entre le retour et les actions (identité centrée : la même).
+      const room = (top.offsetWidth - start - end) / scale
+      const large = Math.min(block.clientWidth, room)
+      place.style.maxWidth = `${large}px`
+      setStyleVar(heading, '--jo-title-large', `${large}px`)
+      setStyleVar(heading, '--jo-title-docked', `${centered ? large : room}px`)
       const x = block.offsetLeft + place.offsetLeft
       const y = block.offsetTop + place.offsetTop
       Object.assign(box.style, { left: `${x}px`, top: `${y}px`, width: `${place.offsetWidth}px`, height: `${place.offsetHeight}px` })
       const rise = Math.max(1, y + place.offsetHeight / 2 - (top.offsetHeight - BAR_HEIGHT / 2))
       const shift = rtl ? top.offsetWidth - start - (x + place.offsetWidth) : start - x
       travel.current = { rise }
+      box.toggleAttribute('data-docked', (main.current?.scrollTop ?? 0) >= rise)
       setStyleVar(root, '--jo-title-rise', `${rise}px`)
       setStyleVar(root, '--jo-title-from', `${Math.max(0, rise - COLLAPSE_LENGTH)}px`)
       setStyleVar(heading, '--jo-title-x', `${shift}px`)
@@ -148,7 +139,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     // La barre aussi : une bannière qui arrive ou repart lui retire ou lui rend la safe area haute.
     for (const element of [block, place, top, trailing.current]) if (element) observer.observe(element)
     return () => observer.disconnect()
-  }, [title, back])
+  }, [title, back, centered])
 
   const resetScroll = useCallback(() => {
     const scroller = main.current
@@ -169,6 +160,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     // la barre apparaît une fois l'autre arrivé. Écritures aux seuls changements d'état.
     if ((top < 0 || rebound.current) && mover.current) mover.current.style.translate = top < 0 ? `0 ${-top}px` : ''
     rebound.current = top < 0
+    mover.current?.toggleAttribute('data-docked', top >= travel.current.rise)
     if (!supportsScrollTimeline) mover.current?.toggleAttribute('data-scrolled', top >= travel.current.rise)
     if (supportsScrollTimeline) return
     setStyleVar(heroImage.current, '--jo-parallax-scroll', `${top}px`)
@@ -197,7 +189,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
             {eyebrow && <div className="jo-hero-eyebrow jo-type-caption font-semibold">{eyebrow}</div>}
             {/* Gabarit du titre : il en réserve la place, le titre lui-même est sur la barre. */}
             <span ref={slot} aria-hidden className={cn('jo-hero-slot jo-type-title-1 flex min-w-0 items-center gap-1', centered && 'justify-center')}>
-              <span className="line-clamp-2 min-w-0 text-balance">{title}</span>
+              <span className="-my-1 min-w-0 truncate py-1">{title}</span>
               {premium && <PremiumBadge size={22} />}
               {official && <OfficialBadge size={22} />}
             </span>
@@ -205,12 +197,9 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
         </div>
         {intro && <div className="px-4 pt-1 pb-2">{intro}</div>}
         {sticky && (
-          <>
-            <div ref={marker} />
-            <div ref={stickyBlock} className="sticky z-10" style={{ top: barHeight }}>
-              {sticky}
-            </div>
-          </>
+          <div ref={stickyBlock} className="sticky z-10 bg-jo-bg" style={{ top: barHeight }}>
+            {sticky}
+          </div>
         )}
         {/* Colonne : la page d'onglet (`TabPanel`) s'étire jusqu'en bas, même sous un contenu court. */}
         <div ref={content} className="flex flex-col">
@@ -219,18 +208,18 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       </main>
       <FloatingSlot className={cn('right-4 z-10', !bottomNav && !bottomBar ? FLOATING_WITHOUT_NAV : 'bottom-4')}>{floating}</FloatingSlot>
       </div>
-      <ProgressiveBlur ref={blur} className="z-[5]" />
       <div ref={bar} className="pointer-events-none absolute inset-x-0 top-0 z-10" style={{ height: barHeight }}>
         {/* La barre d'état reste lisible sur n'importe quelle image : voile épinglé à l'écran, qui ne suit ni le tiré ni
-            l'image, et s'efface quand le flou de la barre s'installe. */}
+            l'image, et s'efface quand la barre devient opaque. */}
         <div aria-hidden className="jo-parallax-scrim absolute inset-x-0 top-0 h-28 bg-linear-to-b from-jo-bg/80 to-transparent" />
+        <div className="jo-parallax-bar absolute inset-0 bg-jo-bg" />
         <div className="jo-parallax-buttons absolute inset-x-0 bottom-0 flex h-[var(--jo-size-top-bar)] items-center justify-between gap-2 px-3">
           <span ref={leading} className="pointer-events-auto flex">{back !== undefined && <IconButton icon={CaretLeftIcon} label={t('ds.backTo', { back })} media className="rtl:[&>svg]:rotate-180" onClick={onBack} />}</span>
           <span ref={trailing} className="pointer-events-auto flex gap-2">{actions}</span>
         </div>
-        <div ref={mover} className="jo-hero-name">
+        <div ref={mover} className="jo-hero-name" data-centered={centered || undefined}>
           <h1 ref={name} className={cn('jo-type-title-1 flex items-center gap-1', centered && 'justify-center')}>
-            <span className="line-clamp-2 min-w-0 text-balance">{title}</span>
+            <span className="-my-1 min-w-0 truncate py-1">{title}</span>
             {premium && <PremiumBadge size={22} />}
             {official && <OfficialBadge size={22} />}
           </h1>

@@ -31,7 +31,7 @@ export function ScreenFrame({ bottomNav, overlay, className, style, children }: 
  */
 export function BottomBar({ safeArea, children }: { safeArea: boolean; children: ReactNode }) {
   return (
-    <div className={cn('jo-bottom-bar relative flex-none', safeArea && 'pb-[var(--jo-safe-bottom,0px)]')}>
+    <div className={cn('jo-glass relative flex-none', safeArea && 'pb-[var(--jo-safe-bottom,0px)]')}>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-jo-border" />
       {children}
     </div>

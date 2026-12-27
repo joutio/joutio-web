@@ -12,6 +12,7 @@ import { toast } from '@/shared/toast'
 import { Avatar, Button, cn, EmptyState, MatchmakingMap, Notice, PlayerName, tokens, TopicChip } from '@/ui'
 import { useAutoTrain, useBotDifficulty, useBotRoomError } from '../hooks/use-play'
 import { useSearchPlayers } from '../lib/search-players'
+import { BotLevelSheet } from './bot-level-sheet'
 import { DuelSheet } from './duel-sheet'
 import { toastError } from '@/shared/error'
 
@@ -108,6 +109,7 @@ export function MatchmakingPage() {
   const training = useTrainingAfterSearch()
   const restart = useStartMatchmaking()
   const [friendOpen, setFriendOpen] = useState(false)
+  const [levelOpen, setLevelOpen] = useState(false)
 
   const opponent = screen?.opponent ?? null
   const opponentName = opponent?.player.pseudonym ?? t('topic.opponent')
@@ -207,7 +209,7 @@ export function MatchmakingPage() {
             action={
               topic && (
                 <div className="grid gap-2">
-                  <Button full size="L" icon={RobotIcon} loading={training.isPending} onClick={() => training.start(topic.topicId)}>
+                  <Button full size="L" icon={RobotIcon} loading={training.isPending} onClick={() => setLevelOpen(true)}>
                     {t('mm.train')}
                   </Button>
                   <div className="grid grid-cols-2 gap-2">
@@ -228,6 +230,17 @@ export function MatchmakingPage() {
           />
         </div>
         {topic && <DuelSheet open={friendOpen} onClose={() => setFriendOpen(false)} topic={topic} startStep="player" direct />}
+        {topic && (
+          <BotLevelSheet
+            open={levelOpen}
+            onClose={() => setLevelOpen(false)}
+            topicName={topic.name}
+            onStart={() => {
+              setLevelOpen(false)
+              training.start(topic.topicId)
+            }}
+          />
+        )}
       </Dark>
     )
   }

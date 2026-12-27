@@ -499,7 +499,16 @@ main[data-jo-morph]::after {
 
 .jo-hero-name > h1 {
   margin: 0;
+  max-width: var(--jo-title-large);
   transform-origin: left center;
+}
+
+.jo-hero-name:not([data-centered]) > h1 {
+  width: max-content;
+}
+
+.jo-hero-name[data-docked] > h1 {
+  max-width: var(--jo-title-docked);
 }
 
 .jo-hero-name > h1:dir(rtl) {
@@ -508,6 +517,11 @@ main[data-jo-morph]::after {
 
 .jo-parallax-scrim {
   opacity: calc(1 - var(--jo-parallax-progress) * 1.3);
+}
+
+/* Opaque avant que le contenu passe dessous. */
+.jo-parallax-bar {
+  opacity: calc(var(--jo-parallax-progress) * 1.3);
 }
 
 /*
@@ -554,6 +568,13 @@ main[data-jo-morph]::after {
     animation: jo-hero-collapse 1ms cubic-bezier(0.333, 0.667, 0.667, 1) both;
     animation-timeline: --jo-parallax;
     animation-range: var(--jo-title-from) var(--jo-title-rise);
+  }
+
+  .jo-parallax-bar {
+    opacity: 0;
+    animation: jo-parallax-bar linear both;
+    animation-timeline: --jo-parallax;
+    animation-range: 0 var(--jo-parallax-distance);
   }
 
   .jo-parallax-scrim {
@@ -607,6 +628,18 @@ main[data-jo-morph]::after {
   77%,
   to {
     opacity: 0;
+  }
+}
+
+/* `progress × 1,3` : opaque à 77 % de la course, avant que le contenu passe dessous. */
+@keyframes jo-parallax-bar {
+  from {
+    opacity: 0;
+  }
+
+  77%,
+  to {
+    opacity: 1;
   }
 }
 
@@ -1068,35 +1101,7 @@ main[data-jo-morph]::after {
   }
 }
 
-
-
-/*
- * `ProgressiveBlur` : matériau `systemUltraThinMaterial` d'iOS à l'intensité 25, plein sur les 40 % du haut du fondu,
- * sous un voile du fond à 85 %. Courbes en `smoothstep`, comme `ProgressiveBlurView`. L'opacité est posée sur chaque
- * calque : sur leur parent, elle les couperait de ce qui est derrière.
- */
-.jo-progressive-blur {
-  height: var(--jo-blur-height, 0px);
-}
-
-.jo-progressive-blur-filter {
-  --jo-ramp: calc(var(--jo-blur-fade, 0px) * 0.6);
-  opacity: var(--jo-blur-reveal, 0);
-  -webkit-backdrop-filter: blur(7px) saturate(1.03);
-  backdrop-filter: blur(7px) saturate(1.03);
-  -webkit-mask-image: linear-gradient(to top, transparent 0, rgb(0 0 0 / 0.104) calc(var(--jo-ramp) * 0.2), rgb(0 0 0 / 0.352) calc(var(--jo-ramp) * 0.4), rgb(0 0 0 / 0.648) calc(var(--jo-ramp) * 0.6), rgb(0 0 0 / 0.896) calc(var(--jo-ramp) * 0.8), #000 var(--jo-ramp));
-  mask-image: linear-gradient(to top, transparent 0, rgb(0 0 0 / 0.104) calc(var(--jo-ramp) * 0.2), rgb(0 0 0 / 0.352) calc(var(--jo-ramp) * 0.4), rgb(0 0 0 / 0.648) calc(var(--jo-ramp) * 0.6), rgb(0 0 0 / 0.896) calc(var(--jo-ramp) * 0.8), #000 var(--jo-ramp));
-}
-
-.jo-progressive-blur-wash {
-  --jo-ramp: var(--jo-blur-fade, 0px);
-  opacity: calc(var(--jo-blur-reveal, 0) * 0.85);
-  background: var(--jo-bg);
-  -webkit-mask-image: linear-gradient(to top, transparent 0, rgb(0 0 0 / 0.104) calc(var(--jo-ramp) * 0.2), rgb(0 0 0 / 0.352) calc(var(--jo-ramp) * 0.4), rgb(0 0 0 / 0.648) calc(var(--jo-ramp) * 0.6), rgb(0 0 0 / 0.896) calc(var(--jo-ramp) * 0.8), #000 var(--jo-ramp));
-  mask-image: linear-gradient(to top, transparent 0, rgb(0 0 0 / 0.104) calc(var(--jo-ramp) * 0.2), rgb(0 0 0 / 0.352) calc(var(--jo-ramp) * 0.4), rgb(0 0 0 / 0.648) calc(var(--jo-ramp) * 0.6), rgb(0 0 0 / 0.896) calc(var(--jo-ramp) * 0.8), #000 var(--jo-ramp));
-}
-
-/* Actions à droite de la barre : le titre qui monte s'efface avant elles, sans fond opaque sur le flou. */
+/* Actions à droite de la barre : le titre qui monte s'efface avant elles, sans fond opaque. */
 .jo-morph-titles {
   position: absolute;
   inset-inline: 0;

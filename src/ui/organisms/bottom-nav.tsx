@@ -24,7 +24,7 @@ export function BottomNav<K extends string>({ items, active, onChange, className
       aria-label={t('ds.mainNav')}
       style={{ '--jo-nav-count': items.length } as React.CSSProperties}
       className={cn(
-        'grid flex-none grid-cols-[repeat(var(--jo-nav-count),minmax(0,1fr))] border-t border-jo-border bg-jo-glass px-2 pb-[var(--jo-safe-bottom,0px)] backdrop-blur-xl',
+        'grid flex-none grid-cols-[repeat(var(--jo-nav-count),minmax(0,1fr))] border-t border-jo-border jo-glass px-2 pb-[var(--jo-safe-bottom,0px)]',
         // Largeur « regular » (cadre web paysage, `jo-regular`, 2026-11-16) : rail vertical de 88 px à gauche, onglets
         // empilés en haut, filet à droite. La hauteur rendue au contenu manque le plus en paysage (626 px).
         'jo-regular:w-[88px] jo-regular:grid-cols-1 jo-regular:content-start jo-regular:gap-1 jo-regular:border-t-0 jo-regular:border-r jo-regular:px-0 jo-regular:pt-[calc(var(--jo-safe-top,0px)+12px)]',
