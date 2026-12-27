@@ -157,7 +157,11 @@ export function TopicPage() {
           {data && <PlayedQuestions done={data.playedQuestions} total={data.questions} />}
         </div>
       }
-      sticky={<Segmented tabs label={t('topic.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />}
+      sticky={
+        <div className="px-4 py-2">
+          <Segmented tabs label={t('topic.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />
+        </div>
+      }
       bottomBar={showMyRow ? <MyBoardRow entry={myEntry} /> : undefined}
       bottomNav={<TabNav active="topics" />}
       overlay={

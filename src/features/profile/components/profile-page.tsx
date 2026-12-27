@@ -179,7 +179,11 @@ export function ProfilePage() {
           </div>
         </div>
       }
-      sticky={<Segmented tabs label={t('profile.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />}
+      sticky={
+        <div className="px-4 py-2">
+          <Segmented tabs label={t('profile.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />
+        </div>
+      }
       bottomNav={<TabNav active="profile" />}
       overlay={
         <>
