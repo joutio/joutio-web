@@ -8,6 +8,7 @@ import { showPremium } from '@/features/premium'
 import { useT } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
+import { useSearchTransition, type SearchedTopic } from '../lib/search-transition'
 import { toast } from '@/shared/toast'
 import { toastError } from '@/shared/error'
 
@@ -123,24 +124,37 @@ export function useStartTraining({ replace = false }: LaunchOptions = {}) {
   }
 }
 
-/** « Défier le monde » : la recherche démarre, puis son écran s'ouvre. */
+/**
+ * « Défier le monde » : la recherche démarre, puis son écran s'ouvre. Depuis la fiche sujet (`intro`), `SearchIntro`
+ * couvre l'attente : la feuille se ferme tout de suite, et un échec rouvre les volets sur la fiche avec un toast.
+ */
 export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
   const navigate = useNavigate()
   const t = useT()
   const start = useStartMatchmakingAction()
+  const transition = useSearchTransition()
   return {
     isPending: start.isPending,
-    start: (topicId: string, then: Then = {}) =>
-      start.mutate(
-        { body: { topicId } },
-        {
-          onSuccess: ({ matchmakingId }) => {
-            then.onSuccess?.()
-            void navigate(ROUTES.play(matchmakingId), { replace })
-          },
-          onError: (error) => toastError(error, t('play.matchmakingError')),
+    start: (topicId: string, { intro, ...then }: Then & { intro?: SearchedTopic } = {}) => {
+      if (intro) {
+        transition.start(intro)
+        then.onSuccess?.()
+      }
+      // `mutateAsync` : la suite est jouée même si la fiche a été quittée entre-temps.
+      void start.mutateAsync({ body: { topicId } }).then(
+        ({ matchmakingId }) => {
+          const open = () => void navigate(ROUTES.play(matchmakingId), { replace })
+          if (intro) return transition.arrive(open)
+          then.onSuccess?.()
+          open()
         },
-      ),
+        (error) => {
+          const report = () => toastError(error, t('play.matchmakingError'))
+          if (intro) transition.fail(report)
+          else report()
+        },
+      )
+    },
   }
 }
 

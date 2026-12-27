@@ -2,7 +2,7 @@ import type { AnswerView, QuestionChoice, ReviewRound } from '@joutio/client/gam
 import { CheckIcon, FlagIcon, ListChecksIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/lib/i18n'
-import { AnswerTimingRow, Button, EmptyState, QuestionBlock, RoundReviewTabs, TabPanel, type AnswerCardProps, type ReviewAnswer } from '@/ui'
+import { AnswerTimingRow, Button, EmptyState, QuestionBlock, RoundReviewTabs, SwipePages, type AnswerCardProps, type ReviewAnswer } from '@/ui'
 
 const answerOf = (answer: AnswerView | null): ReviewAnswer => {
   if (!answer?.choice) return 'none'
@@ -106,9 +106,9 @@ export function DuelReview({ rounds, myName, opponentName, reported, onReport, c
         <h2 className="jo-type-headline m-0">{t('result.details')}</h2>
         <RoundReviewTabs rounds={tabs} value={index} onChange={setIndex} compact={compact} />
       </div>
-      <TabPanel className="min-h-0 flex-1 *:min-h-0 *:flex-1" value={String(index)} pages={pages} />
+      <SwipePages className="min-h-0 flex-1" value={String(index)} onChange={(value) => setIndex(Number(value))} pages={pages} />
       <div className="grid flex-none gap-1 px-4">
-        {/* Ni points ni flèches (2026-11-14) : les onglets de manche changent de page. */}
+        {/* Ni points ni flèches (2026-11-14) : les onglets de manche pilotent le carousel, on peut aussi balayer. */}
         <Button variant="plain" tone="neutral" size="M" full icon={done ? CheckIcon : FlagIcon} disabled={done} onClick={() => round && onReport(round, index, count)}>
           {done ? t('result.questionReported') : t('result.reportQuestion')}
         </Button>

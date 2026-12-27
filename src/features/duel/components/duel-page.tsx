@@ -1,16 +1,12 @@
-import { countryFlag, countryName } from '@joutio/client/core/geo'
 import { toastError } from '@/shared/error'
-import { Arena, forfeitSecondsOf, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useDuelScreen, useForfeitGame, VS_DURATION_MS, type DuelPlayerCard, type DuelScreen, type DuelState } from '@joutio/client/game'
-import { titleLabel } from '@joutio/client/topics'
+import { Arena, forfeitSecondsOf, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useDuelScreen, useForfeitGame, VS_DURATION_MS, type DuelScreen, type DuelState } from '@joutio/client/game'
 import { FlagIcon, WifiSlashIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate, useParams, type BlockerFunction } from 'react-router-dom'
-import { useLanguageStore, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
-import { usePlayerAvatar } from '@/shared/avatar'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES } from '@/shared/routes'
-import { botTier, tierOf } from '@/shared/tier'
 import { useToastSuppression } from '@/shared/toast'
 import {
   Banner,
@@ -29,7 +25,9 @@ import {
 } from '@/ui'
 import { useDuelArena } from '../hooks/use-duel-arena'
 import { usePrefetchQuestionImages } from '../hooks/use-game'
+import { useDuelFaces } from '../hooks/use-versus-players'
 import { versusElapsedMs } from '../lib/versus'
+import { useVersusTransition } from '../lib/versus-transition'
 import { DuelCancelled } from './duel-cancelled'
 
 /** État vide de l'arène tant que l'écran se charge : les hooks de l'arène tournent avant tout retour anticipé. */
@@ -81,19 +79,12 @@ function Stage({ children }: { children: ReactNode }) {
  * serveur (`Arena.sceneAt` de `@joutio/client`) : face-à-face → manche → question → révélation → … → résultat.
  * Quitter l'écran (retour, lien) pendant la partie ouvre la confirmation d'abandon.
  */
-/** Siège d'un joueur de l'arène : avatar, palier de son Elo, Premium. */
-function useSeat(card: DuelPlayerCard | null | undefined) {
-  const src = usePlayerAvatar(card?.player)
-  return { src, premium: card?.player.premium ?? false, tier: card?.rating == null ? undefined : tierOf(card.rating) }
-}
-
 export function DuelPage() {
   const { gameId = '' } = useParams()
   const navigate = useNavigate()
   const t = useT()
   // Réglages › Icônes et points des réponses (local à l'appareil, désactivé par défaut).
   const answerDetails = useDeviceSettings((state) => state.answerDetails)
-  const language = useLanguageStore((state) => state.language)
   useToastSuppression()
   useServerClock()
   const screen = useDuelScreen(gameId)
@@ -102,9 +93,9 @@ export function DuelPage() {
   const duel: DuelScreen | null = screen.data ?? null
   const game = duel?.state ?? null
   usePrefetchQuestionImages(duel?.questionImageUrls ?? [])
-  const mySeat = useSeat(duel?.me)
-  const opponentCardSeat = useSeat(duel?.opponent)
-  const opponentSeat = duel?.botDifficulty ? { ...opponentCardSeat, tier: botTier(duel.botDifficulty) } : opponentCardSeat
+  const { mySeat, opponentSeat, topic, category, myName, opponentName, versus: faces } = useDuelFaces(duel)
+  // Arrivé par le salon : le face-à-face est joué par la transition, au-dessus des pages.
+  const introduced = useVersusTransition((state) => state.played === gameId)
 
   const arena = useDuelArena({ gameId, game: game ?? EMPTY_DUEL, now, serverNow: readServerNow, refresh: () => void screen.refetch() })
   const scene = arena.scene
@@ -157,13 +148,6 @@ export function DuelPage() {
   // Intro de manche réellement montée : seule celle-ci peut déborder sur le début de la question.
   const [introSeen, setIntroSeen] = useState<number | null>(null)
   if (scene.kind === 'roundIntro' && introSeen !== scene.round) setIntroSeen(scene.round)
-  const bot = duel?.botDifficulty != null
-  const topic = duel?.topic.name ?? ''
-  const category = duel?.topic.category ?? 'GENERAL'
-  const myName = duel?.me.player.pseudonym ?? ''
-  const opponentName = bot ? t('duel.bot') : (duel?.opponent?.player.pseudonym ?? t('topic.opponent'))
-  const titleOf = (title: DuelScreen['myTitle'] | undefined) => (title ? { tier: title.tier, text: titleLabel({ tier: title.tier, topicName: title.topic?.name, custom: title.title }, language) } : undefined)
-  const countryLabel = (code?: string | null) => (code ? `${countryFlag(code)} ${countryName(code, language)}` : undefined)
 
   // Adversaire sans connexion : compte à rebours jusqu'à son forfait, à l'horloge serveur, annoncé une seule fois.
   const forfeitIn = finished ? null : forfeitSecondsOf(game?.opponentForfeitAt, now)
@@ -186,7 +170,7 @@ export function DuelPage() {
   }
 
   const roundNumber = arena.roundIndex + 1
-  const versus = scene.kind === 'vs' || scene.kind === 'swoosh'
+  const versus = !introduced && (scene.kind === 'vs' || scene.kind === 'swoosh')
   const versusElapsed = versusElapsedMs(scene)
   // L'arène reste montée sous l'intro de manche : l'intro la recouvre puis se retire.
   const inRound = scene.kind === 'question' || scene.kind === 'reveal' || scene.kind === 'roundIntro'
@@ -286,18 +270,7 @@ export function DuelPage() {
         <div className="absolute inset-0">
           <VersusIntro
             key="versus"
-            me={{ name: myName, ...mySeat, title: titleOf(duel.myTitle), rating: duel.me.rating ?? undefined, country: countryLabel(duel.me.country) }}
-            opponent={{
-              name: opponentName,
-              ...opponentSeat,
-              title: titleOf(duel.opponentTitle),
-              rating: duel.opponent?.rating ?? undefined,
-              country: countryLabel(duel.opponent?.country),
-              detail: bot ? t('duel.training') : undefined,
-            }}
-            topic={topic}
-            category={category}
-            rounds={ROUNDS}
+            {...faces}
             animated
             duration={VS_DURATION_MS + SWOOSH_DURATION_MS}
             elapsedMs={versusElapsed}

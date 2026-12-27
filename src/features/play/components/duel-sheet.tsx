@@ -1,7 +1,7 @@
 import { GlobeHemisphereWestIcon, LinkIcon, RobotIcon, UserPlusIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useT, type MessageKey } from '@/lib/i18n'
-import { ListRow, MobileSheet } from '@/ui'
+import { ListRow, MobileSheet, type CategoryCode } from '@/ui'
 import { BotLevelSheet } from './bot-level-sheet'
 import { ContactPickerSheet } from './contact-picker-sheet'
 import { useBotDifficulty, useChallengePlayer, useCreatePrivateRoom, useStartMatchmaking, useStartTraining, type PlayTopic } from '../hooks/use-play'
@@ -19,7 +19,7 @@ const MODES = [
 export type DuelSheetProps = {
   open: boolean
   onClose: () => void
-  topic: PlayTopic
+  topic: PlayTopic & { category: CategoryCode }
   /** Étape ouverte d'emblée (matchmaking : « Défier un ami »). */
   startStep?: DuelStep
   /** Ouvre seulement `startStep`, sans la feuille des modes dessous ni retour vers elle. */
@@ -54,7 +54,7 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
   const choose = (mode: (typeof MODES)[number]['id']) => {
     if (pending) return
     if (mode === 'player' || mode === 'training') return setStep(mode)
-    if (mode === 'world') matchmaking.start(topic.topicId, { onSuccess: onClose })
+    if (mode === 'world') matchmaking.start(topic.topicId, { intro: { name: topic.name, category: topic.category }, onSuccess: onClose })
     else room.start(topic.topicId, { onSuccess: onClose })
   }
 

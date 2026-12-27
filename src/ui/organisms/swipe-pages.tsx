@@ -17,8 +17,8 @@ export type SwipePagesProps<T extends string> = {
 }
 
 /**
- * Pages à balayer sans onglets (rang et maîtrise, séquence de déblocages, file de signalements) : défilement horizontal
- * natif aimanté, à la hauteur imposée par le parent. Les onglets, eux, se rendent avec `TabPanel`.
+ * Pages à balayer qui ne sont pas des onglets (manches des Détails du duel, rang et maîtrise, séquence de déblocages,
+ * file de signalements) : défilement horizontal natif aimanté, à la hauteur imposée par le parent. Les onglets, eux, se rendent avec `TabPanel`.
  */
 export function SwipePages<T extends string>({ pages, value, onChange, onPosition, className }: SwipePagesProps<T>) {
   const scroller = useRef<HTMLDivElement>(null)

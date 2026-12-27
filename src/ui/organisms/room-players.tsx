@@ -23,13 +23,15 @@ export type RoomPlayersProps = {
   className?: string
 }
 
-function Seat({ player }: { player: RoomPlayer }) {
+function Seat({ player, side }: { player: RoomPlayer; side: 'me' | 'opponent' }) {
   const t = useT()
   const away = player.away ?? false
   return (
     <div className="grid min-w-0 justify-items-center gap-2 text-center">
       <span className={cn('relative', away && 'opacity-45')}>
-        <Avatar name={player.name} src={player.src} tier={player.tier} size="xxl" />
+        <span data-flight={side} className="flex">
+          <Avatar name={player.name} src={player.src} tier={player.tier} size="xxl" />
+        </span>
         <span
           className={cn(
             'absolute right-0 bottom-0 grid size-7 place-items-center rounded-jo-full border-3 border-jo-bg',
@@ -57,12 +59,12 @@ export function RoomPlayers({ me, opponent, className }: RoomPlayersProps) {
       aria-label={ready ? t('room.bothHere') : undefined}
       className={cn('grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3', className)}
     >
-      <Seat player={me} />
+      <Seat player={me} side="me" />
       <span className={cn('mt-[30px] grid size-7 place-items-center rounded-jo-full', ready ? 'bg-jo-correct text-jo-bg' : 'bg-jo-raised text-jo-muted')} aria-hidden>
         <LightningIcon size={14} weight="fill" />
       </span>
       {opponent ? (
-        <Seat player={opponent} />
+        <Seat player={opponent} side="opponent" />
       ) : (
         <div className="grid min-w-0 justify-items-center gap-2 text-center">
           <span className="grid size-[88px] place-items-center rounded-jo-full border-2 border-dashed border-jo-border text-jo-muted">

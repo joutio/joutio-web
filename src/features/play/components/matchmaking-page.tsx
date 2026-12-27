@@ -1,5 +1,5 @@
 import { countryName } from '@joutio/client/core/geo'
-import { useCancelRoom, useCreateRoom, useMatchmakingScreen, useStartMatchmaking } from '@joutio/client/game'
+import { useCancelRoom, useCreateRoom, useMatchmakingScreen, useRoomScreen, useStartMatchmaking } from '@joutio/client/game'
 import { CheckCircleIcon, RobotIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -15,6 +15,7 @@ import { useSearchPlayers } from '../lib/search-players'
 import { BotLevelSheet } from './bot-level-sheet'
 import { DuelSheet } from './duel-sheet'
 import { toastError } from '@/shared/error'
+import { useRevealSearch } from '../lib/search-transition'
 
 /** La salle n'expose pas de coordonnées : l'adversaire trouvé est posé sur l'Europe. */
 const FOUND_AT = { lon: 2.35, lat: 46.6 }
@@ -92,6 +93,12 @@ function useTrainingAfterSearch() {
  * recherche. Le décompte suit l'échéance serveur (`deadlineAt`). À l'expiration, le serveur ne bascule
  * jamais seul vers un bot : l'entraînement automatique (réglage du joueur) ou les choix.
  */
+/** Lit le salon pendant « Adversaire trouvé » : sa page s'ouvre remplie, les avatars ont leur place d'arrivée. */
+function PreloadRoom({ roomId }: { roomId: string }) {
+  useRoomScreen(roomId)
+  return null
+}
+
 export function MatchmakingPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
@@ -99,8 +106,9 @@ export function MatchmakingPage() {
   const [params] = useSearchParams()
   const matchmakingId = params.get('matchmaking') ?? ''
   useServerClock()
-  const screen = useMatchmakingScreen(matchmakingId).data
+  const { data: screen, isError } = useMatchmakingScreen(matchmakingId)
   const status = screen?.state.status ?? 'SEARCHING'
+  useRevealSearch(screen !== undefined || isError)
   const roomId = screen?.state.roomId ?? null
   const topic = screen?.topic
   const seconds = useSecondsLeft(screen?.state.deadlineAt ?? null)
@@ -129,7 +137,7 @@ export function MatchmakingPage() {
   // Adversaire trouvé : un temps sur sa carte, puis le salon prépare le duel.
   useEffect(() => {
     if (status !== 'COMPLETED' || !roomId) return
-    const timer = window.setTimeout(() => void navigate(ROUTES.room(roomId), { replace: true }), FOUND_MS)
+    const timer = window.setTimeout(() => void navigate(ROUTES.room(roomId), { replace: true, viewTransition: true }), FOUND_MS)
     return () => window.clearTimeout(timer)
   }, [status, roomId, navigate])
 
@@ -163,11 +171,14 @@ export function MatchmakingPage() {
   if (status === 'COMPLETED') {
     return (
       <Dark>
+        {roomId && <PreloadRoom roomId={roomId} />}
         <MatchmakingMap state="found" opponent={{ name: opponentName, src: opponentAvatar, ...FOUND_AT, label: opponent?.player.pseudonym }} />
         <div className={cn(PANEL, 'grid justify-items-center gap-3')}>
           {topic && <TopicChip topic={topic.name} category={topic.category} />}
           <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-jo-lg bg-jo-surface p-4 ring-1 ring-jo-border">
-            <Avatar name={opponentName} src={opponentAvatar} tier={tier} size="lg" />
+            <span data-flight-from="opponent" className="flex">
+              <Avatar name={opponentName} src={opponentAvatar} tier={tier} size="lg" />
+            </span>
             <div className="grid min-w-0">
               <span className="jo-type-caption font-semibold text-jo-correct">{t('mm.found')}</span>
               <PlayerName name={opponentName} premium={opponent?.player.premium === true} className="jo-type-headline" />

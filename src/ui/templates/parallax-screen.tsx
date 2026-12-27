@@ -100,7 +100,15 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
 
   // Le titre est un seul élément, posé sur la barre à la place qu'un gabarit lui réserve sur l'image : il monte avec le
   // contenu puis reste dans la barre, à gauche. Mesuré à la mise en page seulement, jamais pendant le défilement.
-  const travel = useRef({ rise: 1 })
+  const travel = useRef({ rise: 1, from: 0 })
+  // Sans `animation-timeline` : le titre suit le défilement avec la course et la sortie quadratique de la feuille de style.
+  const followTitle = useCallback((top: number) => {
+    if (supportsScrollTimeline) return
+    const { rise, from } = travel.current
+    const progress = Math.min(1, Math.max(0, (top - from) / Math.max(1, rise - from)))
+    setStyleVar(mover.current, '--jo-title-shift', `${Math.min(rise, Math.max(0, top))}px`)
+    setStyleVar(mover.current, '--jo-title-progress', String(1 - (1 - progress) ** 2))
+  }, [])
   useLayoutEffect(() => {
     const block = heroTitle.current
     const place = slot.current
@@ -115,31 +123,34 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       const taken = trailing.current?.offsetWidth ?? 0
       const end = taken ? taken + 12 + 8 : 16
       const scale = Math.min(1, COLLAPSED_SIZE / (Number.parseFloat(getComputedStyle(heading).fontSize) || COLLAPSED_SIZE))
-      // Une seule ligne, badge après l'ellipse. Deux largeurs : sur l'image, celle du bloc ; arrivé dans la barre, toute
-      // la place entre le retour et les actions (identité centrée : la même).
+      // Une seule ligne, badge après l'ellipse et toujours entier. Tronqué seulement à la limite de son conteneur : sur
+      // l'image la largeur du bloc, dans la barre toute la place entre le retour et les actions.
       const room = (top.offsetWidth - start - end) / scale
-      const large = Math.min(block.clientWidth, room)
+      const large = block.clientWidth
       place.style.maxWidth = `${large}px`
       setStyleVar(heading, '--jo-title-large', `${large}px`)
-      setStyleVar(heading, '--jo-title-docked', `${centered ? large : room}px`)
+      setStyleVar(heading, '--jo-title-docked', `${room}px`)
       const x = block.offsetLeft + place.offsetLeft
       const y = block.offsetTop + place.offsetTop
-      Object.assign(box.style, { left: `${x}px`, top: `${y}px`, width: `${place.offsetWidth}px`, height: `${place.offsetHeight}px` })
+      // Largeur au pixel supérieur : `offsetWidth` arrondit au plus proche, et une fraction perdue suffit à tronquer le nom.
+      Object.assign(box.style, { left: `${x}px`, top: `${y}px`, width: `${Math.ceil(Number.parseFloat(getComputedStyle(place).width))}px`, height: `${place.offsetHeight}px` })
       const rise = Math.max(1, y + place.offsetHeight / 2 - (top.offsetHeight - BAR_HEIGHT / 2))
       const shift = rtl ? top.offsetWidth - start - (x + place.offsetWidth) : start - x
-      travel.current = { rise }
+      const from = Math.max(0, rise - COLLAPSE_LENGTH)
+      travel.current = { rise, from }
       box.toggleAttribute('data-docked', (main.current?.scrollTop ?? 0) >= rise)
       setStyleVar(root, '--jo-title-rise', `${rise}px`)
-      setStyleVar(root, '--jo-title-from', `${Math.max(0, rise - COLLAPSE_LENGTH)}px`)
+      setStyleVar(root, '--jo-title-from', `${from}px`)
       setStyleVar(heading, '--jo-title-x', `${shift}px`)
       setStyleVar(heading, '--jo-title-scale', String(scale))
+      followTitle(main.current?.scrollTop ?? 0)
     }
     update()
     const observer = new ResizeObserver(update)
     // La barre aussi : une bannière qui arrive ou repart lui retire ou lui rend la safe area haute.
     for (const element of [block, place, top, trailing.current]) if (element) observer.observe(element)
     return () => observer.disconnect()
-  }, [title, back, centered])
+  }, [title, back, followTitle])
 
   const resetScroll = useCallback(() => {
     const scroller = main.current
@@ -156,12 +167,11 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
   const onScroll = (event: React.UIEvent<HTMLElement>) => {
     const distance = heroHeight - BAR_HEIGHT
     const top = event.currentTarget.scrollTop
-    // Au rebond, le titre descend avec l'image. Sans `animation-timeline`, celui de l'image défile avec elle et celui de
-    // la barre apparaît une fois l'autre arrivé. Écritures aux seuls changements d'état.
+    // Au rebond, le titre descend avec l'image.
     if ((top < 0 || rebound.current) && mover.current) mover.current.style.translate = top < 0 ? `0 ${-top}px` : ''
     rebound.current = top < 0
     mover.current?.toggleAttribute('data-docked', top >= travel.current.rise)
-    if (!supportsScrollTimeline) mover.current?.toggleAttribute('data-scrolled', top >= travel.current.rise)
+    followTitle(top)
     if (supportsScrollTimeline) return
     setStyleVar(heroImage.current, '--jo-parallax-scroll', `${top}px`)
     setStyleVar(bar.current, '--jo-parallax-progress', String(Math.min(1, Math.max(0, top / distance))))

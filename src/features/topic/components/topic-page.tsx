@@ -181,7 +181,7 @@ export function TopicPage() {
             />
           </div>
         )}
-        {data && <DuelSheet open={duelOpen} onClose={() => setDuelOpen(false)} topic={{ topicId, name }} />}
+        {data && <DuelSheet open={duelOpen} onClose={() => setDuelOpen(false)} topic={{ topicId, name, category }} />}
         <Dialog
           open={unfollowOpen}
           onClose={() => setUnfollowOpen(false)}

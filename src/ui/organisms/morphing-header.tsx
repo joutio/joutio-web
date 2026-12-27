@@ -74,7 +74,6 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
   const logo = useRef<HTMLDivElement>(null)
   const left = useRef<HTMLDivElement>(null)
   const right = useRef<HTMLDivElement>(null)
-  const titles = useRef<HTMLDivElement>(null)
   const hasSubtitle = Boolean(subtitle)
 
   useLayoutEffect(() => {
@@ -155,8 +154,6 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
         setStyleVar(element, '--jo-morph-large', `${Math.min(width - 2 * GUTTER, room / scale)}px`)
         setStyleVar(element, '--jo-morph-docked', `${room / scale}px`)
       }
-      titles.current?.toggleAttribute('data-actions', trailing > 0)
-      setStyleVar(titles.current, '--jo-morph-taken', `${trailing ? RIGHT_EDGE + trailing : 0}px`)
       const shift = (start - GUTTER) * (rtl ? -1 : 1)
       for (const element of [text, second]) setStyleVar(element, '--jo-morph-x', `${shift}px`)
     }
@@ -218,17 +215,15 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
       )}
       <div ref={right} className="relative z-[2] mr-3 ml-auto flex flex-none items-center gap-2 empty:mr-0">{actions}</div>
       {/* Après les actions dans le DOM, mais sans capter leurs clics (`pointer-events: none`). */}
-      <div ref={titles} className="jo-morph-titles">
-        <h1 ref={heading} className={cn('jo-morph-title', hasSubtitle && 'jo-morph-title-over')}>
-          <span className="truncate">{title}</span>
-          {badge}
-        </h1>
-        {hasSubtitle && (
-          <p ref={context} className="jo-morph-subtitle">
-            {subtitle}
-          </p>
-        )}
-      </div>
+      <h1 ref={heading} className={cn('jo-morph-title', hasSubtitle && 'jo-morph-title-over')}>
+        <span className="truncate">{title}</span>
+        {badge}
+      </h1>
+      {hasSubtitle && (
+        <p ref={context} className="jo-morph-subtitle">
+          {subtitle}
+        </p>
+      )}
     </header>
   )
 }

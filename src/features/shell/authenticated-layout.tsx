@@ -4,6 +4,8 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { returnTo, selectStatus, useSessionStore } from '@/lib/session'
 import { BootError } from '@/shared/boot-error'
 import { LoadingScreen } from '@/shared/loading-screen'
+import { VersusTransitionHost } from '@/features/duel'
+import { SearchTransitionHost } from '@/features/play'
 import { ConnectionBanner } from './connection-banner'
 
 /** App connectée : sans session, retour sur `/welcome` ; la page demandée est rouverte ensuite. */
@@ -28,6 +30,8 @@ function Member() {
   return (
     <ConnectionBanner>
       <Outlet />
+      <SearchTransitionHost />
+      <VersusTransitionHost />
     </ConnectionBanner>
   )
 }

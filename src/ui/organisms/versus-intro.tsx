@@ -8,6 +8,7 @@ import { Badge } from '../atoms/badge'
 import { Pill } from '../atoms/pill'
 import { PlayerName } from '../molecules/player-name'
 import { TopicChip } from '../molecules/topic-chip'
+import { IntroStage } from './intro-stage.tsx'
 
 export type VersusPlayer = {
   name: string
@@ -40,6 +41,8 @@ export type VersusIntroProps = {
    */
   elapsedMs?: number
   /** Fin de la séquence, y compris en mouvement réduit : l'écran démonte alors le composant. */
+  /** Volets fermés : le moment de retirer la page dessous. */
+  onCovered?: () => void
   onComplete?: () => void
   className?: string
 }
@@ -62,43 +65,42 @@ function WornTitle({ title }: { title: NonNullable<VersusPlayer['title']> }) {
   )
 }
 
-function Panel({ player, side, animated }: { player: VersusPlayer; side: 'top' | 'bottom'; animated: boolean }) {
+function Player({ player, side, animated }: { player: VersusPlayer; side: 'top' | 'bottom'; animated: boolean }) {
   const top = side === 'top'
-  // Halo du palier ; sans palier (profil en chargement) : halo gris neutre, jamais l'accent doré.
-  const glow = player.tier ? tierColor(player.tier) : 'var(--jo-muted)'
   return (
     <div
-      className={cn('absolute inset-x-0 overflow-hidden', top ? 'top-0 bottom-1/2 bg-jo-surface' : 'top-1/2 bottom-0 bg-jo-bg', animated && `jo-versus-${side}`)}
-      style={{ backgroundImage: `radial-gradient(circle at ${top ? '10% 90%' : '90% 10%'}, color-mix(in oklab, ${glow} 20%, transparent), transparent 65%)` }}
+      className={cn(
+        // Pile verticale centrée dans la place libre : de la zone sûre au disque « VS » en haut, de la pastille du sujet à
+        // la zone sûre en bas.
+        'absolute inset-x-6 flex flex-col items-center justify-center gap-2 text-center',
+        animated && (top ? 'jo-versus-player-me' : 'jo-versus-player-opponent'),
+        top ? 'top-[calc(var(--jo-safe-top,0px)+8px)] bottom-[54px]' : 'top-[94px] bottom-[calc(var(--jo-safe-bottom,0px)+8px)]',
+      )}
     >
-      <div
-        className={cn(
-          // Pile verticale centrée dans la place libre : de la zone sûre au disque « VS » en haut, de la pastille du sujet à
-          // la zone sûre en bas.
-          'absolute inset-x-6 flex flex-col items-center justify-center gap-2 text-center',
-          animated && (top ? 'jo-versus-player-me' : 'jo-versus-player-opponent'),
-          top ? 'top-[calc(var(--jo-safe-top,0px)+8px)] bottom-[54px]' : 'top-[94px] bottom-[calc(var(--jo-safe-bottom,0px)+8px)]',
-        )}
-      >
-        <Avatar name={player.name} src={player.src} tier={player.tier} size="xxl" className="flex-none" />
-        <PlayerName as="span" name={player.name} premium={player.premium} badgeSize={22} className="jo-type-title-2 justify-center font-bold" />
-        {player.title && <WornTitle title={player.title} />}
-        {(player.rating !== undefined || player.country || player.detail) && (
-          <div className="flex flex-wrap justify-center gap-2">
-            {player.rating !== undefined && player.tier && (
-              <Badge variant="tier" tier={player.tier}>{`${tokens.tier[player.tier].label} · ${player.rating}`}</Badge>
-            )}
-            {player.country && <Pill>{player.country}</Pill>}
-            {player.detail && <Pill>{player.detail}</Pill>}
-          </div>
-        )}
-      </div>
+      <Avatar name={player.name} src={player.src} tier={player.tier} size="xxl" className="flex-none" />
+      <PlayerName as="span" name={player.name} premium={player.premium} badgeSize={22} className="jo-type-title-2 justify-center font-bold" />
+      {player.title && <WornTitle title={player.title} />}
+      {(player.rating !== undefined || player.country || player.detail) && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {player.rating !== undefined && player.tier && (
+            <Badge variant="tier" tier={player.tier}>{`${tokens.tier[player.tier].label} · ${player.rating}`}</Badge>
+          )}
+          {player.country && <Pill>{player.country}</Pill>}
+          {player.detail && <Pill>{player.detail}</Pill>}
+        </div>
+      )}
     </div>
   )
 }
 
-/** Face-à-face plein écran avant la première manche. */
-export function VersusIntro({ me, opponent, topic, category, rounds, animated = false, duration = 4000, elapsedMs = 0, onComplete, className }: VersusIntroProps) {
+/** Halo du palier ; sans palier (profil en chargement) : halo gris neutre, jamais l'accent doré. */
+const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) : 'var(--jo-muted)')
+
+/**
+ * Face-à-face plein écran avant la première manche, et transition vers elle : les volets se ferment sur la page en cours
+ * (le salon), qui reste visible jusque-là, puis se rouvrent sur la partie.
+ */
+export function VersusIntro({ me, opponent, topic, category, rounds, animated = false, duration = 4000, elapsedMs = 0, onCovered, onComplete, className }: VersusIntroProps) {
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), duration))
   return (
@@ -109,18 +111,16 @@ export function VersusIntro({ me, opponent, topic, category, rounds, animated = 
       style={{ '--jo-versus-duration': `${duration}ms`, '--jo-versus-delay': `${startAt}ms` } as CSSProperties}
       className={cn('relative h-full overflow-hidden text-jo-text', animated ? 'jo-versus-clock' : 'bg-jo-bg', className)}
     >
-      <Panel player={me} side="top" animated={animated} />
-      <Panel player={opponent} side="bottom" animated={animated} />
-      <div className={cn('absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-jo-accent', animated && 'jo-versus-seam')} />
-      <div className="absolute top-1/2 left-1/2 size-[76px] -translate-x-1/2 -translate-y-1/2">
-        {animated && <span className="jo-versus-ring absolute inset-0 rounded-jo-full ring-2 ring-jo-accent" />}
-        <div className={cn('jo-type-title-2 grid size-full place-items-center rounded-jo-full bg-jo-accent font-bold text-jo-on-accent ring-8 ring-jo-accent/15', animated && 'jo-versus-disc')}>
-          VS
-        </div>
-      </div>
-      <div className="absolute inset-x-0 top-[calc(50%+54px)] flex justify-center">
-        <TopicChip topic={topic} category={category} detail={`${rounds} manches`} className={cn(animated && 'jo-versus-chip')} />
-      </div>
+      {animated && onCovered && <span className="jo-versus-cover" onAnimationEnd={onCovered} />}
+      <IntroStage
+        animated={animated}
+        topGlow={glowOf(me)}
+        bottomGlow={glowOf(opponent)}
+        top={<Player player={me} side="top" animated={animated} />}
+        bottom={<Player player={opponent} side="bottom" animated={animated} />}
+        mark="VS"
+        chip={<TopicChip topic={topic} category={category} detail={`${rounds} manches`} />}
+      />
     </div>
   )
 }

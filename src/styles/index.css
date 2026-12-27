@@ -365,17 +365,12 @@
   }
 
   .jo-hero-name {
-    transform: translateY(calc(var(--jo-title-rise) * -1));
+    transform: translateY(calc(var(--jo-title-shift, 0px) * -1));
   }
 
   .jo-hero-name > h1 {
-    opacity: 0;
-    transform: translateX(var(--jo-title-x)) scale(var(--jo-title-scale));
-    transition: opacity 150ms;
-  }
-
-  .jo-hero-name[data-scrolled] > h1 {
-    opacity: 1;
+    transform: translateX(calc(var(--jo-title-x) * var(--jo-title-progress, 0)))
+      scale(calc(1 - (1 - var(--jo-title-scale)) * var(--jo-title-progress, 0)));
   }
 }
 
@@ -492,6 +487,11 @@ main[data-jo-morph]::after {
  * Titre d'un écran à image (`ParallaxScreen`, 2026-12-26) : un seul élément, posé sur la barre à sa place sur l'image,
  * qui monte avec le contenu (`--jo-title-rise`) puis rejoint le bord et rétrécit sur la fin (`--jo-title-from`).
  */
+/* Le gabarit réserve la place : seul le titre posé sur la barre se voit. */
+.jo-hero-slot {
+  visibility: hidden;
+}
+
 .jo-hero-name {
   position: absolute;
   pointer-events: none;
@@ -508,6 +508,7 @@ main[data-jo-morph]::after {
 }
 
 .jo-hero-name[data-docked] > h1 {
+  width: max-content;
   max-width: var(--jo-title-docked);
 }
 
@@ -551,10 +552,6 @@ main[data-jo-morph]::after {
     animation: jo-hero-rise 1ms linear both;
     animation-timeline: --jo-parallax;
     animation-range: 0px var(--jo-title-rise);
-  }
-
-  .jo-hero-slot {
-    visibility: hidden;
   }
 
   .jo-hero-eyebrow {
@@ -800,12 +797,66 @@ main[data-jo-morph]::after {
   transition: transform var(--jo-motion-sheet-duration) var(--jo-motion-sheet-easing);
 }
 
-/* Timeline du face-à-face : entrée, tenue, repli du VS, ouverture des volets. */
-.jo-versus-clock {
+/*
+ * `SearchIntro` joue la timeline du face-à-face. `hold` marque le milieu de la tenue, où la séquence attend la page
+ * (`.jo-held`) ; `end`, sa fin.
+ */
+.jo-search-hold { animation: jo-versus-cover calc(var(--jo-versus-duration, 4000ms) * 0.5) linear both; }
+.jo-search-end { animation: jo-versus-cover var(--jo-versus-duration, 4000ms) linear both; }
+.jo-held, .jo-held * { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jo-search-stage { --jo-versus-duration: 1ms !important; }
+}
+
+/*
+ * « Adversaire trouvé » vers le salon (`matchmaking.md` § 1), par View Transition : la page s'efface avant que le salon
+ * apparaisse, l'avatar de l'adversaire quitte sa carte pour sa place, le mien arrive par la gauche.
+ */
+[data-flight='me'] { view-transition-name: seat-me; }
+[data-flight='opponent'],
+[data-flight-from='opponent'] { view-transition-name: seat-opponent; }
+
+::view-transition-old(root) { animation: jo-flight-leave 250ms linear both; }
+::view-transition-new(root) { animation: jo-flight-enter 400ms linear 250ms both; }
+
+::view-transition-group(seat-me),
+::view-transition-group(seat-opponent) {
+  animation-duration: 700ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+::view-transition-new(seat-me):only-child { animation: jo-flight-me 700ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+
+@keyframes jo-flight-leave { to { opacity: 0; } }
+@keyframes jo-flight-enter { from { opacity: 0; } }
+@keyframes jo-flight-me { from { opacity: 0; transform: translateX(-140%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Timeline du face-à-face (et de la recherche) : entrée, tenue, repli du disque, ouverture des volets. */
+.jo-versus-clock,
+.jo-search-stage {
   /* `--jo-versus-delay` négatif : la séquence reprend à l'instant serveur du face-à-face. */
   --jo-versus-timing: var(--jo-versus-duration, 4000ms) var(--jo-motion-base-easing) var(--jo-versus-delay, 0ms) both;
+}
+
+.jo-versus-clock {
   animation: jo-versus-clock var(--jo-versus-duration, 4000ms) linear var(--jo-versus-delay, 0ms) both;
 }
+
+/* Fin de la fermeture des volets (`onCovered`). */
+.jo-versus-cover {
+  animation: jo-versus-cover calc(var(--jo-versus-duration, 4000ms) * 0.11) linear var(--jo-versus-delay, 0ms) both;
+}
+
+@keyframes jo-versus-cover { to { visibility: hidden; } }
 
 .jo-versus-top {
   animation: jo-versus-top var(--jo-versus-timing);
@@ -865,6 +916,11 @@ main[data-jo-morph]::after {
 /* Le fond masque le dessous tant que les volets ne sont pas sur le point de s'ouvrir. */
 @keyframes jo-versus-clock {
   0%,
+  10.99% {
+    background-color: transparent;
+  }
+
+  11%,
   74% {
     background-color: var(--jo-bg);
   }
@@ -1099,31 +1155,6 @@ main[data-jo-morph]::after {
     opacity: 0;
     transform: translateY(-8px);
   }
-}
-
-/* Actions à droite de la barre : le titre qui monte s'efface avant elles, sans fond opaque. */
-.jo-morph-titles {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: calc(var(--jo-size-top-bar) + 72px);
-  pointer-events: none;
-}
-
-.jo-morph-titles[data-actions] {
-  --jo-fade-to: left;
-  -webkit-mask-image: linear-gradient(to var(--jo-fade-to), transparent var(--jo-morph-taken), #000 calc(var(--jo-morph-taken) + 24px)), linear-gradient(#000, #000);
-  mask-image: linear-gradient(to var(--jo-fade-to), transparent var(--jo-morph-taken), #000 calc(var(--jo-morph-taken) + 24px)), linear-gradient(#000, #000);
-  -webkit-mask-size: 100% var(--jo-size-top-bar), 100% calc(100% - var(--jo-size-top-bar));
-  mask-size: 100% var(--jo-size-top-bar), 100% calc(100% - var(--jo-size-top-bar));
-  -webkit-mask-position: top, bottom;
-  mask-position: top, bottom;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-
-.jo-morph-titles[data-actions]:dir(rtl) {
-  --jo-fade-to: right;
 }
 
 /* Reflet du `PremiumBadge` : deux passages de 0,6 s à 2,2 s d'intervalle à l'apparition, puis plus rien. */

@@ -21,7 +21,7 @@ import {
   type RoomRefusal,
   type RoomScreen,
 } from '@joutio/client/game'
-import { LightningIcon, RobotIcon, ShareNetworkIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { LightningIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useShare } from '@/features/share'
@@ -29,9 +29,10 @@ import { useT, type MessageKey } from '@/lib/i18n'
 import { useServerClock, useServerNow } from '@/lib/realtime'
 import { selectUserId, useSessionStore } from '@/lib/session'
 import { usePlayerAvatar } from '@/shared/avatar'
+import { useVersusTransition } from '@/features/duel'
 import { ROUTES } from '@/shared/routes'
 import { botTier, tierOf } from '@/shared/tier'
-import { Button, EmptyState, Pill, PreparationSteps, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
+import { Button, EmptyState, PreparationSteps, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
 import { toastError } from '@/shared/error'
 import { errorText } from '@/shared/error'
 
@@ -136,7 +137,6 @@ function useSeat(card: DuelPlayerCard | undefined): RoomPlayer {
 /** Le salon ouvert : face-à-face, étapes de préparation, puis l'arène dès que la partie existe. */
 function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: RoomRefusal | null; onRetry: () => void; cancel: ReturnType<typeof useCancelRoom> }) {
   const t = useT()
-  const navigate = useNavigate()
   const back = useBack()
   const playerId = useSessionStore(selectUserId) ?? ''
   const self = useSessionScreen().data?.player
@@ -145,13 +145,15 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
   const remind = useRemindRoom()
   const { roomId, origin, topic, players, state } = room
 
-  // La partie est créée : l'arène remplace le salon (le retour ramène à l'écran d'avant).
+  // La partie est créée : `VersusIntro` se ferme sur le salon, puis l'arène le remplace (le retour ramène à l'écran
+  // d'avant).
+  const startVersus = useVersusTransition((versus) => versus.start)
   const opened = useRef(false)
   useEffect(() => {
     if (!state.gameId || opened.current) return
     opened.current = true
-    void navigate(ROUTES.game(state.gameId), { replace: true })
-  }, [navigate, state.gameId])
+    startVersus(state.gameId)
+  }, [startVersus, state.gameId])
 
   const bot = origin === 'BOT'
   const waiting = state.status === 'WAITING_PLAYERS'
@@ -174,13 +176,8 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
   const reminder = reminderState(room, playerId, now)
   const reminderSeconds = reminder.cooldownEndsAt ? Math.max(0, Math.ceil((reminder.cooldownEndsAt - now) / 1000)) : 0
   const countdown = waiting ? countdownOf(state.expiresAt, now, t) : null
-  const kind = bot
-    ? { pill: { icon: RobotIcon, label: t('room.training') }, cancel: t('room.cancelDuel') }
-    : origin === 'SHARED'
-      ? { pill: null, cancel: t('room.closeRoom') }
-      : origin === 'MATCHMAKING'
-        ? { pill: { icon: SwordIcon, label: t('mm.ranked') }, cancel: t('room.cancelDuel') }
-        : { pill: { icon: SwordIcon, label: t('room.challenge') }, cancel: t('room.cancelChallenge') }
+  const cancelLabel =
+    origin === 'SHARED' ? t('room.closeRoom') : bot || origin === 'MATCHMAKING' ? t('room.cancelDuel') : t('room.cancelChallenge')
   // Le bouton attend la réponse, puis l'écran se ferme ; il reste en attente jusqu'à son départ.
   const close = () => {
     cancel.mutate({ path: { roomId } }, { onSuccess: () => back(), onError: (error) => toastError(error, t('play.closeError')) })
@@ -216,7 +213,7 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
           )}
           {isInitiator(state, playerId) && (
             <Button full variant="tinted" tone="destructive" loading={cancel.isPending} onClick={close}>
-              {kind.cancel}
+              {cancelLabel}
             </Button>
           )}
         </div>
@@ -224,8 +221,6 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
     >
       <div className="grid gap-6 px-4 pt-2 pb-6">
         <div className="grid justify-items-center gap-2 text-center">
-          {/* Un salon partagé ne redit pas son titre : seule une autre origine s'annonce. */}
-          {kind.pill && <Pill icon={kind.pill.icon}>{kind.pill.label}</Pill>}
           <h1 className="m-0 flex max-w-full">
             <TopicChip topic={topic.name} category={topic.category} />
           </h1>
