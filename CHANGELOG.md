@@ -1,3 +1,9 @@
+## [0.17.0](https://github.com/joutio/joutio-web/compare/v0.16.4...v0.17.0) (2026-12-27)
+
+### Features
+
+* port the lab redesign of the top bar, sheets and sign-in ([19104ce](https://github.com/joutio/joutio-web/commit/19104ce4a0b978fba51f8c1e2e6d8a785496a14a))
+
 ## [0.16.4](https://github.com/joutio/joutio-web/compare/v0.16.3...v0.16.4) (2026-12-26)
 
 ### Bug Fixes
