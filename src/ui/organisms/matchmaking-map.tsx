@@ -86,7 +86,8 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
     notify.current = onArrive
   })
 
-  // L'animation prend le relais du défilement là où il en est : la classe reste posée, la position se lit sur elle.
+  // Le trajet prend le relais du défilement là où il en est, puis la position d'arrivée est écrite sur la bande. Jamais deux
+  // animations de `transform` à la fois : sur une bande de cette taille, le navigateur peut ne plus la dessiner.
   useLayoutEffect(() => {
     const element = strip.current
     if (!element || position === null) return
@@ -95,10 +96,11 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
     const lap = element.offsetWidth / COPIES.length
     const to = travelTarget(from, element.parentElement!.clientWidth / 2, position, lap)
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    element.style.animationName = 'none'
+    element.style.transform = `translateX(${to}px)`
     const travel = element.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], {
       duration: still ? 0 : parseFloat(style.getPropertyValue('--jo-motion-travel-duration')),
       easing: style.getPropertyValue('--jo-motion-travel-easing').trim(),
-      fill: 'forwards',
     })
     travel.finished.then(
       () => {
@@ -109,6 +111,8 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
     )
     return () => {
       travel.cancel()
+      element.style.animationName = ''
+      element.style.transform = ''
       setArrived(false)
     }
   }, [position])
