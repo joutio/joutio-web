@@ -1,3 +1,9 @@
+## [0.21.0](https://github.com/joutio/joutio-web/compare/v0.20.0...v0.21.0) (2026-12-28)
+
+### Features
+
+* local topic draft, smoother duel transitions and larger bottom actions ([5383d30](https://github.com/joutio/joutio-web/commit/5383d30d052469f742a3886e9f680557748ec2fd))
+
 ## [0.20.0](https://github.com/joutio/joutio-web/compare/v0.19.0...v0.20.0) (2026-12-28)
 
 ### Features
