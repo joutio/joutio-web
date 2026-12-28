@@ -538,6 +538,21 @@ export const tokens = {
       "easing": "spring(response 0.35, damping 0.86)",
       "use": "Feuilles, carrousel, cartes réponse"
     },
+    "shutter": {
+      "duration": 520,
+      "easing": "cubic-bezier(0.65, 0, 0.35, 1)",
+      "use": "Volets de VersusIntro et SearchIntro qui se ferment : ils accélèrent puis freinent à la jonction"
+    },
+    "travel": {
+      "duration": 1200,
+      "easing": "cubic-bezier(0.65, 0, 0.35, 1)",
+      "use": "Carte qui file vers l'adversaire trouvé : elle accélère puis freine sur lui"
+    },
+    "drop": {
+      "duration": 700,
+      "easing": "cubic-bezier(0.55, 0, 1, 0.45)",
+      "use": "Épingle de l'adversaire trouvé : elle tombe sur sa place puis rebondit ; la courbe est celle de la chute"
+    },
     "celebration": {
       "duration": 700,
       "easing": "cubic-bezier(0.34, 1.56, 0.64, 1)",

@@ -29,9 +29,8 @@ export type RoundIntroProps = {
 }
 
 /** Annonce plein écran d'une manche. */
-export function RoundIntro({ round, total, topic, category, results, bonus = false, animated = false, duration = 1900, elapsedMs = 0, onComplete, className }: RoundIntroProps) {
+export function RoundIntro({ round, total, topic, category, results, bonus = false, animated = false, duration = 2400, elapsedMs = 0, onComplete, className }: RoundIntroProps) {
   const t = useT()
-  const rise = animated && 'jo-round-rise'
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), duration))
   return (
@@ -40,28 +39,34 @@ export function RoundIntro({ round, total, topic, category, results, bonus = fal
         if (event.target === event.currentTarget) onComplete?.()
       }}
       style={{ '--jo-round-duration': `${duration}ms`, '--jo-round-delay': `${startAt}ms` } as CSSProperties}
-      className={cn('grid h-full content-center gap-6 overflow-hidden bg-jo-bg text-jo-text', animated && 'jo-round-clock', className)}
+      className={cn('grid h-full content-center overflow-hidden bg-jo-bg text-jo-text', animated && 'jo-round-clock', className)}
     >
-      <div className={cn('flex justify-center px-4', rise)}>
-        <TopicChip topic={topic} category={category} />
+      {/* La boîte s'arrête au bord du bandeau : le sujet en sort par le haut et y rentre. */}
+      <div className="overflow-hidden pb-6">
+        <div className={cn('flex justify-center px-4', animated && 'jo-round-above')}>
+          <TopicChip topic={topic} category={category} />
+        </div>
       </div>
       <div className={cn('grid h-[136px] grid-cols-[auto_auto] items-center justify-center gap-4 bg-jo-accent text-jo-on-accent', animated && 'jo-round-band')}>
-        <span className={cn('jo-type-numeric-giant', animated && 'jo-round-number')}>{round}</span>
-        <span className={cn('grid', animated && 'jo-round-word')}>
+        <span className="jo-type-numeric-giant">{round}</span>
+        <span className="grid">
           <span className="jo-type-title-2 font-bold">{t('ds.round')}</span>
           <span className="jo-type-callout font-semibold opacity-70">de {total}</span>
         </span>
       </div>
-      <div className={cn('grid justify-items-center gap-3', rise)}>
-        <RoundDots results={results} size={12} />
-        {/* Place réservée : le bandeau ne bouge pas d'une manche normale à la manche bonus. */}
-        <div className="h-8">
-          {bonus && (
-            <span className="jo-type-callout inline-flex h-8 items-center gap-2 rounded-jo-full bg-jo-warm px-4 font-bold text-jo-accent-ink ring-1 ring-jo-accent">
-              <LightningIcon size={16} weight="fill" aria-hidden />
-              {t('ds.bonusQuestion')}
-            </span>
-          )}
+      {/* Même chose sous le bandeau, pour les points et le bonus. */}
+      <div className="overflow-hidden pt-6">
+        <div className={cn('grid justify-items-center gap-3', animated && 'jo-round-below')}>
+          <RoundDots results={results} size={12} />
+          {/* Place réservée : le bandeau ne bouge pas d'une manche normale à la manche bonus. */}
+          <div className="h-8">
+            {bonus && (
+              <span className="jo-type-callout inline-flex h-8 items-center gap-2 rounded-jo-full bg-jo-warm px-4 font-bold text-jo-accent-ink ring-1 ring-jo-accent">
+                <LightningIcon size={16} weight="fill" aria-hidden />
+                {t('ds.bonusQuestion')}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>

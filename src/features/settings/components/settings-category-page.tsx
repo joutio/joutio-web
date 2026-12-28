@@ -43,7 +43,7 @@ import { Group, SettingsScreen } from './settings-screen'
 import { toastError } from '@/shared/error'
 
 const PAGES: readonly SettingsPage[] = ['account', 'privacy', 'notifications', 'game', 'display', 'help']
-const SUPPORT = 'mailto:contact@joutio.com'
+const SUPPORT = 'mailto:contacts@joutio.com'
 
 const openSite = (path: string) => () => window.open(`${config.siteUrl}${path}`, '_blank', 'noopener')
 

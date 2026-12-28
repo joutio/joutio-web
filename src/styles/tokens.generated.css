@@ -138,6 +138,12 @@
   --jo-motion-exit-easing: cubic-bezier(0.55, 0, 0.85, 0.2);
   --jo-motion-sheet-duration: 500ms;
   --jo-motion-sheet-easing: cubic-bezier(0.32, 0.72, 0, 1);
+  --jo-motion-shutter-duration: 520ms;
+  --jo-motion-shutter-easing: cubic-bezier(0.65, 0, 0.35, 1);
+  --jo-motion-travel-duration: 1200ms;
+  --jo-motion-travel-easing: cubic-bezier(0.65, 0, 0.35, 1);
+  --jo-motion-drop-duration: 700ms;
+  --jo-motion-drop-easing: cubic-bezier(0.55, 0, 1, 0.45);
   --jo-motion-celebration-duration: 700ms;
   --jo-motion-celebration-easing: cubic-bezier(0.34, 1.56, 0.64, 1);
   --jo-motion-timer-duration: 10000ms;

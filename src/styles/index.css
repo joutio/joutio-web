@@ -190,6 +190,88 @@
   will-change: transform, opacity;
 }
 
+/* L'adversaire trouvé : son épingle tombe du haut de la carte et rebondit deux fois, comme un repère posé. */
+.jo-map-drop {
+  animation: jo-map-drop var(--jo-motion-drop-duration) var(--jo-motion-drop-easing) both;
+}
+
+/* Chaque rebond monte en freinant (courbe écrite ici : `var()` est ignoré dans les `@keyframes`), retombe en accélérant. */
+@keyframes jo-map-drop {
+  0% {
+    translate: 0 -40cqh;
+  }
+
+  55% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+
+  72% {
+    translate: 0 -18px;
+  }
+
+  86% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+
+  93% {
+    translate: 0 -5px;
+  }
+
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* Le nom paraît quand l'épingle a touché sa place. */
+.jo-map-label {
+  animation: jo-map-label var(--jo-motion-micro-duration) var(--jo-motion-micro-easing) calc(var(--jo-motion-drop-duration) * 0.55) both;
+}
+
+@keyframes jo-map-label {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Adversaire trouvé : sa carte monte en fondu à la place de la pilule de recherche, et la pastille du sujet glisse avec
+ * elle au lieu de sauter. La distance est l'écart de hauteur entre la carte (88 px) et la pilule (40 px).
+ */
+.jo-found-lift,
+.jo-found-card {
+  animation: jo-found-lift var(--jo-motion-exit-duration) var(--jo-motion-shutter-easing) both;
+}
+
+.jo-found-card {
+  animation-name: jo-found-lift, jo-found-fade;
+}
+
+@keyframes jo-found-lift {
+  from {
+    translate: 0 48px;
+  }
+}
+
+@keyframes jo-found-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Temps restant pour annuler : le fond du bouton se vide vers la gauche, à vitesse constante. */
+.jo-countdown {
+  transform-origin: left;
+  animation: jo-countdown linear both;
+}
+
+@keyframes jo-countdown {
+  to {
+    scale: 0 1;
+  }
+}
+
 /* En cqh et non en % : Firefox donne une largeur nulle à une bande en `w-max`. */
 @keyframes jo-map-scroll {
   to {
@@ -812,7 +894,7 @@ main[data-jo-morph]::after {
 .jo-intro-hold { animation: jo-versus-cover calc(var(--jo-versus-duration, 4000ms) * 0.5) linear var(--jo-versus-delay, 0ms) both; }
 .jo-held, .jo-held *:not(.jo-intro-pulse) { animation-play-state: paused !important; }
 
-/* L'attente : la seule animation qui continue pendant la pause. */
+/* L'attente : la pulsation est la seule animation qui continue pendant la pause. */
 .jo-intro-pulse { animation: jo-intro-pulse 1200ms ease-out infinite; }
 
 @keyframes jo-intro-pulse {
@@ -820,11 +902,19 @@ main[data-jo-morph]::after {
   100% { opacity: 0; transform: scale(2.4); }
 }
 
+/* L'attente : l'anneau avance avec ce qui se charge, depuis zéro à son apparition. */
+.jo-intro-progress { transition: stroke-dashoffset var(--jo-motion-exit-duration) var(--jo-motion-shutter-easing); }
+
+@starting-style {
+  .jo-intro-progress { stroke-dashoffset: 100; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .jo-search-stage { --jo-versus-duration: 1ms !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .jo-intro-progress { transition: none; }
   .jo-intro-pulse { display: none; }
 }
 
@@ -841,17 +931,34 @@ main[data-jo-morph]::after {
 
 /* Fin de la fermeture des volets (`onCovered`). */
 .jo-versus-cover {
-  animation: jo-versus-cover calc(var(--jo-versus-duration, 4000ms) * 0.11) linear var(--jo-versus-delay, 0ms) both;
+  animation: jo-versus-cover var(--jo-shutter-duration, var(--jo-motion-shutter-duration)) linear var(--jo-versus-delay, 0ms) both;
+}
+
+/* Le fond ne masque le dessous qu'une fois les volets joints, et jusqu'à ce qu'ils s'ouvrent. */
+.jo-versus-backdrop {
+  animation: jo-versus-backdrop calc(var(--jo-versus-duration, 4000ms) * 0.74 - var(--jo-shutter-duration, var(--jo-motion-shutter-duration))) linear calc(var(--jo-versus-delay, 0ms) + var(--jo-shutter-duration, var(--jo-motion-shutter-duration)));
+}
+
+@keyframes jo-versus-backdrop {
+  from,
+  to {
+    background-color: var(--jo-bg);
+  }
 }
 
 @keyframes jo-versus-cover { to { visibility: hidden; } }
 
+/* Fermeture sur `transform`, ouverture sur `translate` : chacune sa courbe (`var()` est ignoré dans les `@keyframes`). */
 .jo-versus-top {
-  animation: jo-versus-top var(--jo-versus-timing);
+  animation:
+    jo-versus-top var(--jo-shutter-duration, var(--jo-motion-shutter-duration)) var(--jo-motion-shutter-easing) var(--jo-versus-delay, 0ms) both,
+    jo-versus-top-away var(--jo-shutter-duration, var(--jo-motion-shutter-duration)) var(--jo-motion-exit-easing) calc(var(--jo-versus-delay, 0ms) + var(--jo-versus-duration, 4000ms) * 0.74) forwards;
 }
 
 .jo-versus-bottom {
-  animation: jo-versus-bottom var(--jo-versus-timing);
+  animation:
+    jo-versus-bottom var(--jo-shutter-duration, var(--jo-motion-shutter-duration)) var(--jo-motion-shutter-easing) var(--jo-versus-delay, 0ms) both,
+    jo-versus-bottom-away var(--jo-shutter-duration, var(--jo-motion-shutter-duration)) var(--jo-motion-exit-easing) calc(var(--jo-versus-delay, 0ms) + var(--jo-versus-duration, 4000ms) * 0.74) forwards;
 }
 
 .jo-versus-player-me {
@@ -863,7 +970,9 @@ main[data-jo-morph]::after {
 }
 
 .jo-versus-seam {
-  animation: jo-versus-seam var(--jo-versus-timing);
+  animation:
+    jo-versus-seam var(--jo-versus-timing),
+    jo-versus-seam-draw 160ms var(--jo-motion-base-easing) calc(var(--jo-versus-delay, 0ms) + var(--jo-shutter-duration, var(--jo-motion-shutter-duration)) - 80ms) both;
 }
 
 .jo-versus-disc {
@@ -881,67 +990,82 @@ main[data-jo-morph]::after {
 /* Timeline de l'intro : ouverture, tenue, fermeture vers la droite. */
 .jo-round-clock {
   /* `--jo-round-delay` négatif : la séquence reprend à l'instant serveur de la fenêtre d'intro. */
-  --jo-round-timing: var(--jo-round-duration, 1900ms) var(--jo-motion-base-easing) var(--jo-round-delay, 0ms) both;
-  animation: jo-round-clock var(--jo-round-duration, 1900ms) linear var(--jo-round-delay, 0ms) both;
+  --jo-round-timing: var(--jo-round-duration, 2400ms) var(--jo-motion-base-easing) var(--jo-round-delay, 0ms) both;
+  animation: jo-round-clock var(--jo-round-duration, 2400ms) linear var(--jo-round-delay, 0ms) both;
 }
 
 .jo-round-band {
   animation: jo-round-band var(--jo-round-timing);
 }
 
-.jo-round-number {
-  animation: jo-round-number var(--jo-round-timing);
+/*
+ * Le sujet et les points sortent du bandeau une fois ouvert ; il attend qu'ils y soient rentrés pour partir. Sortie sur `transform`,
+ * retour sur `translate`, deux animations qui accélèrent puis freinent.
+ */
+.jo-round-above,
+.jo-round-below {
+  animation:
+    jo-round-emerge var(--jo-round-timing),
+    jo-round-retract var(--jo-round-timing);
+  animation-timing-function: var(--jo-motion-shutter-easing), var(--jo-motion-shutter-easing);
 }
 
-.jo-round-word {
-  animation: jo-round-word var(--jo-round-timing);
+.jo-round-above { --jo-round-inside: calc(100% + 24px); }
+
+.jo-round-below { --jo-round-inside: calc(-100% - 24px); }
+
+@keyframes jo-round-emerge {
+  0%,
+  11% {
+    transform: translateY(var(--jo-round-inside));
+  }
+
+  28%,
+  100% {
+    transform: translateY(0);
+  }
 }
 
-.jo-round-rise {
-  animation: jo-round-rise var(--jo-round-timing);
+@keyframes jo-round-retract {
+  0%,
+  58% {
+    translate: 0 0;
+  }
+
+  74%,
+  100% {
+    translate: 0 var(--jo-round-inside);
+  }
 }
 
 /* Le fond masque le dessous tant que les volets ne sont pas sur le point de s'ouvrir. */
 @keyframes jo-versus-clock {
-  0%,
-  10.99% {
-    background-color: transparent;
-  }
-
-  11%,
-  74% {
-    background-color: var(--jo-bg);
-  }
-
-  74.01%,
-  100% {
-    background-color: transparent;
+  to {
+    opacity: 1;
   }
 }
 
 @keyframes jo-versus-top {
-  0%,
-  85%,
-  100% {
+  from {
     transform: translateY(-100%);
   }
+}
 
-  11%,
-  74% {
-    transform: translateY(0);
+@keyframes jo-versus-top-away {
+  to {
+    translate: 0 -100%;
   }
 }
 
 @keyframes jo-versus-bottom {
-  0%,
-  85%,
-  100% {
+  from {
     transform: translateY(100%);
   }
+}
 
-  11%,
-  74% {
-    transform: translateY(0);
+@keyframes jo-versus-bottom-away {
+  to {
+    translate: 0 100%;
   }
 }
 
@@ -979,14 +1103,7 @@ main[data-jo-morph]::after {
 
 @keyframes jo-versus-seam {
   0%,
-  9%,
-  75%,
-  100% {
-    opacity: 1;
-    transform: scaleX(0);
-  }
-
-  14%,
+  15%,
   70% {
     opacity: 1;
     transform: scaleX(1);
@@ -996,6 +1113,18 @@ main[data-jo-morph]::after {
   64% {
     opacity: 0;
     transform: scaleX(1);
+  }
+
+  75%,
+  100% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+}
+
+@keyframes jo-versus-seam-draw {
+  from {
+    scale: 0 1;
   }
 }
 
@@ -1074,74 +1203,14 @@ main[data-jo-morph]::after {
     clip-path: inset(0 100% 0 0);
   }
 
-  14%,
-  82% {
+  11%,
+  83% {
     clip-path: inset(0 0 0 0);
   }
 
-  96%,
+  97%,
   100% {
     clip-path: inset(0 0 0 100%);
-  }
-}
-
-@keyframes jo-round-number {
-  0%,
-  6% {
-    opacity: 0;
-    transform: translateX(-48px);
-  }
-
-  20%,
-  80% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-
-  92%,
-  100% {
-    opacity: 0;
-    transform: translateX(48px);
-  }
-}
-
-@keyframes jo-round-word {
-  0%,
-  10% {
-    opacity: 0;
-    transform: translateX(-32px);
-  }
-
-  24%,
-  78% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-
-  90%,
-  100% {
-    opacity: 0;
-    transform: translateX(32px);
-  }
-}
-
-@keyframes jo-round-rise {
-  0%,
-  12% {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  24%,
-  80% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  90%,
-  100% {
-    opacity: 0;
-    transform: translateY(-8px);
   }
 }
 
@@ -1191,6 +1260,11 @@ main[data-jo-morph]::after {
   .jo-ignite,
   .jo-map-scroll,
   .jo-map-pin,
+  .jo-found-lift,
+  .jo-found-card,
+  .jo-countdown,
+  .jo-map-drop,
+  .jo-map-label,
   .jo-question-fade,
   .jo-question-rise,
   .jo-answer-in,
@@ -1212,9 +1286,8 @@ main[data-jo-morph]::after {
   .jo-versus-ring,
   .jo-versus-chip,
   .jo-round-band,
-  .jo-round-number,
-  .jo-round-word,
-  .jo-round-rise {
+  .jo-round-above,
+  .jo-round-below {
     animation: none;
   }
 }

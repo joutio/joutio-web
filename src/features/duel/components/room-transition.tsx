@@ -9,14 +9,14 @@ import { useVersusTransition } from '../lib/versus-transition'
 
 /**
  * Après un appariement ou un lancement contre le robot : le face-à-face se ferme sur l'écran en cours, sans montrer le
- * salon. Il attend la partie, puis s'ouvre sur elle ; adversaire absent ou préparation en échec, sur le salon.
+ * salon. Il attend la partie, puis s'ouvre sur elle ; adversaire absent ou préparation en échec, sur l'écran qui le dit.
  */
 export function RoomTransition({ roomId, replace, duration }: { roomId: string; replace: boolean; duration: number }) {
   const navigate = useNavigate()
   const clear = useVersusTransition((state) => state.clear)
   const markPlayed = useVersusTransition((state) => state.markPlayed)
   const playerId = useSessionStore(selectUserId) ?? ''
-  const { destination, ready, faces } = useRoomDuel(roomId, playerId)
+  const { destination, ready, progress, faces } = useRoomDuel(roomId, playerId)
   const { versus } = useDuelFaces(faces)
   const [covered, setCovered] = useState(false)
 
@@ -26,7 +26,7 @@ export function RoomTransition({ roomId, replace, duration }: { roomId: string; 
       markPlayed(destination.gameId)
       void navigate(ROUTES.game(destination.gameId), { replace })
     } else {
-      void navigate(ROUTES.room(roomId), { replace })
+      void navigate(ROUTES.abortedDuel(roomId), { replace })
     }
   }, [covered, destination, roomId, replace, navigate, markPlayed])
 
@@ -38,7 +38,7 @@ export function RoomTransition({ roomId, replace, duration }: { roomId: string; 
 
   return (
     <div className="absolute inset-0 z-30">
-      <VersusIntro {...versus} animated duration={duration} ready={ready} onCovered={() => setCovered(true)} onComplete={clear} />
+      <VersusIntro {...versus} animated duration={duration} ready={ready} progress={progress} onCovered={() => setCovered(true)} onComplete={clear} />
     </div>
   )
 }

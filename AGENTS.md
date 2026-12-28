@@ -138,7 +138,8 @@ Routes notables :
   serveur ; acceptée, suivie par `AcceptedChallengeRuntime`) ; reçue : `RematchHost` (`incomingRematch` de la coque).
 - **Recherche d'adversaire** : créée au geste (`useCreateMatchmaking`), démarrée par sa page une fois les volets de
   `SearchIntro` rouverts (`useSearchStart`). Apparié, `VersusIntro` se ferme sur la recherche sans montrer le salon
-  (`RoomTransition`, `useRoomDuel`) ; adversaire absent ou échec, il s'ouvre sur le salon.
+  (`RoomTransition`, `useRoomDuel`) ; adversaire absent ou échec, il s'ouvre sur
+  « Duel abandonné » (`/play?room=`), qui lit la raison sur le salon (`duelAbortOf`).
   Contre le robot (fiche, résultat, repli après une recherche), même chemin : `startFromRoom`.
 - **Salon** : `useRoomScreen(roomId)` (écran ordinaire) et `useRoomPresence(roomId)`
   (entre et sort ; `refusal`, « Réessayer » = `retry`) ; relance de l'absent sur `reminderState`.

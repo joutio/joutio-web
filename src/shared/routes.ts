@@ -65,6 +65,8 @@ export const ROUTES = {
   room: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}`,
   /** Matchmaking (`web.md` § 2 : `/play`), la recherche en paramètre. */
   play: (matchmakingId: string) => `/play?matchmaking=${encodeURIComponent(matchmakingId)}`,
+  /** Duel abandonné avant de commencer (`matchmaking.md`) : la raison se lit sur son salon. */
+  abortedDuel: (roomId: string) => `/play?room=${encodeURIComponent(roomId)}`,
   join: (roomId: string) => `/join/${encodeURIComponent(roomId)}`,
   social: '/social',
   challenges: '/challenges',

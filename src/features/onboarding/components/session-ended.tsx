@@ -4,7 +4,7 @@ import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import type { SessionEndReason } from '@/lib/session'
 import { Button, Notice, Screen } from '@/ui'
 
-const SUPPORT = 'mailto:contact@joutio.com'
+const SUPPORT = 'mailto:contacts@joutio.com'
 
 /** Motifs de suspension connus (`UserSuspensionReason` d'identity), libellés dans `onboarding.ended.reason.*`. */
 const SUSPENSION_REASONS = ['HARASSMENT', 'HATE_SPEECH', 'THREATS', 'IMPERSONATION', 'PRIVACY_VIOLATION', 'INAPPROPRIATE_CONTENT', 'SPAM', 'COPYRIGHT', 'CHEATING', 'EXPLOIT_ABUSE', 'MULTIPLE_ACCOUNTS', 'TERMS_VIOLATION', 'MINOR_SAFETY', 'FRAUD', 'OTHER']

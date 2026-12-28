@@ -13,6 +13,8 @@ export const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
   TOPIC_UNPUBLISHED: WarningIcon,
   TOPIC_MEMBER_ADDED: UsersThreeIcon,
   ACCOUNT_SUSPENDED: ShieldWarningIcon,
+  PLAYER_REPORTED: FlagIcon,
+  CONTENT_NOTICE_RECEIVED: FlagIcon,
 }
 
 const TITLES: Record<NotificationType, MessageKey> = {
@@ -25,6 +27,8 @@ const TITLES: Record<NotificationType, MessageKey> = {
   TOPIC_UNPUBLISHED: 'notifications.drafted',
   TOPIC_MEMBER_ADDED: 'notifications.teamAdded',
   ACCOUNT_SUSPENDED: 'notifications.suspended',
+  PLAYER_REPORTED: 'notifications.playerReported',
+  CONTENT_NOTICE_RECEIVED: 'notifications.contentReported',
 }
 
 /** Libellé d'une notification (boîte et toast) ; une revanche a le sien. */

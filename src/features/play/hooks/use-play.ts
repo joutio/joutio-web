@@ -137,24 +137,23 @@ export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
   return {
     isPending: start.isPending,
     start: (topicId: string, { intro, ...then }: Then & { intro?: SearchedTopic } = {}) => {
-      if (intro) {
-        transition.start(intro)
-        then.onSuccess?.()
-      }
-      // `mutateAsync` : la suite est jouée même si la fiche a été quittée entre-temps.
-      void start.mutateAsync({ body: { topicId } }).then(
-        ({ matchmakingId }) => {
-          const open = () => void navigate(ROUTES.play(matchmakingId), { replace })
-          if (intro) return transition.arrive(open)
-          then.onSuccess?.()
-          open()
-        },
-        (error) => {
-          const report = () => toastError(error, t('play.matchmakingError'))
-          if (intro) transition.fail(report)
-          else report()
-        },
-      )
+      const launch = () =>
+        // `mutateAsync` : la suite est jouée même si la fiche a été quittée entre-temps.
+        void start.mutateAsync({ body: { topicId } }).then(
+          ({ matchmakingId }) => {
+            if (intro) transition.created()
+            else then.onSuccess?.()
+            void navigate(ROUTES.play(matchmakingId), { replace })
+          },
+          (error) => {
+            const report = () => toastError(error, t('play.matchmakingError'))
+            if (intro) transition.fail(report)
+            else report()
+          },
+        )
+      if (!intro) return launch()
+      transition.start(intro, launch)
+      then.onSuccess?.()
     },
   }
 }
