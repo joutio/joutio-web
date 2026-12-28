@@ -929,6 +929,11 @@ main[data-jo-morph]::after {
   animation: jo-versus-clock var(--jo-versus-duration, 4000ms) linear var(--jo-versus-delay, 0ms) both;
 }
 
+/* Début de l'ouverture des volets (`onOpening`). */
+.jo-versus-opening {
+  animation: jo-versus-cover calc(var(--jo-versus-duration, 4000ms) * 0.74) linear var(--jo-versus-delay, 0ms) both;
+}
+
 /* Fin de la fermeture des volets (`onCovered`). */
 .jo-versus-cover {
   animation: jo-versus-cover var(--jo-shutter-duration, var(--jo-motion-shutter-duration)) linear var(--jo-versus-delay, 0ms) both;
@@ -984,8 +989,7 @@ main[data-jo-morph]::after {
 }
 
 /* Timeline de l'intro : ouverture, tenue, fermeture vers la droite. */
-.jo-round-clock,
-.jo-round-under {
+.jo-round-clock {
   /* `--jo-round-delay` négatif : la séquence reprend à l'instant serveur de la fenêtre d'intro. */
   --jo-round-timing: var(--jo-round-duration, 2400ms) var(--jo-motion-base-easing) var(--jo-round-delay, 0ms) both;
 }
@@ -997,12 +1001,6 @@ main[data-jo-morph]::after {
 /* Le bandeau et le fond en travers de l'écran (`onCovered`). */
 .jo-round-cover {
   animation: jo-versus-cover calc(var(--jo-round-duration, 2400ms) * 0.14) linear var(--jo-round-delay, 0ms) both;
-}
-
-/* L'annonce passe d'une pièce, comme un volet : elle accélère puis freine. */
-.jo-round-veil {
-  animation: jo-round-veil var(--jo-round-timing);
-  animation-timing-function: var(--jo-motion-shutter-easing);
 }
 
 /* Le fond masque le dessous tant que les volets ne sont pas sur le point de s'ouvrir. */
@@ -1142,51 +1140,36 @@ main[data-jo-morph]::after {
   }
 }
 
+/* `RoundIntro` : volets (mêmes courbes que le face-à-face), bandeau né de la couture, numéro posé. Découverte par
+ * `VersusIntro` (`jo-round-opened`), les volets sont déjà fermés et ne jouent que leur ouverture. */
+.jo-round-top { animation: jo-round-top var(--jo-round-timing); animation-timing-function: var(--jo-motion-shutter-easing); }
+.jo-round-bottom { animation: jo-round-bottom var(--jo-round-timing); animation-timing-function: var(--jo-motion-shutter-easing); }
+.jo-round-top.jo-round-opened { animation-name: jo-round-top-leave; }
+.jo-round-bottom.jo-round-opened { animation-name: jo-round-bottom-leave; }
+.jo-round-band { animation: jo-round-band var(--jo-round-timing); }
+.jo-round-stamp { animation: jo-round-stamp var(--jo-round-timing); }
+
+@keyframes jo-round-top { 0% { translate: 0 -100%; } 14%, 84% { translate: 0 0; } 100% { translate: 0 -100%; } }
+@keyframes jo-round-bottom { 0% { translate: 0 100%; } 14%, 84% { translate: 0 0; } 100% { translate: 0 100%; } }
+@keyframes jo-round-top-leave { 0%, 84% { translate: 0 0; } 100% { translate: 0 -100%; } }
+@keyframes jo-round-bottom-leave { 0%, 84% { translate: 0 0; } 100% { translate: 0 100%; } }
+@keyframes jo-round-band {
+  0%, 12% { opacity: 0; clip-path: inset(49% 0); }
+  14% { opacity: 1; clip-path: inset(49% 0); }
+  24%, 76% { opacity: 1; clip-path: inset(0 0); }
+  84% { opacity: 1; clip-path: inset(49% 0); }
+  88%, 100% { opacity: 0; clip-path: inset(49% 0); }
+}
+@keyframes jo-round-stamp {
+  0%, 18% { opacity: 0; transform: scale(1.8); }
+  28%, 72% { opacity: 1; transform: scale(1); }
+  78%, 100% { opacity: 0; transform: scale(0.9); }
+}
+
 @keyframes jo-round-clock {
   from,
   to {
     --jo-round-tick: 0;
-  }
-}
-
-@keyframes jo-round-veil {
-  0% {
-    clip-path: inset(0 100% 0 0);
-  }
-
-  12%,
-  86% {
-    clip-path: inset(0 0 0 0);
-  }
-
-  100% {
-    clip-path: inset(0 0 0 100%);
-  }
-}
-
-/* L'écran sous le volet le suit en parallaxe : 30 % de sa course, à l'entrée comme à la sortie (`RoundUnder`). */
-.jo-round-under {
-  animation: jo-round-under var(--jo-round-timing);
-  animation-timing-function: var(--jo-motion-shutter-easing);
-}
-
-@keyframes jo-round-under {
-  0% {
-    translate: 0 0;
-  }
-
-  12%,
-  49% {
-    translate: 30% 0;
-  }
-
-  50%,
-  86% {
-    translate: -30% 0;
-  }
-
-  100% {
-    translate: 0 0;
   }
 }
 
@@ -1259,8 +1242,10 @@ main[data-jo-morph]::after {
   .jo-versus-seam,
   .jo-versus-disc,
   .jo-versus-ring,
-  .jo-round-veil,
-  .jo-round-under {
+  .jo-round-top,
+  .jo-round-bottom,
+  .jo-round-band,
+  .jo-round-stamp {
     animation: none;
   }
 

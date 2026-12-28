@@ -234,7 +234,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
                 : t('result.rematch')}
           </Button>
         )}
-        <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId)}>
+        <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId, { intro: true })}>
           {t('result.newOpponent')}
         </Button>
       </div>

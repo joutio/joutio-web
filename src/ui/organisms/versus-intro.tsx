@@ -38,7 +38,7 @@ export type VersusIntroProps = {
   elapsedMs?: number
   /** La partie peut être dévoilée : tant que c'est faux, la scène attend au milieu de la tenue. */
   ready?: boolean
-  /** Ne se rouvre pas : une fois jouée, la scène reste en place et c'est l'écran suivant qui la recouvre. */
+  /** Tient en place tant que c'est vrai ; à faux, elle reprend et rouvre ses volets sur ce qui est dessous. */
   stays?: boolean
   /** La scène est en place (joueurs et « VS » arrivés) : le joueur peut être annoncé prêt. */
   onHeld?: () => void
@@ -47,6 +47,8 @@ export type VersusIntroProps = {
   /** Durée de fermeture et d'ouverture des volets (ms), jeton `shutter` par défaut ; au-delà de 700, le disque paraît avant la jonction. */
   shutterDuration?: number
   /** Fin de la séquence, y compris en mouvement réduit : l'écran démonte alors le composant. */
+  /** Les volets commencent à se rouvrir. */
+  onOpening?: () => void
   /** Volets fermés : le moment de retirer la page dessous. */
   onCovered?: () => void
   onComplete?: () => void
@@ -111,7 +113,7 @@ const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) :
  * Face-à-face plein écran avant la première manche, et transition vers elle : les volets se ferment sur la page en cours
  * (le salon), qui reste visible jusque-là, puis se rouvrent sur la partie.
  */
-export function VersusIntro({ me, opponent, animated = false, duration = 4000, elapsedMs = 0, ready = true, stays = false, onHeld, progress, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
+export function VersusIntro({ me, opponent, animated = false, duration = 4000, elapsedMs = 0, ready = true, stays = false, onHeld, progress, shutterDuration, onOpening, onCovered, onComplete, className }: VersusIntroProps) {
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   // Arrivé après la tenue d'une scène qui reste : elle reprend en place, sans se replier.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), stays ? duration / 2 : duration))
@@ -119,7 +121,9 @@ export function VersusIntro({ me, opponent, animated = false, duration = 4000, e
   const waiting = animated && held && !ready
   // Les volets ne s'ouvrent qu'une fois l'anneau allé au bout.
   const [filled, setFilled] = useState(false)
-  const paused = animated && held && (stays || !ready || (progress !== undefined && !filled))
+  // Une scène qui a tenu n'attend plus son anneau pour repartir : il finit pendant le repli, sans retarder l'ouverture.
+  const [stayed] = useState(stays)
+  const paused = animated && held && (stays || !ready || (!stayed && progress !== undefined && !filled))
   return (
     <div
       onAnimationEnd={(event) => {
@@ -139,6 +143,7 @@ export function VersusIntro({ me, opponent, animated = false, duration = 4000, e
             setHeld(true)
             onHeld?.()
           }} />}
+      {animated && <span className="jo-versus-opening" onAnimationEnd={onOpening} />}
       <IntroStage
         animated={animated}
         // La jauge ne part qu'une fois les joueurs et le « VS » arrivés.
