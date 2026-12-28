@@ -1,3 +1,9 @@
+## [0.22.1](https://github.com/joutio/joutio-web/compare/v0.22.0...v0.22.1) (2026-12-28)
+
+### Bug Fixes
+
+* move the rewards page to the templates layer ([d9b0ae8](https://github.com/joutio/joutio-web/commit/d9b0ae870c2ebf6a7c58cd099434c0077bdcf116))
+
 ## [0.22.0](https://github.com/joutio/joutio-web/compare/v0.21.0...v0.22.0) (2026-12-28)
 
 ### Features
