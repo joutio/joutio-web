@@ -1,5 +1,5 @@
 import { toastError } from '@/shared/error'
-import { Arena, forfeitSecondsOf, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useDuelScreen, useForfeitGame, VS_DURATION_MS, type DuelScreen, type DuelState } from '@joutio/client/game'
+import { Arena, forfeitSecondsOf, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, duelAbortOf, useDuelReady, useDuelScreen, useForfeitGame, VS_DURATION_MS, type DuelScreen, type DuelState } from '@joutio/client/game'
 import { FlagIcon, WifiSlashIcon } from '@phosphor-icons/react'
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate, useParams, type BlockerFunction } from 'react-router-dom'
@@ -24,9 +24,8 @@ import {
   type RoundResult,
 } from '@/ui'
 import { useDuelArena } from '../hooks/use-duel-arena'
-import { usePrefetchQuestionImages } from '../hooks/use-game'
+import { loadImage, usePrefetchQuestionImages } from '../hooks/use-game'
 import { useDuelFaces } from '../hooks/use-versus-players'
-import { versusElapsedMs } from '../lib/versus'
 import { useVersusTransition } from '../lib/versus-transition'
 import { DuelCancelled } from './duel-cancelled'
 
@@ -34,6 +33,7 @@ import { DuelCancelled } from './duel-cancelled'
 const EMPTY_DUEL: DuelState = {
   gameId: '',
   status: 'IN_PROGRESS',
+  ready: false,
   startedAt: null,
   endedAt: null,
   winnerId: null,
@@ -106,13 +106,18 @@ export function DuelPage() {
 
   const arena = useDuelArena({ gameId, game: game ?? EMPTY_DUEL, now, serverNow: readServerNow, refresh: () => void screen.refetch() })
   const scene = arena.scene
-  const expired = game?.status === 'CANCELED' && game.cancelReason === 'GAME_EXPIRED'
-  // Une partie expirée n'a pas de bilan : elle garde son écran dédié.
+  const unready = game?.status === 'CANCELED' && game.cancelReason === 'PLAYERS_NOT_READY'
+  const expired = unready || (game?.status === 'CANCELED' && game.cancelReason === 'GAME_EXPIRED')
+  // Une partie expirée ou jamais lancée n'a pas de bilan : elle garde son écran dédié.
   const finished = scene.kind === 'result' && !expired
+
+  // Partie relue sans transition (rechargement) : c'est le face-à-face de l'arène qui dit quand le joueur est prêt.
+  const [versusInPlace, setVersusInPlace] = useState(false)
+  const ready = useDuelReady(screen.data, { inPlace: versusInPlace && !introduced, loadImage })
 
   // Le face-à-face de la transition reste jusqu'à ce que la partie dépasse sa fenêtre : l'arène prend alors le relais.
   const handOver = useVersusTransition((state) => state.handOver)
-  const pastVersus = scene.kind !== 'waiting' && scene.kind !== 'vs' && scene.kind !== 'swoosh'
+  const pastVersus = scene.kind !== 'waiting' && scene.kind !== 'vs'
   useEffect(() => {
     if (pastVersus) handOver(gameId)
   }, [pastVersus, gameId, handOver])
@@ -173,7 +178,10 @@ export function DuelPage() {
     ),
   )
 
-  if (expired && duel) return <DuelCancelled started={duel.state.startedAt !== null} topic={duel.topic} />
+  if (expired && duel) {
+    const reason = unready ? duelAbortOf(undefined, duel.state) : duel.state.startedAt === null ? 'ABSENT' : 'EXPIRED'
+    return <DuelCancelled reason={reason} topic={duel.topic} />
+  }
 
   if (!duel || !game || finished) {
     return (
@@ -185,7 +193,7 @@ export function DuelPage() {
     )
   }
 
-  const versusScene = scene.kind === 'vs' || scene.kind === 'swoosh'
+  const versusScene = scene.kind === 'vs'
   // L'arène reste montée sous l'intro de manche : l'intro la recouvre puis se retire.
   const inRound = scene.kind === 'question' || scene.kind === 'reveal' || scene.kind === 'roundIntro'
   const revealed = scene.kind === 'reveal'
@@ -234,10 +242,11 @@ export function DuelPage() {
             {...faces}
             animated
             stays
-            progress={1}
-            duration={VS_DURATION_MS + SWOOSH_DURATION_MS}
+            progress={introduced || game.rounds.some((round) => round.introAt != null) ? 1 : ready ? 0.75 : 0.5}
+            duration={VS_DURATION_MS}
             // Déjà joué par la transition, ou arrivé après sa fenêtre : la scène est en place.
-            elapsedMs={!introduced && versusScene ? versusElapsedMs(scene) : VS_DURATION_MS + SWOOSH_DURATION_MS}
+            elapsedMs={!introduced && scene.kind === 'vs' ? scene.elapsedMs : VS_DURATION_MS}
+            onHeld={() => setVersusInPlace(true)}
           />
         </RoundUnder>
       )}

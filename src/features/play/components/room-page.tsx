@@ -147,13 +147,13 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
 
   // La partie est créée : `VersusIntro` se ferme sur le salon, puis l'arène le remplace (le retour ramène à l'écran
   // d'avant).
-  const startVersus = useVersusTransition((versus) => versus.start)
+  const startVersus = useVersusTransition((versus) => versus.startFromRoom)
   const opened = useRef(false)
   useEffect(() => {
     if (!state.gameId || opened.current) return
     opened.current = true
-    startVersus(state.gameId)
-  }, [startVersus, state.gameId])
+    startVersus(roomId, { replace: true })
+  }, [startVersus, roomId, state.gameId])
 
   const bot = origin === 'BOT'
   const waiting = state.status === 'WAITING_PLAYERS'

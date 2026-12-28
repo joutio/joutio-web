@@ -1,52 +1,65 @@
-import { Arena, SWOOSH_DURATION_MS, useDuelScreen, VS_DURATION_MS } from '@joutio/client/game'
+import { useRoomDuel, VS_DURATION_MS } from '@joutio/client/game'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { readServerNow, useServerClock } from '@/lib/realtime'
+import { useServerClock } from '@/lib/realtime'
+import { selectUserId, useSessionStore } from '@/lib/session'
 import { ROUTES } from '@/shared/routes'
 import { VersusIntro } from '@/ui'
+import { loadImage } from '../hooks/use-game'
 import { useDuelFaces } from '../hooks/use-versus-players'
-import { RoomTransition } from './room-transition'
-import { versusElapsedMs } from '../lib/versus'
 import { useVersusTransition } from '../lib/versus-transition'
 
-const DURATION_MS = VS_DURATION_MS + SWOOSH_DURATION_MS
-
 export function VersusTransitionHost() {
-  const gameId = useVersusTransition((state) => state.gameId)
   const launched = useVersusTransition((state) => state.launched)
-  if (launched) return <RoomTransition key={launched.roomId} {...launched} duration={DURATION_MS} />
-  return gameId && <Transition key={gameId} gameId={gameId} />
+  return launched && <Transition key={launched.roomId} {...launched} />
 }
 
-/** Le salon reste visible tant que la partie se lit, puis jusqu'à la fermeture des volets ; l'arène se pose derrière. */
-function Transition({ gameId }: { gameId: string }) {
+/**
+ * Le face-à-face se ferme sur l'écran en cours, sans montrer le salon. Il reste jusqu'à l'annonce de la manche 1 ; partie
+ * annulée, adversaire absent ou préparation en échec, il se rouvre sur l'écran qui le dit.
+ */
+function Transition({ roomId, replace }: { roomId: string; replace: boolean }) {
   const navigate = useNavigate()
   const clear = useVersusTransition((state) => state.clear)
+  const markPlayed = useVersusTransition((state) => state.markPlayed)
+  const playerId = useSessionStore(selectUserId) ?? ''
   useServerClock()
-  const screen = useDuelScreen(gameId)
-  const { versus } = useDuelFaces(screen.data ?? null)
-  const state = screen.data?.state
-  const scene = state && new Arena(state).sceneAt(readServerNow())
-  // Temps déjà écoulé, figé à la première scène connue : la séquence reprend à l'instant du serveur.
-  const [start, setStart] = useState<{ elapsed: number | null } | null>(null)
-  if (start === null && scene && scene.kind !== 'waiting') {
-    setStart({ elapsed: scene.kind === 'vs' || scene.kind === 'swoosh' ? versusElapsedMs(scene) : null })
-  }
+  const [covered, setCovered] = useState(false)
+  const [inPlace, setInPlace] = useState(false)
+  // Rien ne se prépare pendant la fermeture des volets : le salon attend le joueur une fois le « VS » visible.
+  const { destination, progress, faces } = useRoomDuel(roomId, playerId, { enter: covered, inPlace, loadImage })
+  const { versus } = useDuelFaces(faces)
 
-  const open = () => void navigate(ROUTES.game(gameId), { replace: true })
-  // Partie illisible ou face-à-face déjà passé : l'arène directement.
-  const skip = screen.isError || (start !== null && start.elapsed === null)
   useEffect(() => {
-    if (!skip) return
-    open()
-    clear()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skip])
+    if (!covered || !destination) return
+    if (destination.gameId) {
+      markPlayed(destination.gameId)
+      void navigate(ROUTES.game(destination.gameId), { replace })
+    } else {
+      void navigate(ROUTES.abortedDuel(roomId), { replace })
+    }
+  }, [covered, destination, roomId, replace, navigate, markPlayed])
 
-  if (skip || start === null || start.elapsed === null) return null
+  // Retour du navigateur pendant la transition : la partie ne s'ouvre pas de force.
+  useEffect(() => {
+    window.addEventListener('popstate', clear)
+    return () => window.removeEventListener('popstate', clear)
+  }, [clear])
+
   return (
     <div className="absolute inset-0 z-30">
-      <VersusIntro {...versus} animated stays progress={1} duration={DURATION_MS} elapsedMs={start.elapsed} onCovered={open} />
+      <VersusIntro
+        {...versus}
+        animated
+        // La partie aura lieu : l'annonce de la manche 1 recouvrira la scène. Sinon elle se rouvre sur ce qui l'explique.
+        stays={Boolean(destination?.gameId)}
+        duration={VS_DURATION_MS}
+        ready={destination !== null}
+        progress={progress}
+        onCovered={() => setCovered(true)}
+        onHeld={() => setInPlace(true)}
+        onComplete={clear}
+      />
     </div>
   )
 }

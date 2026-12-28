@@ -138,10 +138,13 @@ Routes notables :
   serveur ; acceptée, suivie par `AcceptedChallengeRuntime`) ; reçue : `RematchHost` (`incomingRematch` de la coque).
 - **Recherche d'adversaire** : créée au geste (`useCreateMatchmaking`), démarrée par sa page une fois les volets de
   `SearchIntro` rouverts (`useSearchStart`). Apparié, `VersusIntro` se ferme sur la recherche sans montrer le salon
-  (`RoomTransition`, `useRoomDuel`) et reste jusqu'à l'annonce de la manche 1 (`stays`, `handOver` par l'arène) ;
+  (`VersusTransitionHost`, `useRoomDuel`) et reste jusqu'à l'annonce de la manche 1 (`stays`, `handOver` par l'arène) ;
   adversaire absent ou échec, il s'ouvre sur
-  « Duel abandonné » (`/play?room=`), qui lit la raison sur le salon (`duelAbortOf`).
+  « Duel abandonné » (`/play?room=`), qui lit la raison sur le salon (`duelAbortOf`, sur la partie s'il y en a une).
   Contre le robot (fiche, résultat, repli après une recherche), même chemin : `startFromRoom`.
+- **Départ d'un duel** : même chemin depuis un salon visible (défi, lien partagé). `useRoomDuel`, et l'arène après un
+  rechargement (`useDuelReady`), disent le joueur prêt une fois le « VS » en place, le duel lu et la première image
+  chargée (`loadImage`) ; partie annulée faute de préparation (`PLAYERS_NOT_READY`) : « Duel abandonné ».
 - **Salon** : `useRoomScreen(roomId)` (écran ordinaire) et `useRoomPresence(roomId)`
   (entre et sort ; `refusal`, « Réessayer » = `retry`) ; relance de l'absent sur `reminderState`.
 - **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion.

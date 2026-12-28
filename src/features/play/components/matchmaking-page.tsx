@@ -1,5 +1,5 @@
 import { countryName } from '@joutio/client/core/geo'
-import { duelAbortOf, duelSidesOf, searchSecondsLeftOf, searchSecondsOf, useCancelRoom, useCreateMatchmaking, useCreateRoom, useMatchmakingScreen, useRoomScreen, useSearchStart } from '@joutio/client/game'
+import { duelAbortOf, duelSidesOf, searchSecondsLeftOf, searchSecondsOf, useCancelRoom, useCreateMatchmaking, useCreateRoom, useMatchmakingScreen, useDuelScreen, useRoomScreen, useSearchStart } from '@joutio/client/game'
 import { CheckCircleIcon, RobotIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -107,7 +107,10 @@ function AbortedDuel({ roomId }: { roomId: string }) {
   const restart = useCreateMatchmaking()
   const training = useTrainingAfterSearch()
   const [levelOpen, setLevelOpen] = useState(false)
-  const reason = room || isError ? duelAbortOf(room?.state) : null
+  // Partie créée puis annulée : c'est elle qui dit pourquoi.
+  const gameId = room?.state.gameId ?? null
+  const duel = useDuelScreen(gameId)
+  const reason = (room && (!gameId || duel.data || duel.isError)) || isError ? duelAbortOf(room?.state, duel.data?.state) : null
   const topic = room?.topic
   const opponent = room ? duelSidesOf(room, playerId)?.opponent : null
   const content = reason && {

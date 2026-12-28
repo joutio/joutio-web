@@ -40,7 +40,9 @@ export type VersusIntroProps = {
   ready?: boolean
   /** Ne se rouvre pas : une fois jouée, la scène reste en place et c'est l'écran suivant qui la recouvre. */
   stays?: boolean
-  /** Avancée de la préparation, de 0 à 1 : l'anneau autour du « VS » paraît volets fermés et s'y remplit. */
+  /** La scène est en place (joueurs et « VS » arrivés) : le joueur peut être annoncé prêt. */
+  onHeld?: () => void
+  /** Avancée de la préparation, de 0 à 1 : l'anneau autour du « VS » paraît une fois la scène en place et s'y remplit. */
   progress?: number
   /** Durée de fermeture et d'ouverture des volets (ms), jeton `shutter` par défaut ; au-delà de 700, le disque paraît avant la jonction. */
   shutterDuration?: number
@@ -99,6 +101,8 @@ function Player({ player, side, animated }: { player: VersusPlayer; side: 'top' 
 
 /** Remplissage de l'anneau : assez lent pour se voir quand la préparation est instantanée, fini avant le repli du disque. */
 const FILL_MS = 1000
+/** Scène qui reste : le volet suivant part à l'instant serveur, l'anneau doit être plein à ce moment-là. */
+const STAYS_FILL_MS = 400
 
 /** Halo du palier ; sans palier (profil en chargement) : halo gris neutre, jamais l'accent doré. */
 const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) : 'var(--jo-muted)')
@@ -107,7 +111,7 @@ const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) :
  * Face-à-face plein écran avant la première manche, et transition vers elle : les volets se ferment sur la page en cours
  * (le salon), qui reste visible jusque-là, puis se rouvrent sur la partie.
  */
-export function VersusIntro({ me, opponent, animated = false, duration = 4000, elapsedMs = 0, ready = true, stays = false, progress, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
+export function VersusIntro({ me, opponent, animated = false, duration = 4000, elapsedMs = 0, ready = true, stays = false, onHeld, progress, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   // Arrivé après la tenue d'une scène qui reste : elle reprend en place, sans se replier.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), stays ? duration / 2 : duration))
@@ -116,29 +120,29 @@ export function VersusIntro({ me, opponent, animated = false, duration = 4000, e
   // Les volets ne s'ouvrent qu'une fois l'anneau allé au bout.
   const [filled, setFilled] = useState(false)
   const paused = animated && held && (stays || !ready || (progress !== undefined && !filled))
-  const [covered, setCovered] = useState(false)
   return (
     <div
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) onComplete?.()
       }}
-      style={{ '--jo-versus-duration': `${duration}ms`, '--jo-versus-delay': `${startAt}ms`, ...shutterStyle(shutterDuration), '--jo-intro-fill': `${FILL_MS}ms` } as CSSProperties}
+      style={{ '--jo-versus-duration': `${duration}ms`, '--jo-versus-delay': `${startAt}ms`, ...shutterStyle(shutterDuration), '--jo-intro-fill': `${stays ? STAYS_FILL_MS : FILL_MS}ms` } as CSSProperties}
       className={cn('relative h-full overflow-hidden text-jo-text', animated ? 'jo-versus-clock' : 'bg-jo-bg', paused && 'jo-held', className)}
     >
       {animated && <span className="jo-versus-backdrop absolute inset-0" />}
       {animated && (
         <span
           className="jo-versus-cover"
-          onAnimationEnd={() => {
-            setCovered(true)
-            onCovered?.()
-          }}
+          onAnimationEnd={onCovered}
         />
       )}
-      {animated && <span className="jo-intro-hold" onAnimationEnd={() => setHeld(true)} />}
+      {animated && <span className="jo-intro-hold" onAnimationEnd={() => {
+            setHeld(true)
+            onHeld?.()
+          }} />}
       <IntroStage
         animated={animated}
-        progress={covered ? progress : undefined}
+        // La jauge ne part qu'une fois les joueurs et le « VS » arrivés.
+        progress={held ? progress : undefined}
         onFilled={setFilled}
         waiting={waiting}
         topGlow={glowOf(me)}
