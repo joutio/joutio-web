@@ -1,3 +1,13 @@
+## [0.24.0](https://github.com/joutio/joutio-web/compare/v0.23.0...v0.24.0) (2026-12-28)
+
+### Features
+
+* **duel:** open the versus on the first round announcement and search from the result ([9ffa299](https://github.com/joutio/joutio-web/commit/9ffa2993e619c94be2627357ee2b6050b5f6d256))
+
+### Bug Fixes
+
+* **matchmaking:** keep the world map after the travel to the opponent ([53a1412](https://github.com/joutio/joutio-web/commit/53a1412969ebf4043c0a8dacffee34fb79673cd8))
+
 ## [0.23.0](https://github.com/joutio/joutio-web/compare/v0.22.2...v0.23.0) (2026-12-28)
 
 ### Features
