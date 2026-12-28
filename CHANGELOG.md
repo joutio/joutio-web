@@ -1,3 +1,9 @@
+## [0.22.0](https://github.com/joutio/joutio-web/compare/v0.21.0...v0.22.0) (2026-12-28)
+
+### Features
+
+* rewards page, round intro parallax and duel fixes ([6af14ac](https://github.com/joutio/joutio-web/commit/6af14ac7a0913b202a362a3a24af50fef375c685))
+
 ## [0.21.0](https://github.com/joutio/joutio-web/compare/v0.20.0...v0.21.0) (2026-12-28)
 
 ### Features
