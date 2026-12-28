@@ -1,3 +1,9 @@
+## [0.22.2](https://github.com/joutio/joutio-web/compare/v0.22.1...v0.22.2) (2026-12-28)
+
+### Bug Fixes
+
+* start both players together and restore the player links ([3b520e9](https://github.com/joutio/joutio-web/commit/3b520e99ad96ff68e39fe3b93997b36ff2902dbd))
+
 ## [0.22.1](https://github.com/joutio/joutio-web/compare/v0.22.0...v0.22.1) (2026-12-28)
 
 ### Bug Fixes
