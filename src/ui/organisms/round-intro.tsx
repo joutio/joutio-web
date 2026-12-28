@@ -1,5 +1,5 @@
-import { type ReactNode, LightningIcon } from '@phosphor-icons/react'
-import { useState, type CSSProperties } from 'react'
+import { LightningIcon } from '@phosphor-icons/react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import type { CategoryCode } from '../tokens.generated'
 import { RoundDots, type RoundResult } from '../atoms/round-dots'

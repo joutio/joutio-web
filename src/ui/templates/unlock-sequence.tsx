@@ -3,8 +3,8 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '../atoms/button'
 import { IconButton } from '../atoms/icon-button'
 import { PageDots } from '../atoms/page-dots'
-import { SwipePages } from './swipe-pages'
-import { Screen } from '../templates/screen'
+import { SwipePages } from '../organisms/swipe-pages'
+import { Screen } from './screen'
 import { useT } from '@/lib/i18n'
 
 export type UnlockSequenceProps = {
