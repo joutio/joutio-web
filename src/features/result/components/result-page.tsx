@@ -179,7 +179,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           score: data.myScore,
           streak: streakOf(data.rounds, 'myAnswer'),
           premium: me.player.premium,
-          onOpen: () => identity.open(myId),
+          onOpen: identity.open(myId),
         }}
         opponent={{
           name: opponentName,
@@ -189,7 +189,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           streak: streakOf(data.rounds, 'opponentAnswer'),
           premium: opponent?.player.premium ?? false,
           // Le robot et un compte supprimé n'ont pas de fiche.
-          onOpen: opponentId ? () => identity.open(opponentId) : undefined,
+          onOpen: identity.open(opponentId),
         }}
       />
       <ResultProgress

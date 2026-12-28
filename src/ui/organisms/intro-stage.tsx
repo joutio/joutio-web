@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 
 export type IntroStageProps = {
@@ -15,6 +15,8 @@ export type IntroStageProps = {
   plain?: boolean
   /** La scène a dû attendre (page ou partie pas encore prête) : un anneau se remplit autour du disque, de 0 à 1. */
   progress?: number
+  /** L'anneau est plein à l'écran (remplissage terminé). */
+  onFilled?: (filled: boolean) => void
   /** La scène attend encore : un anneau pulse autour du disque. */
   waiting?: boolean
 }
@@ -37,7 +39,19 @@ function Panel({ side, glow, animated, plain, children }: PanelProps) {
 }
 
 /** Scène commune de `VersusIntro` et `SearchIntro` : volets, couture, disque et anneau, sur le même minutage. */
-export function IntroStage({ animated, topGlow, bottomGlow, top, bottom, mark, plain, progress, waiting }: IntroStageProps) {
+export function IntroStage({ animated, topGlow, bottomGlow, top, bottom, mark, plain, progress, onFilled, waiting }: IntroStageProps) {
+  const ring = useRef<SVGCircleElement>(null)
+  // La transition du remplissage, quand il y en a une : en mouvement réduit, l'anneau est plein d'emblée.
+  useEffect(() => {
+    if (progress !== 1) return
+    let live = true
+    void Promise.allSettled(ring.current?.getAnimations().map((animation) => animation.finished) ?? []).then(() => {
+      if (live) onFilled?.(true)
+    })
+    return () => {
+      live = false
+    }
+  }, [progress, onFilled])
   return (
     <>
       <Panel side="top" glow={topGlow} animated={animated} plain={plain}>
@@ -54,7 +68,7 @@ export function IntroStage({ animated, topGlow, bottomGlow, top, bottom, mark, p
           {progress !== undefined && (
             // Dans le disque : il apparaît, se replie et disparaît avec lui.
             <svg aria-hidden viewBox="0 0 92 92" className="absolute -top-[8px] -left-[8px] size-[92px] -rotate-90 text-jo-accent">
-              <circle cx="46" cy="46" r="42" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - progress)} className="jo-intro-progress" />
+              <circle ref={ring} cx="46" cy="46" r="42" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - progress)} className="jo-intro-progress" />
             </svg>
           )}
         </div>

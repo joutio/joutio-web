@@ -38,6 +38,8 @@ export type VersusIntroProps = {
   elapsedMs?: number
   /** La partie peut être dévoilée : tant que c'est faux, la scène attend au milieu de la tenue. */
   ready?: boolean
+  /** Ne se rouvre pas : une fois jouée, la scène reste en place et c'est l'écran suivant qui la recouvre. */
+  stays?: boolean
   /** Avancée de la préparation, de 0 à 1 : l'anneau autour du « VS » paraît volets fermés et s'y remplit. */
   progress?: number
   /** Durée de fermeture et d'ouverture des volets (ms), jeton `shutter` par défaut ; au-delà de 700, le disque paraît avant la jonction. */
@@ -105,11 +107,15 @@ const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) :
  * Face-à-face plein écran avant la première manche, et transition vers elle : les volets se ferment sur la page en cours
  * (le salon), qui reste visible jusque-là, puis se rouvrent sur la partie.
  */
-export function VersusIntro({ me, opponent, animated = false, duration = 4000, elapsedMs = 0, ready = true, progress, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
+export function VersusIntro({ me, opponent, animated = false, duration = 4000, elapsedMs = 0, ready = true, stays = false, progress, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
-  const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), duration))
+  // Arrivé après la tenue d'une scène qui reste : elle reprend en place, sans se replier.
+  const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), stays ? duration / 2 : duration))
   const [held, setHeld] = useState(false)
   const waiting = animated && held && !ready
+  // Les volets ne s'ouvrent qu'une fois l'anneau allé au bout.
+  const [filled, setFilled] = useState(false)
+  const paused = animated && held && (stays || !ready || (progress !== undefined && !filled))
   const [covered, setCovered] = useState(false)
   return (
     <div
@@ -117,7 +123,7 @@ export function VersusIntro({ me, opponent, animated = false, duration = 4000, e
         if (event.target === event.currentTarget) onComplete?.()
       }}
       style={{ '--jo-versus-duration': `${duration}ms`, '--jo-versus-delay': `${startAt}ms`, ...shutterStyle(shutterDuration), '--jo-intro-fill': `${FILL_MS}ms` } as CSSProperties}
-      className={cn('relative h-full overflow-hidden text-jo-text', animated ? 'jo-versus-clock' : 'bg-jo-bg', waiting && 'jo-held', className)}
+      className={cn('relative h-full overflow-hidden text-jo-text', animated ? 'jo-versus-clock' : 'bg-jo-bg', paused && 'jo-held', className)}
     >
       {animated && <span className="jo-versus-backdrop absolute inset-0" />}
       {animated && (
@@ -133,6 +139,7 @@ export function VersusIntro({ me, opponent, animated = false, duration = 4000, e
       <IntroStage
         animated={animated}
         progress={covered ? progress : undefined}
+        onFilled={setFilled}
         waiting={waiting}
         topGlow={glowOf(me)}
         bottomGlow={glowOf(opponent)}

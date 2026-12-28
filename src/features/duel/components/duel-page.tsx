@@ -110,6 +110,13 @@ export function DuelPage() {
   // Une partie expirée n'a pas de bilan : elle garde son écran dédié.
   const finished = scene.kind === 'result' && !expired
 
+  // Le face-à-face de la transition reste jusqu'à ce que la partie dépasse sa fenêtre : l'arène prend alors le relais.
+  const handOver = useVersusTransition((state) => state.handOver)
+  const pastVersus = scene.kind !== 'waiting' && scene.kind !== 'vs' && scene.kind !== 'swoosh'
+  useEffect(() => {
+    if (pastVersus) handOver(gameId)
+  }, [pastVersus, gameId, handOver])
+
   // Rattrapage : une transition serveur attendue tarde, ou l'écho de ma réponse : la partie est relue.
   const overdue = 'overdue' in scene && scene.overdue
   const { refetch } = screen
@@ -178,8 +185,7 @@ export function DuelPage() {
     )
   }
 
-  const versus = !introduced && (scene.kind === 'vs' || scene.kind === 'swoosh')
-  const versusElapsed = versusElapsedMs(scene)
+  const versusScene = scene.kind === 'vs' || scene.kind === 'swoosh'
   // L'arène reste montée sous l'intro de manche : l'intro la recouvre puis se retire.
   const inRound = scene.kind === 'question' || scene.kind === 'reveal' || scene.kind === 'roundIntro'
   const revealed = scene.kind === 'reveal'
@@ -187,6 +193,9 @@ export function DuelPage() {
   // (rendu, horloge), ce qui coupait le retrait du bandeau. Au-delà de la marge, la scène serveur l'emporte.
   const introRound = scene.kind === 'roundIntro' ? scene.round : scene.kind === 'question' && scene.round === introSeen && scene.elapsedMs < INTRO_TAIL_MS ? scene.round : null
   const introOpen = introRound !== null && introDone !== introRound
+  // Manche 1 : le face-à-face reste dessous jusqu'à ce que l'annonce le couvre, et l'arène n'est posée qu'alors.
+  const opening = introRound === 0 && introOpen && introCovered !== 0
+  const versus = versusScene || opening
   const introElapsed = scene.kind === 'roundIntro' && scene.elapsedMs > LATE_JOIN_MS ? scene.elapsedMs : 0
   // Réponses : à leur place (montées dès le début, sinon l'énoncé se recentre à leur arrivée) mais invisibles pendant la lecture verrouillée, puis visibles dès la révélation serveur
   // (`revealedAt`) ou au résultat de la manche, jamais derrière l'intro. Elles entrent une à une et se cliquent dès
@@ -218,10 +227,25 @@ export function DuelPage() {
       <span role="status" className="sr-only">
         {forfeitIn === null ? '' : t('duel.disconnectedA11y', { name: opponentName })}
       </span>
+      {versus && (
+        // Avant le contenu dans le DOM : l'annonce de manche passe par-dessus.
+        <RoundUnder playing={opening} duration={ROUND_INTRO_MS} elapsedMs={introElapsed} className="absolute inset-0">
+          <VersusIntro
+            {...faces}
+            animated
+            stays
+            progress={1}
+            duration={VS_DURATION_MS + SWOOSH_DURATION_MS}
+            // Déjà joué par la transition, ou arrivé après sa fenêtre : la scène est en place.
+            elapsedMs={!introduced && versusScene ? versusElapsedMs(scene) : VS_DURATION_MS + SWOOSH_DURATION_MS}
+          />
+        </RoundUnder>
+      )}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       {inRound && (
         // Sous l'annonce de manche, l'arène suit le volet en parallaxe.
         <RoundUnder playing={introOpen} duration={ROUND_INTRO_MS} elapsedMs={introElapsed} className="min-h-0 flex-1">
+        {!opening && (
         <Held frozen={introOpen && introCovered !== introRound}>
         <div className="flex h-full flex-col">
           <TimerBar
@@ -260,6 +284,7 @@ export function DuelPage() {
           </div>
         </div>
         </Held>
+        )}
         </RoundUnder>
       )}
       {introOpen && introRound !== null && (
@@ -278,17 +303,6 @@ export function DuelPage() {
             elapsedMs={introElapsed}
             onCovered={() => setIntroCovered(introRound)}
             onComplete={() => setIntroDone(introRound)}
-          />
-        </div>
-      )}
-      {versus && (
-        <div className="absolute inset-0">
-          <VersusIntro
-            key="versus"
-            {...faces}
-            animated
-            duration={VS_DURATION_MS + SWOOSH_DURATION_MS}
-            elapsedMs={versusElapsed}
           />
         </div>
       )}
