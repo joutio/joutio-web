@@ -215,23 +215,26 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
 
   const back = useBack()
 
-  // La carte file vers l'adversaire : il est présenté à l'arrivée. Pendant le trajet, le décompte reste où il en était.
+  // La carte file vers l'adversaire : il est présenté à l'arrivée, et le temps pour annuler part une fois l'épingle posée.
+  // Pendant le trajet, le décompte reste où il en était.
   const found = status === 'COMPLETED'
   const [arrivedFor, setArrivedFor] = useState<string | null>(null)
   const presented = found && arrivedFor === matchmakingId
+  const [pinnedFor, setPinnedFor] = useState<string | null>(null)
+  const settled = presented && pinnedFor === matchmakingId
   const [lastSeconds, setLastSeconds] = useState<number | null>(null)
   if (!found && seconds !== lastSeconds) setLastSeconds(seconds)
   const shownSeconds = found ? lastSeconds : seconds
 
-  // Adversaire présenté : un temps sur sa carte, puis le face-à-face, qui se ferme sur elle. La partie annulée, il ne vient pas.
+  // Adversaire posé : un temps sur sa carte, puis le face-à-face, qui se ferme sur elle. La partie annulée, il ne vient pas.
   const startFromRoom = useVersusTransition((versus) => versus.startFromRoom)
   const cancelRoom = useCancelRoom()
   const cancelling = cancelRoom.isPending || cancelRoom.isSuccess
   useEffect(() => {
-    if (!presented || !roomId || cancelling) return
+    if (!settled || !roomId || cancelling) return
     const timer = window.setTimeout(() => startFromRoom(roomId, { replace: true }), FOUND_MS)
     return () => window.clearTimeout(timer)
-  }, [presented, roomId, cancelling, startFromRoom])
+  }, [settled, roomId, cancelling, startFromRoom])
   const cancelMatch = () => {
     if (roomId) cancelRoom.mutate({ path: { roomId } }, { onSuccess: back, onError: (error) => toastError(error, t('mm.cancelMatchFailed')) })
   }
@@ -360,6 +363,7 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
         pins={players.pins}
         opponent={found ? { name: opponentName, src: opponentAvatar, ...FOUND_AT, label: opponent?.player.pseudonym } : undefined}
         onArrive={() => setArrivedFor(matchmakingId)}
+        onPinned={() => setPinnedFor(matchmakingId)}
       />
       {!presented && <Chrome />}
       {/* Même hauteur que l'entraînement automatique (2026-11-15) : le bouton Annuler au même endroit. */}
@@ -380,7 +384,7 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
               </div>
               <CheckCircleIcon size={30} weight="fill" className="text-jo-correct" aria-hidden />
             </div>
-            <CountdownButton countdown={FOUND_MS} variant="tinted" tone="destructive" size="L" full loading={cancelling} onClick={cancelMatch}>
+            <CountdownButton countdown={FOUND_MS} running={settled} variant="tinted" tone="destructive" size="L" full loading={cancelling} onClick={cancelMatch}>
               {t('mm.cancelMatch')}
             </CountdownButton>
           </>

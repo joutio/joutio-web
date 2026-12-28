@@ -74,7 +74,7 @@ export function MobileSheet({ open, onClose, title, subtitle, onBack, action, ta
           </div>
         </div>
         <div ref={onScroller} className={cn('jo-no-scrollbar min-h-0 flex-auto overflow-y-auto px-4', footer ? 'pb-2' : 'pb-4')}>{children}</div>
-        {footer && <div className="flex-none px-4 pt-2 pb-4">{footer}</div>}
+        {footer && <div className="flex-none px-4 pt-2 pb-6">{footer}</div>}
         </KeptWhileClosed>
         <SheetLayer onLayer={onLayer} />
       </Drawer.Content>

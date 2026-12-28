@@ -26,12 +26,12 @@ export function ScreenFrame({ bottomNav, overlay, className, style, children }: 
 }
 
 /**
- * Barre fixe sous le contenu, filet haut permanent (2026-11-19). Sans bottom nav, elle porte la safe area : ses boutons ne
- * passent jamais sous l'indicateur d'accueil. Le contenu donne ses marges.
+ * Barre fixe sous le contenu, filet haut permanent (2026-11-19). Sans bottom nav, elle porte la safe area et 16 px de
+ * plus : le dernier bouton reste à 24 px au-dessus d'elle, à portée de pouce. Le contenu donne ses marges.
  */
 export function BottomBar({ safeArea, children }: { safeArea: boolean; children: ReactNode }) {
   return (
-    <div className={cn('jo-glass relative flex-none', safeArea && 'pb-[var(--jo-safe-bottom,0px)]')}>
+    <div className={cn('jo-glass relative flex-none', safeArea && 'pb-[calc(var(--jo-safe-bottom,0px)+16px)]')}>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-jo-border" />
       {children}
     </div>

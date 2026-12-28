@@ -42,7 +42,7 @@ export type VersusIntroProps = {
   elapsedMs?: number
   /** La partie peut être dévoilée : tant que c'est faux, la scène attend au milieu de la tenue. */
   ready?: boolean
-  /** Avancée de la préparation, de 0 à 1, sur l'anneau autour du « VS » quand la scène attend. */
+  /** Avancée de la préparation, de 0 à 1 : l'anneau autour du « VS » paraît volets fermés et s'y remplit. */
   progress?: number
   /** Durée de fermeture et d'ouverture des volets (ms), jeton `shutter` par défaut ; au-delà de 700, le disque paraît avant la jonction. */
   shutterDuration?: number
@@ -99,6 +99,9 @@ function Player({ player, side, animated }: { player: VersusPlayer; side: 'top' 
   )
 }
 
+/** Remplissage de l'anneau : assez lent pour se voir quand la préparation est instantanée, fini avant le repli du disque. */
+const FILL_MS = 1000
+
 /** Halo du palier ; sans palier (profil en chargement) : halo gris neutre, jamais l'accent doré. */
 const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) : 'var(--jo-muted)')
 
@@ -106,28 +109,34 @@ const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) :
  * Face-à-face plein écran avant la première manche, et transition vers elle : les volets se ferment sur la page en cours
  * (le salon), qui reste visible jusque-là, puis se rouvrent sur la partie.
  */
-export function VersusIntro({ me, opponent, topic, category, rounds, animated = false, duration = 4000, elapsedMs = 0, ready = true, progress = 0, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
+export function VersusIntro({ me, opponent, topic, category, rounds, animated = false, duration = 4000, elapsedMs = 0, ready = true, progress, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), duration))
   const [held, setHeld] = useState(false)
   const waiting = animated && held && !ready
-  // L'anneau ne paraît que si la scène a dû attendre ; il reste alors jusqu'au repli, rempli.
-  const [waited, setWaited] = useState(false)
-  if (waiting && !waited) setWaited(true)
+  const [covered, setCovered] = useState(false)
   return (
     <div
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) onComplete?.()
       }}
-      style={{ '--jo-versus-duration': `${duration}ms`, '--jo-versus-delay': `${startAt}ms`, ...shutterStyle(shutterDuration) } as CSSProperties}
+      style={{ '--jo-versus-duration': `${duration}ms`, '--jo-versus-delay': `${startAt}ms`, ...shutterStyle(shutterDuration), '--jo-intro-fill': `${FILL_MS}ms` } as CSSProperties}
       className={cn('relative h-full overflow-hidden text-jo-text', animated ? 'jo-versus-clock' : 'bg-jo-bg', waiting && 'jo-held', className)}
     >
       {animated && <span className="jo-versus-backdrop absolute inset-0" />}
-      {animated && onCovered && <span className="jo-versus-cover" onAnimationEnd={onCovered} />}
+      {animated && (
+        <span
+          className="jo-versus-cover"
+          onAnimationEnd={() => {
+            setCovered(true)
+            onCovered?.()
+          }}
+        />
+      )}
       {animated && <span className="jo-intro-hold" onAnimationEnd={() => setHeld(true)} />}
       <IntroStage
         animated={animated}
-        progress={waited ? progress : undefined}
+        progress={covered ? progress : undefined}
         waiting={waiting}
         topGlow={glowOf(me)}
         bottomGlow={glowOf(opponent)}

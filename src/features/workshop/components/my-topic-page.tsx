@@ -12,7 +12,7 @@ import {
   workshopTopicName,
   type TopicAction,
 } from '@joutio/client/workshop'
-import { CrownSimpleIcon, FileDashedIcon, ImageIcon, ListChecksIcon, PencilSimpleIcon, ShieldCheckIcon, SquaresFourIcon, StickerIcon, TextAlignLeftIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { FileDashedIcon, ListChecksIcon, ShieldCheckIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -23,6 +23,7 @@ import { Button, EmptyState, ListRow, Notice, ParallaxScreen, Pill, ProgressBar,
 import { useCreationQuota, useWorkshopCommand } from '../hooks/use-workshop'
 import { FrozenNotice } from './frozen-notice'
 import { LeaveTopicButton } from './leave-topic-button'
+import { TopicRows } from './topic-rows'
 import { QuestionStatusIcon } from './question-status'
 import { TopicImageSheet, UniverseSheet } from './workshop-sheets'
 import { WriterTeam } from './writer-team'
@@ -110,7 +111,6 @@ export function MyTopicPage() {
   const missing = missingForPublication(data, t)
   // Nom et univers présents, seules les questions manquent : leur avancement le dit mieux qu'une phrase.
   const onlyQuestions = category !== null && Boolean(data.names.fr || data.names.en)
-  const control = editable ? 'chevron' : 'none'
 
   const confirmUnpublish = () =>
     showDialog({
@@ -234,33 +234,15 @@ export function MyTopicPage() {
         {manager && (
           <section className="grid gap-3">
             <SectionHeader title={t('workshop.topic')} />
-            <div className={CARD}>
-              <ListRow
-                icon={PencilSimpleIcon}
-                label={t('workshop.name')}
-                control={control}
-                disabled={!editable}
-                onClick={editable ? () => void navigate(ROUTES.topicName(topicId)) : undefined}
-              />
-              <ListRow
-                icon={TextAlignLeftIcon}
-                label={t('workshop.description')}
-                control={control}
-                disabled={!editable}
-                onClick={editable ? () => void navigate(ROUTES.topicDescription(topicId)) : undefined}
-              />
-              <ListRow icon={SquaresFourIcon} label={t('workshop.universe')} control={control} disabled={!editable} onClick={() => setSheet('universe')} />
-              <ListRow icon={ImageIcon} label={t('workshop.thumbnail')} control={control} disabled={!editable} onClick={() => setSheet('image')} />
-              <ListRow icon={StickerIcon} label={t('workshop.pictogram')} control={control} disabled={!editable} onClick={() => setSheet('pictogram')} />
-              <ListRow
-                icon={CrownSimpleIcon}
-                label={t('workshop.titles')}
-                control={control}
-                disabled={!editable}
-                onClick={editable ? () => void navigate(ROUTES.topicTitles(topicId)) : undefined}
-                last
-              />
-            </div>
+            <TopicRows
+              editable={editable}
+              onName={() => void navigate(ROUTES.topicName(topicId))}
+              onDescription={() => void navigate(ROUTES.topicDescription(topicId))}
+              onUniverse={() => setSheet('universe')}
+              onImage={() => setSheet('image')}
+              onPictogram={() => setSheet('pictogram')}
+              onTitles={() => void navigate(ROUTES.topicTitles(topicId))}
+            />
           </section>
         )}
         <section className="grid gap-3">

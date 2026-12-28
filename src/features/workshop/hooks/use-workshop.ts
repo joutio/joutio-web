@@ -18,6 +18,13 @@ export type CommandFeedback = {
   error: MessageKey
 }
 
+/** Un refus : la feuille Premium s'il s'agit d'un plafond qu'elle lève, sinon un toast qui dit sa raison. */
+export function announceRefusal(error: unknown, title: string) {
+  const offer = premiumOfferOf(error)
+  if (offer) return showPremium(offer)
+  toastError(error, title)
+}
+
 /**
  * Une commande de l'atelier, d'une ou plusieurs actions (une par langue modifiée) : `run` attend qu'elles soient toutes
  * acceptées, puis affiche le succès et appelle `then` (fermer une feuille, revenir). Un refus de plafond que Premium
@@ -26,11 +33,7 @@ export type CommandFeedback = {
 export function useWorkshopCommand(feedback: CommandFeedback) {
   const t = useT()
   const [pending, setPending] = useState(false)
-  const failed = (error: unknown) => {
-    const offer = premiumOfferOf(error)
-    if (offer) return showPremium(offer)
-    toastError(error, t(feedback.error))
-  }
+  const failed = (error: unknown) => announceRefusal(error, t(feedback.error))
   /** La promesse ne rejette jamais, le refus est annoncé ici : un dialog sans contrôle d'origine la rend (`confirm`, `leave`). */
   const send = (work: () => Promise<unknown>, then: (() => void) | undefined, leaving: boolean) => {
     setPending(true)

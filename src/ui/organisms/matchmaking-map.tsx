@@ -21,6 +21,8 @@ export type MatchmakingMapProps = {
   opponent?: MapPlayer & MapSpot & { label?: string }
   /** La carte est arrivée sur l'adversaire : son épingle surgit, l'écran peut le présenter. */
   onArrive?: () => void
+  /** Son épingle a fini de rebondir : la scène est posée. */
+  onPinned?: () => void
   /** Vitesse de défilement : 1 fait le tour de la carte en 90 s. */
   speed?: number
   className?: string
@@ -37,14 +39,14 @@ const COPIES = [0, 1, 2]
 const longitude = (lon: number) => (lon + 180) / 360
 const latitude = (lat: number) => (90 - lat) / 180
 
-function Pin({ player, spot, delay, found, onCycle }: { player: MapPlayer; spot: MapSpot; delay?: number; found?: boolean; onCycle?: () => void }) {
+function Pin({ player, spot, delay, found, onCycle, onDropped }: { player: MapPlayer; spot: MapSpot; delay?: number; found?: boolean; onCycle?: () => void; onDropped?: () => void }) {
   const style: CSSProperties = {
     left: `${longitude(spot.lon) * 100}%`,
     top: `${latitude(spot.lat) * 100}%`,
     animationDelay: delay === undefined ? undefined : `${delay}ms`,
   }
   return (
-    <span style={style} onAnimationIteration={onCycle} className={cn('jo-map-position absolute h-[60px] w-12', found ? 'jo-map-drop' : 'jo-map-pin')}>
+    <span style={style} onAnimationIteration={onCycle} onAnimationEnd={onDropped} className={cn('jo-map-position absolute h-[60px] w-12', found ? 'jo-map-drop' : 'jo-map-pin')}>
       <span
         style={{ backgroundColor: player.tier ? tierColor(player.tier) : 'var(--jo-accent)' }}
         className="absolute inset-x-0 top-0 h-12 -rotate-45 rounded-[50%_50%_50%_4px]"
@@ -70,7 +72,7 @@ function travelTarget(from: number, center: number, position: number, lap: numbe
 }
 
 /** Fond de la recherche d'adversaire. Défile en recherche, file vers l'adversaire trouvé. */
-export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 3, onArrive, className }: MatchmakingMapProps) {
+export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 3, onArrive, onPinned, className }: MatchmakingMapProps) {
   const t = useT()
   const [spots, setSpots] = useState(() => pickSpots(PIN_SLOTS))
   // L'épingle est invisible entre deux cycles : elle change de place à ce moment-là.
@@ -128,7 +130,7 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
             <div key={copy} className="relative h-full w-[200cqh] flex-none">
               <div className="jo-map-land absolute inset-0 bg-jo-map-land" />
               {found && arrived ? (
-                <Pin player={opponent} spot={opponent} found />
+                <Pin player={opponent} spot={opponent} found onDropped={copy === 0 ? onPinned : undefined} />
               ) : (
                 pins
                   .slice(0, PIN_SLOTS)

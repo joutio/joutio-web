@@ -23,13 +23,15 @@ export type RoundIntroProps = {
    * la fenêtre, comme sur le mobile, au lieu de repartir de zéro et d'être coupée avant sa fin.
    */
   elapsedMs?: number
+  /** L'écran est couvert : le moment de changer ce qui est dessous. */
+  onCovered?: () => void
   /** Fin de la séquence, y compris en mouvement réduit. */
   onComplete?: () => void
   className?: string
 }
 
 /** Annonce plein écran d'une manche. */
-export function RoundIntro({ round, total, topic, category, results, bonus = false, animated = false, duration = 2400, elapsedMs = 0, onComplete, className }: RoundIntroProps) {
+export function RoundIntro({ round, total, topic, category, results, bonus = false, animated = false, duration = 2400, elapsedMs = 0, onCovered, onComplete, className }: RoundIntroProps) {
   const t = useT()
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), duration))
@@ -39,15 +41,18 @@ export function RoundIntro({ round, total, topic, category, results, bonus = fal
         if (event.target === event.currentTarget) onComplete?.()
       }}
       style={{ '--jo-round-duration': `${duration}ms`, '--jo-round-delay': `${startAt}ms` } as CSSProperties}
-      className={cn('grid h-full content-center overflow-hidden bg-jo-bg text-jo-text', animated && 'jo-round-clock', className)}
+      className={cn('relative grid h-full content-center overflow-hidden text-jo-text', animated && 'jo-round-clock', className)}
     >
+      {/* Le fond tourne la page avec le bandeau : il le précède à l'entrée et le suit à la sortie. */}
+      <div aria-hidden className={cn('absolute inset-0 bg-jo-bg', animated && 'jo-round-veil')} />
+      {animated && <span aria-hidden className="jo-round-cover" onAnimationEnd={onCovered} />}
       {/* La boîte s'arrête au bord du bandeau : le sujet en sort par le haut et y rentre. */}
-      <div className="overflow-hidden pb-6">
+      <div className="relative overflow-hidden pb-6">
         <div className={cn('flex justify-center px-4', animated && 'jo-round-above')}>
           <TopicChip topic={topic} category={category} />
         </div>
       </div>
-      <div className={cn('grid h-[136px] grid-cols-[auto_auto] items-center justify-center gap-4 bg-jo-accent text-jo-on-accent', animated && 'jo-round-band')}>
+      <div className={cn('relative grid h-[136px] grid-cols-[auto_auto] items-center justify-center gap-4 bg-jo-accent text-jo-on-accent', animated && 'jo-round-band')}>
         <span className="jo-type-numeric-giant">{round}</span>
         <span className="grid">
           <span className="jo-type-title-2 font-bold">{t('ds.round')}</span>
@@ -55,7 +60,7 @@ export function RoundIntro({ round, total, topic, category, results, bonus = fal
         </span>
       </div>
       {/* Même chose sous le bandeau, pour les points et le bonus. */}
-      <div className="overflow-hidden pt-6">
+      <div className="relative overflow-hidden pt-6">
         <div className={cn('grid justify-items-center gap-3', animated && 'jo-round-below')}>
           <RoundDots results={results} size={12} />
           {/* Place réservée : le bandeau ne bouge pas d'une manche normale à la manche bonus. */}

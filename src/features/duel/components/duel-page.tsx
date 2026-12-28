@@ -1,7 +1,7 @@
 import { toastError } from '@/shared/error'
 import { Arena, forfeitSecondsOf, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_INTRO_MS, ROUNDS, SWOOSH_DURATION_MS, useDuelScreen, useForfeitGame, VS_DURATION_MS, type DuelScreen, type DuelState } from '@joutio/client/game'
 import { FlagIcon, WifiSlashIcon } from '@phosphor-icons/react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate, useParams, type BlockerFunction } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
 import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
@@ -64,6 +64,14 @@ function roundResults(game: DuelState, current: number): RoundResult[] {
     return bonus ? 'bonus' : 'upcoming'
   })
 }
+
+/** `frozen` : le contenu reste tel qu'il a été rendu en dernier, le temps que l'annonce de manche le couvre. */
+const Held = memo(
+  function Held({ children }: { frozen: boolean; children: ReactNode }) {
+    return children
+  },
+  (_, next) => next.frozen,
+)
 
 /** Plein écran de l'arène (`duel.md` § 1), au thème de l'utilisateur. */
 function Stage({ children }: { children: ReactNode }) {
@@ -145,6 +153,8 @@ export function DuelPage() {
   }
 
   const [introDone, setIntroDone] = useState<number | null>(null)
+  // Manche dont l'annonce couvre l'écran : jusque-là, la révélation précédente reste dessous.
+  const [introCovered, setIntroCovered] = useState<number | null>(null)
   // Intro de manche réellement montée : seule celle-ci peut déborder sur le début de la question.
   const [introSeen, setIntroSeen] = useState<number | null>(null)
   if (scene.kind === 'roundIntro' && introSeen !== scene.round) setIntroSeen(scene.round)
@@ -211,6 +221,7 @@ export function DuelPage() {
       </span>
       <div className="relative flex min-h-0 flex-1 flex-col">
       {inRound && (
+        <Held frozen={introOpen && introCovered !== introRound}>
         <div className="flex h-full flex-col">
           <TimerBar
             seconds={arena.timeLeftDisplay}
@@ -233,9 +244,10 @@ export function DuelPage() {
               <QuestionBlock
                 // Remonté à la fin de l'intro : l'énoncé et les réponses se jouent à la première image visible.
                 key={`question-${arena.roundIndex}-${introOpen ? 'intro' : 'ready'}`}
-                text={arena.questionText}
+                // Vide sous l'annonce : sa sortie découvre la place de la question, qui entre ensuite.
+                text={introOpen ? '' : arena.questionText}
                 meta={t('duel.meta', { topic, round: roundNumber, total: ROUNDS })}
-                image={arena.imageUrl ?? undefined}
+                image={introOpen ? undefined : (arena.imageUrl ?? undefined)}
                 imageAlt={arena.imageAlt ?? undefined}
                 answers={answers}
                 answersShown={answersShown}
@@ -247,6 +259,7 @@ export function DuelPage() {
             </div>
           </div>
         </div>
+        </Held>
       )}
       {introOpen && introRound !== null && (
         <div className="absolute inset-0">
@@ -262,6 +275,7 @@ export function DuelPage() {
             duration={ROUND_INTRO_MS}
             // Arrivé en cours d'intro : la séquence reprend à l'instant serveur (`sceneAt`), comme le mobile.
             elapsedMs={scene.kind === 'roundIntro' && scene.elapsedMs > LATE_JOIN_MS ? scene.elapsedMs : 0}
+            onCovered={() => setIntroCovered(introRound)}
             onComplete={() => setIntroDone(introRound)}
           />
         </div>

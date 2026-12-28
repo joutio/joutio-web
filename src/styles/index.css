@@ -903,7 +903,7 @@ main[data-jo-morph]::after {
 }
 
 /* L'attente : l'anneau avance avec ce qui se charge, depuis zéro à son apparition. */
-.jo-intro-progress { transition: stroke-dashoffset var(--jo-motion-exit-duration) var(--jo-motion-shutter-easing); }
+.jo-intro-progress { transition: stroke-dashoffset var(--jo-intro-fill, var(--jo-motion-exit-duration)) var(--jo-motion-shutter-easing); }
 
 @starting-style {
   .jo-intro-progress { stroke-dashoffset: 100; }
@@ -994,8 +994,20 @@ main[data-jo-morph]::after {
   animation: jo-round-clock var(--jo-round-duration, 2400ms) linear var(--jo-round-delay, 0ms) both;
 }
 
+/* Le bandeau et le fond en travers de l'écran (`onCovered`). */
+.jo-round-cover {
+  animation: jo-versus-cover calc(var(--jo-round-duration, 2400ms) * 0.14) linear var(--jo-round-delay, 0ms) both;
+}
+
+/* Le fond et le bandeau passent comme un volet : ils accélèrent puis freinent. */
+.jo-round-veil,
 .jo-round-band {
-  animation: jo-round-band var(--jo-round-timing);
+  animation: jo-round-veil var(--jo-round-timing);
+  animation-timing-function: var(--jo-motion-shutter-easing);
+}
+
+.jo-round-band {
+  animation-name: jo-round-band;
 }
 
 /*
@@ -1198,12 +1210,28 @@ main[data-jo-morph]::after {
   }
 }
 
-@keyframes jo-round-band {
+@keyframes jo-round-veil {
   0% {
     clip-path: inset(0 100% 0 0);
   }
 
-  11%,
+  12%,
+  86% {
+    clip-path: inset(0 0 0 0);
+  }
+
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes jo-round-band {
+  0%,
+  2% {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  14%,
   83% {
     clip-path: inset(0 0 0 0);
   }
@@ -1263,7 +1291,6 @@ main[data-jo-morph]::after {
   .jo-found-lift,
   .jo-found-card,
   .jo-countdown,
-  .jo-map-drop,
   .jo-map-label,
   .jo-question-fade,
   .jo-question-rise,
@@ -1285,10 +1312,16 @@ main[data-jo-morph]::after {
   .jo-versus-disc,
   .jo-versus-ring,
   .jo-versus-chip,
+  .jo-round-veil,
   .jo-round-band,
   .jo-round-above,
   .jo-round-below {
     animation: none;
+  }
+
+  /* L'épingle se pose sans chute : la fin de son animation dit à l'écran que la scène est posée. */
+  .jo-map-drop {
+    animation-duration: 1ms;
   }
 }
 

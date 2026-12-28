@@ -130,7 +130,7 @@ export function DetentSheet({ detents = DEFAULT_DETENTS, onPeekHeight, locked = 
       <div className="jo-no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4" style={{ overflowY: detent === 'peek' && !drag ? 'hidden' : 'auto' }}>
         {children}
       </div>
-      {footer && <div ref={foot} className="flex-none border-t border-jo-border bg-jo-surface px-4 pt-3 pb-[calc(var(--jo-safe-bottom,0px)+12px)]">{footer}</div>}
+      {footer && <div ref={foot} className="flex-none border-t border-jo-border bg-jo-surface px-4 pt-3 pb-[calc(var(--jo-safe-bottom,0px)+24px)]">{footer}</div>}
     </section>
   )
 }

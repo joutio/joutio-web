@@ -16,9 +16,10 @@ export function RoomTransition({ roomId, replace, duration }: { roomId: string; 
   const clear = useVersusTransition((state) => state.clear)
   const markPlayed = useVersusTransition((state) => state.markPlayed)
   const playerId = useSessionStore(selectUserId) ?? ''
-  const { destination, ready, progress, faces } = useRoomDuel(roomId, playerId)
-  const { versus } = useDuelFaces(faces)
   const [covered, setCovered] = useState(false)
+  // Rien ne se prépare pendant la fermeture des volets : le salon attend le joueur une fois le « VS » visible.
+  const { destination, ready, progress, faces } = useRoomDuel(roomId, playerId, { enter: covered })
+  const { versus } = useDuelFaces(faces)
 
   useEffect(() => {
     if (!covered || !destination) return
