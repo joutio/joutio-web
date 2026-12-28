@@ -180,11 +180,14 @@ export function MyTopicPage() {
     )
   }
 
+  const actions = bottomBar()
+
   return (
     <ParallaxScreen
       image={data.bannerUrl ?? undefined}
       title={name}
       eyebrow={category ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
+      back={t('pending.creation')}
       onBack={back}
       intro={
         <div className="flex justify-start gap-2">
@@ -192,7 +195,7 @@ export function MyTopicPage() {
           {data.role && data.role !== 'CREATOR' && <Pill tone="neutral">{t(data.role === 'ADMIN' ? 'workshop.roleAdmin' : 'workshop.roleWriter')}</Pill>}
         </div>
       }
-      bottomBar={bottomBar()}
+      bottomBar={actions && <div className="px-4 py-2">{actions}</div>}
       overlay={
         manager ? (
           <>

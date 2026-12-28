@@ -983,14 +983,14 @@ main[data-jo-morph]::after {
   animation: jo-versus-ring var(--jo-versus-timing);
 }
 
-.jo-versus-chip {
-  animation: jo-versus-chip var(--jo-versus-timing);
-}
-
 /* Timeline de l'intro : ouverture, tenue, fermeture vers la droite. */
-.jo-round-clock {
+.jo-round-clock,
+.jo-round-under {
   /* `--jo-round-delay` négatif : la séquence reprend à l'instant serveur de la fenêtre d'intro. */
   --jo-round-timing: var(--jo-round-duration, 2400ms) var(--jo-motion-base-easing) var(--jo-round-delay, 0ms) both;
+}
+
+.jo-round-clock {
   animation: jo-round-clock var(--jo-round-duration, 2400ms) linear var(--jo-round-delay, 0ms) both;
 }
 
@@ -999,55 +999,10 @@ main[data-jo-morph]::after {
   animation: jo-versus-cover calc(var(--jo-round-duration, 2400ms) * 0.14) linear var(--jo-round-delay, 0ms) both;
 }
 
-/* Le fond et le bandeau passent comme un volet : ils accélèrent puis freinent. */
-.jo-round-veil,
-.jo-round-band {
+/* L'annonce passe d'une pièce, comme un volet : elle accélère puis freine. */
+.jo-round-veil {
   animation: jo-round-veil var(--jo-round-timing);
   animation-timing-function: var(--jo-motion-shutter-easing);
-}
-
-.jo-round-band {
-  animation-name: jo-round-band;
-}
-
-/*
- * Le sujet et les points sortent du bandeau une fois ouvert ; il attend qu'ils y soient rentrés pour partir. Sortie sur `transform`,
- * retour sur `translate`, deux animations qui accélèrent puis freinent.
- */
-.jo-round-above,
-.jo-round-below {
-  animation:
-    jo-round-emerge var(--jo-round-timing),
-    jo-round-retract var(--jo-round-timing);
-  animation-timing-function: var(--jo-motion-shutter-easing), var(--jo-motion-shutter-easing);
-}
-
-.jo-round-above { --jo-round-inside: calc(100% + 24px); }
-
-.jo-round-below { --jo-round-inside: calc(-100% - 24px); }
-
-@keyframes jo-round-emerge {
-  0%,
-  11% {
-    transform: translateY(var(--jo-round-inside));
-  }
-
-  28%,
-  100% {
-    transform: translateY(0);
-  }
-}
-
-@keyframes jo-round-retract {
-  0%,
-  58% {
-    translate: 0 0;
-  }
-
-  74%,
-  100% {
-    translate: 0 var(--jo-round-inside);
-  }
 }
 
 /* Le fond masque le dessous tant que les volets ne sont pas sur le point de s'ouvrir. */
@@ -1187,22 +1142,6 @@ main[data-jo-morph]::after {
   }
 }
 
-@keyframes jo-versus-chip {
-  0%,
-  28%,
-  60%,
-  100% {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  36%,
-  54% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes jo-round-clock {
   from,
   to {
@@ -1225,20 +1164,29 @@ main[data-jo-morph]::after {
   }
 }
 
-@keyframes jo-round-band {
-  0%,
-  2% {
-    clip-path: inset(0 100% 0 0);
+/* L'écran sous le volet le suit en parallaxe : 30 % de sa course, à l'entrée comme à la sortie (`RoundUnder`). */
+.jo-round-under {
+  animation: jo-round-under var(--jo-round-timing);
+  animation-timing-function: var(--jo-motion-shutter-easing);
+}
+
+@keyframes jo-round-under {
+  0% {
+    translate: 0 0;
   }
 
-  14%,
-  83% {
-    clip-path: inset(0 0 0 0);
+  12%,
+  49% {
+    translate: 30% 0;
   }
 
-  97%,
+  50%,
+  86% {
+    translate: -30% 0;
+  }
+
   100% {
-    clip-path: inset(0 0 0 100%);
+    translate: 0 0;
   }
 }
 
@@ -1311,11 +1259,8 @@ main[data-jo-morph]::after {
   .jo-versus-seam,
   .jo-versus-disc,
   .jo-versus-ring,
-  .jo-versus-chip,
   .jo-round-veil,
-  .jo-round-band,
-  .jo-round-above,
-  .jo-round-below {
+  .jo-round-under {
     animation: none;
   }
 

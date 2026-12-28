@@ -1,4 +1,4 @@
-import { LightningIcon } from '@phosphor-icons/react'
+import { type ReactNode, LightningIcon } from '@phosphor-icons/react'
 import { useState, type CSSProperties } from 'react'
 import { cn } from '../lib/cn'
 import type { CategoryCode } from '../tokens.generated'
@@ -43,25 +43,20 @@ export function RoundIntro({ round, total, topic, category, results, bonus = fal
       style={{ '--jo-round-duration': `${duration}ms`, '--jo-round-delay': `${startAt}ms` } as CSSProperties}
       className={cn('relative grid h-full content-center overflow-hidden text-jo-text', animated && 'jo-round-clock', className)}
     >
-      {/* Le fond tourne la page avec le bandeau : il le précède à l'entrée et le suit à la sortie. */}
-      <div aria-hidden className={cn('absolute inset-0 bg-jo-bg', animated && 'jo-round-veil')} />
       {animated && <span aria-hidden className="jo-round-cover" onAnimationEnd={onCovered} />}
-      {/* La boîte s'arrête au bord du bandeau : le sujet en sort par le haut et y rentre. */}
-      <div className="relative overflow-hidden pb-6">
-        <div className={cn('flex justify-center px-4', animated && 'jo-round-above')}>
+      {/* Un seul volet : le bandeau, le sujet et les points sont posés sur le fond, immobiles, et passent avec lui. */}
+      <div className={cn('absolute inset-0 grid content-center bg-jo-bg', animated && 'jo-round-veil')}>
+        <div className="flex justify-center px-4 pb-6">
           <TopicChip topic={topic} category={category} />
         </div>
-      </div>
-      <div className={cn('relative grid h-[136px] grid-cols-[auto_auto] items-center justify-center gap-4 bg-jo-accent text-jo-on-accent', animated && 'jo-round-band')}>
-        <span className="jo-type-numeric-giant">{round}</span>
-        <span className="grid">
-          <span className="jo-type-title-2 font-bold">{t('ds.round')}</span>
-          <span className="jo-type-callout font-semibold opacity-70">de {total}</span>
-        </span>
-      </div>
-      {/* Même chose sous le bandeau, pour les points et le bonus. */}
-      <div className="relative overflow-hidden pt-6">
-        <div className={cn('grid justify-items-center gap-3', animated && 'jo-round-below')}>
+        <div className="grid h-[136px] grid-cols-[auto_auto] items-center justify-center gap-4 bg-jo-accent text-jo-on-accent">
+          <span className="jo-type-numeric-giant">{round}</span>
+          <span className="grid">
+            <span className="jo-type-title-2 font-bold">{t('ds.round')}</span>
+            <span className="jo-type-callout font-semibold opacity-70">de {total}</span>
+          </span>
+        </div>
+        <div className="grid justify-items-center gap-3 pt-6">
           <RoundDots results={results} size={12} />
           {/* Place réservée : le bandeau ne bouge pas d'une manche normale à la manche bonus. */}
           <div className="h-8">
@@ -74,6 +69,31 @@ export function RoundIntro({ round, total, topic, category, results, bonus = fal
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+export type RoundUnderProps = {
+  /** L'annonce de manche passe par-dessus. */
+  playing: boolean
+  duration?: number
+  elapsedMs?: number
+  className?: string
+  children: ReactNode
+}
+
+/** L'écran sous `RoundIntro` : il suit le volet en parallaxe, sans être remonté. Mêmes `duration` et `elapsedMs`. */
+export function RoundUnder({ playing, duration = 2400, elapsedMs = 0, className, children }: RoundUnderProps) {
+  // Figé au début de l'annonce : un nouveau délai relancerait l'animation en cours.
+  const [startAt, setStartAt] = useState<number | null>(null)
+  if (playing && startAt === null) setStartAt(-Math.min(Math.max(0, elapsedMs), duration))
+  if (!playing && startAt !== null) setStartAt(null)
+  return (
+    <div
+      style={playing ? ({ '--jo-round-duration': `${duration}ms`, '--jo-round-delay': `${startAt ?? 0}ms` } as CSSProperties) : undefined}
+      className={cn(playing && 'jo-round-under', className)}
+    >
+      {children}
     </div>
   )
 }

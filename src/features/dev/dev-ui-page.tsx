@@ -87,8 +87,6 @@ export function DevUiPage() {
             <div className="absolute inset-0 z-30">
               <UnlockSequence
                 step={step}
-                steps={3}
-                last={step === 2}
                 slides={[0, 1, 2].map((page) => (
                   <div key={page} className="grid flex-1 place-items-center jo-type-title-1">
                     Déblocage {page + 1}
@@ -96,7 +94,7 @@ export function DevUiPage() {
                 ))}
                 onStepChange={setStep}
                 onContinue={() => (step === 2 ? setUnlock(false) : setStep(step + 1))}
-                onSkip={() => setUnlock(false)}
+                onBack={() => setUnlock(false)}
               />
             </div>
           )}

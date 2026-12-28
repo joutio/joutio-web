@@ -46,6 +46,7 @@ export function NewTopicPage() {
       image={bannerUrl ?? undefined}
       title={workshopTopicName(names, language, t)}
       eyebrow={category ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
+      back={t('pending.creation')}
       onBack={back}
       intro={
         <div className="flex justify-start">
@@ -53,9 +54,11 @@ export function NewTopicPage() {
         </div>
       }
       bottomBar={
-        <Button full size="L" loading={save.pending} onClick={submit}>
-          {t('workshop.saveDraft')}
-        </Button>
+        <div className="px-4 py-2">
+          <Button full size="L" loading={save.pending} onClick={submit}>
+            {t('workshop.saveDraft')}
+          </Button>
+        </div>
       }
       overlay={
         <>

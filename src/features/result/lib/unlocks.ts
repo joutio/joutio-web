@@ -1,0 +1,29 @@
+import type { BadgeItem } from '@joutio/client/player'
+import type { ResultScreen } from '@joutio/client/game'
+import type { MasteryTier } from '@joutio/client/topics'
+import { tierOf } from '@/shared/tier'
+import type { TierCode } from '@/ui'
+
+export type Unlock =
+  | { kind: 'streak'; days: number }
+  | { kind: 'rank'; from: TierCode; tier: TierCode }
+  | { kind: 'title'; tier: MasteryTier; title: string | null }
+  | { kind: 'badge'; badge: BadgeItem }
+
+/**
+ * Déblocages de la partie, dans l'ordre de la spec (série, rang, titres, puis badges), tous décidés par le serveur,
+ * comme sur le mobile : le jour de série ouvert (`streakDay`), le palier d'Elo avant / après, les titres des paliers
+ * atteints (`mastery.reachedTitles`) et les badges du duel. Un entraînement contre le bot ne débloque rien.
+ */
+export function unlocksOf(result: ResultScreen): Unlock[] {
+  const unlocks: Unlock[] = result.streakDay ? [{ kind: 'streak', days: result.streakDay }] : []
+  const elo = result.elo
+  if (elo?.rated && elo.ratingChange > 0) {
+    const from = tierOf(elo.rating - elo.ratingChange)
+    const tier = tierOf(elo.rating)
+    if (from !== tier) unlocks.push({ kind: 'rank', from, tier })
+  }
+  for (const reached of result.mastery?.reachedTitles ?? []) unlocks.push({ kind: 'title', tier: reached.tier, title: reached.title })
+  for (const badge of result.badges) unlocks.push({ kind: 'badge', badge })
+  return unlocks
+}

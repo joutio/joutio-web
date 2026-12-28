@@ -2,12 +2,11 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { TitleRibbon } from '../atoms/title-ribbon'
 import { cn } from '../lib/cn'
 import { tierColor } from '../lib/tokens'
-import { tokens, type CategoryCode, type TierCode } from '../tokens.generated'
+import { tokens, type TierCode } from '../tokens.generated'
 import { Avatar } from '../atoms/avatar'
 import { Badge } from '../atoms/badge'
 import { Pill } from '../atoms/pill'
 import { PlayerName } from '../molecules/player-name'
-import { TopicChip } from '../molecules/topic-chip'
 import { IntroStage, shutterStyle } from './intro-stage'
 
 export type VersusPlayer = {
@@ -28,9 +27,6 @@ export type VersusPlayer = {
 export type VersusIntroProps = {
   me: VersusPlayer
   opponent: VersusPlayer
-  topic: string
-  category: CategoryCode
-  rounds: number
   /** Joue la séquence complète jusqu'à l'ouverture des volets. Sans animation : l'état tenu. */
   animated?: boolean
   /** Durée de la séquence (ms). */
@@ -76,11 +72,11 @@ function Player({ player, side, animated }: { player: VersusPlayer; side: 'top' 
   return (
     <div
       className={cn(
-        // Pile verticale centrée dans la place libre : de la zone sûre au disque « VS » en haut, de la pastille du sujet à
-        // la zone sûre en bas.
+        // Pile verticale centrée dans la place libre : de la zone sûre au disque « VS » en haut, du disque à la zone sûre
+        // en bas.
         'absolute inset-x-6 flex flex-col items-center justify-center gap-2 text-center',
         animated && (top ? 'jo-versus-player-me' : 'jo-versus-player-opponent'),
-        top ? 'top-[calc(var(--jo-safe-top,0px)+8px)] bottom-[54px]' : 'top-[94px] bottom-[calc(var(--jo-safe-bottom,0px)+8px)]',
+        top ? 'top-[calc(var(--jo-safe-top,0px)+8px)] bottom-[54px]' : 'top-[54px] bottom-[calc(var(--jo-safe-bottom,0px)+8px)]',
       )}
     >
       <Avatar name={player.name} src={player.src} tier={player.tier} size="xxl" className="flex-none" />
@@ -109,7 +105,7 @@ const glowOf = (player: VersusPlayer) => (player.tier ? tierColor(player.tier) :
  * Face-à-face plein écran avant la première manche, et transition vers elle : les volets se ferment sur la page en cours
  * (le salon), qui reste visible jusque-là, puis se rouvrent sur la partie.
  */
-export function VersusIntro({ me, opponent, topic, category, rounds, animated = false, duration = 4000, elapsedMs = 0, ready = true, progress, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
+export function VersusIntro({ me, opponent, animated = false, duration = 4000, elapsedMs = 0, ready = true, progress, shutterDuration, onCovered, onComplete, className }: VersusIntroProps) {
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
   const [startAt] = useState(() => -Math.min(Math.max(0, elapsedMs), duration))
   const [held, setHeld] = useState(false)
@@ -143,7 +139,6 @@ export function VersusIntro({ me, opponent, topic, category, rounds, animated = 
         top={<Player player={me} side="top" animated={animated} />}
         bottom={<Player player={opponent} side="bottom" animated={animated} />}
         mark="VS"
-        chip={<TopicChip topic={topic} category={category} detail={`${rounds} manches`} />}
       />
     </div>
   )

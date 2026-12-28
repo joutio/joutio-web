@@ -9,7 +9,7 @@ import { showPremium } from '@/features/premium'
 import { useT } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
-import { useSearchTransition, type SearchedTopic } from '../lib/search-transition'
+import { useSearchTransition } from '../lib/search-transition'
 import { toast } from '@/shared/toast'
 import { toastError } from '@/shared/error'
 
@@ -136,7 +136,7 @@ export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
   const transition = useSearchTransition()
   return {
     isPending: start.isPending,
-    start: (topicId: string, { intro, ...then }: Then & { intro?: SearchedTopic } = {}) => {
+    start: (topicId: string, { intro, ...then }: Then & { intro?: boolean } = {}) => {
       const launch = () =>
         // `mutateAsync` : la suite est jouée même si la fiche a été quittée entre-temps.
         void start.mutateAsync({ body: { topicId } }).then(
@@ -152,7 +152,7 @@ export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
           },
         )
       if (!intro) return launch()
-      transition.start(intro, launch)
+      transition.start(launch)
       then.onSuccess?.()
     },
   }

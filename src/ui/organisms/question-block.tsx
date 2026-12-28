@@ -8,8 +8,6 @@ const IMAGE_RATIO = 5 / 4
 
 export type QuestionBlockProps = {
   text: string
-  /** Sujet et avancement, par exemple « Rois de France · question 4 sur 7 ». */
-  meta?: string
   image?: string
   imageAlt?: string
   /** Absentes pendant le temps de lecture. */
@@ -42,7 +40,7 @@ export type QuestionBlockProps = {
  * restant, contenue dans sa zone à son ratio réel, 370 px de large au plus) puis réponses. L'image ne déborde jamais sur
  * l'énoncé ni sous les réponses, et n'est jamais rognée (2026-11-15) : sa boîte épouse l'image, coins arrondis compris.
  */
-export function QuestionBlock({ text, meta, image, imageAlt = '', answers, answersShown = true, layout = 'auto', details, animated = false, readDelay = true, onRevealed, className }: QuestionBlockProps) {
+export function QuestionBlock({ text, image, imageAlt = '', answers, answersShown = true, layout = 'auto', details, animated = false, readDelay = true, onRevealed, className }: QuestionBlockProps) {
   const [loaded, setLoaded] = useState<{ image: string; ratio: number } | null>(null)
   const ratio = loaded && loaded.image === image ? loaded.ratio : IMAGE_RATIO
   const reveal = animated && answersShown && answers && answers.length > 0
@@ -54,7 +52,6 @@ export function QuestionBlock({ text, meta, image, imageAlt = '', answers, answe
     <div className={cn('jo-question flex size-full flex-col gap-4 text-center', className)}>
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         {/* Repère fixe en tête du bloc, juste sous la barre du haut : seul ce qui suit occupe la place restante. */}
-        {meta && <span className={cn('jo-type-caption flex-none truncate font-semibold text-jo-muted', animated && 'jo-question-fade')}>{meta}</span>}
         <div className={cn('grid min-h-0 flex-1 gap-3', image ? 'grid-rows-[auto_minmax(0,1fr)]' : '[align-content:safe_center]')}>
           <p className={cn('jo-type-question m-0 min-w-0 text-balance wrap-anywhere hyphens-auto', image && 'grid min-h-[2.6em] content-center', animated && 'jo-question-rise')}>{text}</p>
           {image && (

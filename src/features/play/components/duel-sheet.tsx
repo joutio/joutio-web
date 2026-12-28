@@ -54,7 +54,7 @@ export function DuelSheet({ open, onClose, topic, startStep = 'modes', direct = 
   const choose = (mode: (typeof MODES)[number]['id']) => {
     if (pending) return
     if (mode === 'player' || mode === 'training') return setStep(mode)
-    if (mode === 'world') matchmaking.start(topic.topicId, { intro: { name: topic.name, category: topic.category }, onSuccess: onClose })
+    if (mode === 'world') matchmaking.start(topic.topicId, { intro: true, onSuccess: onClose })
     else room.start(topic.topicId, { onSuccess: onClose })
   }
 

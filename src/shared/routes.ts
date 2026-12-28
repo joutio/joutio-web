@@ -49,6 +49,7 @@ export const ROUTES = {
   birthDate: '/me/settings/account/birth-date',
   reportTopic: (topicId: string) => `/topics/${encodeURIComponent(topicId)}/report`,
   reportPlayer: (userId: string) => `/players/${encodeURIComponent(userId)}/report`,
+  resultRewards: (gameId: string) => `/games/${encodeURIComponent(gameId)}/result/rewards`,
   reportResultPlayer: (gameId: string) => `/games/${encodeURIComponent(gameId)}/result/report-player`,
   reportResultQuestion: (gameId: string, round: number) => `/games/${encodeURIComponent(gameId)}/result/report-question/${round}`,
   myTopic: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}`,

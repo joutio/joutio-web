@@ -14,7 +14,7 @@ import {
   DuelHeader,
   Logo,
   QuestionBlock,
-  RoundIntro,
+  RoundIntro, RoundUnder,
   ScoreGauge,
   TimerBar,
   useBannerPresence,
@@ -35,7 +35,6 @@ const EMPTY_DUEL: DuelState = {
   gameId: '',
   status: 'IN_PROGRESS',
   startedAt: null,
-  firstRoundAt: null,
   endedAt: null,
   winnerId: null,
   forfeiterId: null,
@@ -167,7 +166,7 @@ export function DuelPage() {
     ),
   )
 
-  if (expired && duel) return <DuelCancelled started={duel.state.firstRoundAt !== null} topic={duel.topic} />
+  if (expired && duel) return <DuelCancelled started={duel.state.startedAt !== null} topic={duel.topic} />
 
   if (!duel || !game || finished) {
     return (
@@ -179,7 +178,6 @@ export function DuelPage() {
     )
   }
 
-  const roundNumber = arena.roundIndex + 1
   const versus = !introduced && (scene.kind === 'vs' || scene.kind === 'swoosh')
   const versusElapsed = versusElapsedMs(scene)
   // L'arène reste montée sous l'intro de manche : l'intro la recouvre puis se retire.
@@ -189,6 +187,7 @@ export function DuelPage() {
   // (rendu, horloge), ce qui coupait le retrait du bandeau. Au-delà de la marge, la scène serveur l'emporte.
   const introRound = scene.kind === 'roundIntro' ? scene.round : scene.kind === 'question' && scene.round === introSeen && scene.elapsedMs < INTRO_TAIL_MS ? scene.round : null
   const introOpen = introRound !== null && introDone !== introRound
+  const introElapsed = scene.kind === 'roundIntro' && scene.elapsedMs > LATE_JOIN_MS ? scene.elapsedMs : 0
   // Réponses : à leur place (montées dès le début, sinon l'énoncé se recentre à leur arrivée) mais invisibles pendant la lecture verrouillée, puis visibles dès la révélation serveur
   // (`revealedAt`) ou au résultat de la manche, jamais derrière l'intro. Elles entrent une à une et se cliquent dès
   // leur entrée ; le chrono part à la fin (`timerRunning`).
@@ -219,8 +218,10 @@ export function DuelPage() {
       <span role="status" className="sr-only">
         {forfeitIn === null ? '' : t('duel.disconnectedA11y', { name: opponentName })}
       </span>
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       {inRound && (
+        // Sous l'annonce de manche, l'arène suit le volet en parallaxe.
+        <RoundUnder playing={introOpen} duration={ROUND_INTRO_MS} elapsedMs={introElapsed} className="min-h-0 flex-1">
         <Held frozen={introOpen && introCovered !== introRound}>
         <div className="flex h-full flex-col">
           <TimerBar
@@ -246,7 +247,6 @@ export function DuelPage() {
                 key={`question-${arena.roundIndex}-${introOpen ? 'intro' : 'ready'}`}
                 // Vide sous l'annonce : sa sortie découvre la place de la question, qui entre ensuite.
                 text={introOpen ? '' : arena.questionText}
-                meta={t('duel.meta', { topic, round: roundNumber, total: ROUNDS })}
                 image={introOpen ? undefined : (arena.imageUrl ?? undefined)}
                 imageAlt={arena.imageAlt ?? undefined}
                 answers={answers}
@@ -260,6 +260,7 @@ export function DuelPage() {
           </div>
         </div>
         </Held>
+        </RoundUnder>
       )}
       {introOpen && introRound !== null && (
         <div className="absolute inset-0">
@@ -274,7 +275,7 @@ export function DuelPage() {
             animated
             duration={ROUND_INTRO_MS}
             // Arrivé en cours d'intro : la séquence reprend à l'instant serveur (`sceneAt`), comme le mobile.
-            elapsedMs={scene.kind === 'roundIntro' && scene.elapsedMs > LATE_JOIN_MS ? scene.elapsedMs : 0}
+            elapsedMs={introElapsed}
             onCovered={() => setIntroCovered(introRound)}
             onComplete={() => setIntroDone(introRound)}
           />

@@ -11,8 +11,6 @@ export type IntroStageProps = {
   bottom?: ReactNode
   /** Au centre du disque : « VS » ou la loupe. */
   mark: ReactNode
-  /** Sous le disque. */
-  chip: ReactNode
   /** Les deux volets en `surface` : sans halo pour les distinguer, celui du bas se confondrait avec la page. */
   plain?: boolean
   /** La scène a dû attendre (page ou partie pas encore prête) : un anneau se remplit autour du disque, de 0 à 1. */
@@ -38,8 +36,8 @@ function Panel({ side, glow, animated, plain, children }: PanelProps) {
   )
 }
 
-/** Scène commune de `VersusIntro` et `SearchIntro` : volets, couture, disque, anneau et pastille, sur le même minutage. */
-export function IntroStage({ animated, topGlow, bottomGlow, top, bottom, mark, chip, plain, progress, waiting }: IntroStageProps) {
+/** Scène commune de `VersusIntro` et `SearchIntro` : volets, couture, disque et anneau, sur le même minutage. */
+export function IntroStage({ animated, topGlow, bottomGlow, top, bottom, mark, plain, progress, waiting }: IntroStageProps) {
   return (
     <>
       <Panel side="top" glow={topGlow} animated={animated} plain={plain}>
@@ -62,10 +60,6 @@ export function IntroStage({ animated, topGlow, bottomGlow, top, bottom, mark, c
         </div>
       </div>
       {waiting && <span className="jo-intro-pulse absolute top-1/2 left-1/2 -mt-[38px] -ml-[38px] size-[76px] rounded-jo-full ring-2 ring-jo-accent" />}
-      {/* Au-dessus de tout anneau. */}
-      <div className="absolute inset-x-0 top-[calc(50%+54px)] z-10 flex justify-center">
-        <div className={cn(animated && 'jo-versus-chip')}>{chip}</div>
-      </div>
     </>
   )
 }

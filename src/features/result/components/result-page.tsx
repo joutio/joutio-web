@@ -1,23 +1,17 @@
 import { isBonusRound, ROUNDS, useResultScreen, type ResultScreen, type ReviewRound } from '@joutio/client/game'
 import { errorText } from '@/shared/error'
-import { nextStreakMilestone, type BadgeItem } from '@joutio/client/player'
-import { titleLabel, type MasteryTier } from '@joutio/client/topics'
 import { FlagIcon, GiftIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
 import { usePlayerIdentity } from '@/features/me'
 import { useBotDifficulty, useStartMatchmaking, useStartTraining } from '@/features/play'
-import { badgeUnlockOf } from '@/features/profile'
-import { useShare } from '@/features/share'
-import { formatNumber, useWearTitle } from '@/features/topic'
-import { useLanguageStore, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { botTier, tierOf } from '@/shared/tier'
 import { useCompactHeight } from '@/shared/use-compact-height'
 import {
-  BadgeUnlock,
   Button,
   EloSummary,
   EmptyState,
@@ -25,15 +19,11 @@ import {
   Logo,
   MasteryRing,
   Notice,
-  RankPromotion,
   ResultHeader,
   ResultPages,
   Screen,
-  StreakUnlock,
   SwipeHint,
-  TitleUnlock,
   tokens,
-  UnlockSequence,
   useRegular,
   type MatchOutcome,
   type RoundResult,
@@ -43,36 +33,13 @@ import { useRematchRequest } from '../hooks/use-result'
 import { celebrated } from '../lib/celebrated'
 import { DuelReview } from './duel-review'
 import { ResultProgress } from './result-progress'
+import { unlocksOf } from '../lib/unlocks'
 import type { ResultReportContext } from './report-pages'
 
 /** Hauteur des pages sous laquelle le résultat passe en compact (`resultat.md` § 4 bis) : l'iPhone Duo plié y passe. */
 const COMPACT_RESULT_HEIGHT = 690
 
 const ORDER = Object.keys(tokens.tier) as TierCode[]
-
-type Unlock =
-  | { kind: 'streak'; days: number }
-  | { kind: 'rank'; from: TierCode; tier: TierCode }
-  | { kind: 'title'; tier: MasteryTier; title: string | null }
-  | { kind: 'badge'; badge: BadgeItem }
-
-/**
- * Déblocages de la partie, dans l'ordre de la spec (série, rang, titres, puis badges), tous décidés par le serveur,
- * comme sur le mobile : le jour de série ouvert (`streakDay`), le palier d'Elo avant / après, les titres des paliers
- * atteints (`mastery.reachedTitles`) et les badges du duel. Un entraînement contre le bot ne débloque rien.
- */
-function unlocksOf(result: ResultScreen): Unlock[] {
-  const unlocks: Unlock[] = result.streakDay ? [{ kind: 'streak', days: result.streakDay }] : []
-  const elo = result.elo
-  if (elo?.rated && elo.ratingChange > 0) {
-    const from = tierOf(elo.rating - elo.ratingChange)
-    const tier = tierOf(elo.rating)
-    if (from !== tier) unlocks.push({ kind: 'rank', from, tier })
-  }
-  for (const reached of result.mastery?.reachedTitles ?? []) unlocks.push({ kind: 'title', tier: reached.tier, title: reached.title })
-  for (const badge of result.badges) unlocks.push({ kind: 'badge', badge })
-  return unlocks
-}
 
 /** Pastilles des manches d'un joueur, d'après la revue (manches closes). */
 function streakOf(rounds: readonly ReviewRound[], side: 'myAnswer' | 'opponentAnswer'): RoundResult[] {
@@ -95,8 +62,8 @@ function Loading() {
 
 /**
  * Résultat d'un duel (`resultat.md`, lab `resultat.tsx`). Juste après le duel (`celebrate`, une seule fois par partie) :
- * la séquence de déblocages (rang, titres), à balayer, puis le résultat ; ensuite (historique, rechargement, retour),
- * le résultat seul, d'où le bouton « Récompenses » rejoue la séquence. Bilan et manches sont relus en
+ * la page des récompenses s'ouvre sur le résultat ; ensuite (historique, rechargement, retour), le résultat seul, d'où le
+ * bouton « Récompenses » la rouvre. Bilan et manches sont relus en
  * REST (la partie est terminée) ; la récompense est poussée par le serveur dès qu'elle est calculée.
  */
 export function ResultPage() {
@@ -141,8 +108,6 @@ type ContentProps = { gameId: string; data: ResultScreen; celebrate: boolean }
 function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const t = useT()
   const navigate = useNavigate()
-  const language = useLanguageStore((state) => state.language)
-  const shareLink = useShare()
   const identity = usePlayerIdentity()
   const { topic, me, opponent } = data
   const myId = me.player.playerId
@@ -154,16 +119,12 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const outcome: MatchOutcome = data.forfeiterId === myId ? 'forfeit' : data.outcome === 'WIN' ? 'win' : data.outcome === 'LOSS' ? 'loss' : 'draw'
   const myAvatar = usePlayerAvatar(me.player)
   const opponentAvatar = usePlayerAvatar(opponent?.player)
-  const wear = useWearTitle()
-  const [wornTier, setWornTier] = useState<MasteryTier | null>(null)
   const training = useStartTraining({ replace: true })
   const matchmaking = useStartMatchmaking({ replace: true })
   const difficulty = useBotDifficulty((state) => state.difficulty)
   const rematch = useRematchRequest({ opponentId, topicId: topic.topicId, gameId })
   const block = useBlockPlayer({ playerId: opponentId ?? '', pseudonym: opponentName })
   const confirmBlock = useConfirmBlock()
-  const [step, setStep] = useState(0)
-  const [sequenceDone, setSequenceDone] = useState(!celebrate)
   // Pages verticales du résultat : 0 le résultat, 1 Détails du duel (`resultat.md` § 6, comme le mobile).
   const [page, setPage] = useState<0 | 1>(0)
   // Zone des pages trop courte (iPhone Duo plié) : résultat compact (`resultat.md` § 4 bis).
@@ -178,84 +139,21 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const ratedTier = opponentRating === null ? undefined : tierOf(opponentRating)
   // Le robot n'a pas d'Elo : son cadre suit sa difficulté.
   const opponentTier = data.botDifficulty ? botTier(data.botDifficulty) : ratedTier
-  // Récompenses de la partie : célébrées à la fin du duel, revues ensuite par le bouton de la barre.
-  const rewards = unlocksOf(data)
-  const unlocks = sequenceDone ? [] : rewards
-  const replayRewards = () => {
-    setStep(0)
-    setSequenceDone(false)
-  }
+  // Récompenses de la partie : leur page s'ouvre d'elle-même à la fin du duel, puis par le bouton de la barre.
+  const rewards = unlocksOf(data).length
+  const location = useLocation()
+  const opened = useRef(false)
+  const openRewards = () => void navigate(ROUTES.resultRewards(gameId))
+  // Après le nettoyage de l'état `celebrate` par la page, sans quoi son remplacement effacerait l'entrée poussée.
+  const cleared = (location.state as { celebrate?: boolean } | null)?.celebrate !== true
+  useEffect(() => {
+    if (!celebrate || !cleared || opened.current || rewards === 0) return
+    opened.current = true
+    void navigate(ROUTES.resultRewards(gameId))
+  }, [celebrate, cleared, rewards, gameId, navigate])
   const mastery = data.mastery
 
   const quit = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.topic(topic.topicId), { replace: true }))
-
-  // ─── Séquence de déblocages : un plein écran par déblocage, à balayer ───
-  if (unlocks.length > 0) {
-    const index = Math.min(step, unlocks.length - 1)
-    const current = unlocks[index]
-    const last = index === unlocks.length - 1
-    const share = () => {
-      const text =
-        current?.kind === 'streak'
-          ? t('result.shareStreak', { days: current.days })
-          : current?.kind === 'rank'
-            ? t('result.shareRank', { tier: tokens.tier[current.tier].label })
-            : current?.kind === 'badge'
-              ? t('result.shareBadge', { badge: badgeUnlockOf(current.badge, t, language).name })
-              : t('result.shareTitle', { topic: topic.name })
-      // Lien universel du sujet (`partage.md` § 4).
-      shareLink({ kind: 'topic', id: topic.topicId, title: t('profile.share'), text })
-    }
-    const slideOf = (unlock: Unlock): ReactNode => {
-      if (unlock.kind === 'streak') return <StreakUnlock days={unlock.days} nextRule={nextStreakMilestone(unlock.days) === 7 ? t('result.streakMicah') : undefined} />
-      if (unlock.kind === 'rank') {
-        const next = ORDER[ORDER.indexOf(unlock.tier) + 1]
-        return (
-          <RankPromotion
-            from={unlock.from}
-            tier={unlock.tier}
-            next={next}
-            name={myName}
-            src={myAvatar}
-            text={t('result.rankText')}
-            nextRule={next ? t('result.rankNext', { elo: formatNumber(tokens.tier[next].minElo, language) }) : undefined}
-          />
-        )
-      }
-      if (unlock.kind === 'badge') {
-        const shown = badgeUnlockOf(unlock.badge, t, language)
-        return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} next={shown.next} nextRule={shown.nextRule} />
-      }
-      // Le dernier palier atteint est celui de la maîtrise : son suivant et l'XP qui y mène viennent du serveur.
-      const reached = mastery?.tier === unlock.tier
-      const next = reached ? (mastery?.nextTier ?? undefined) : undefined
-      return (
-        <TitleUnlock
-          tier={unlock.tier}
-          title={titleLabel({ tier: unlock.tier, topicName: topic.name, custom: unlock.title }, language)}
-          topic={topic.name}
-          text={t('result.titleText')}
-          next={next}
-          nextRule={next && mastery ? t('result.titleNext', { xp: formatNumber(mastery.xp + mastery.remainingXp, language) }) : undefined}
-          worn={wornTier === unlock.tier}
-          wearing={wear.wearing?.topicId === topic.topicId && wear.wearing.tier === unlock.tier}
-          onWear={() => wear.mutate({ topicId: topic.topicId, tier: unlock.tier }, { onSuccess: () => setWornTier(unlock.tier) })}
-        />
-      )
-    }
-    return (
-      <UnlockSequence
-        step={index}
-        steps={unlocks.length}
-        last={last}
-        slides={unlocks.map(slideOf)}
-        onStepChange={setStep}
-        onContinue={() => (last ? setSequenceDone(true) : setStep(index + 1))}
-        onSkip={() => setSequenceDone(true)}
-        onShare={share}
-      />
-    )
-  }
 
   // ─── Résultat ───
   const rankTier = tierOf(rating)
@@ -373,7 +271,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
         <div className="flex h-[var(--jo-size-top-bar)] flex-none items-center justify-between px-2">
           <div className="flex gap-1">
             {canReport && <IconButton icon={FlagIcon} label={t('result.reportPlayer', { name: opponentName })} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.reportResultPlayer(gameId))} />}
-            {rewards.length > 0 && <IconButton icon={GiftIcon} label={t('result.rewards')} variant="plain" tone="neutral" onClick={replayRewards} />}
+            {rewards > 0 && <IconButton icon={GiftIcon} label={t('result.rewards')} variant="plain" tone="neutral" onClick={openRewards} />}
           </div>
           <IconButton icon={XIcon} label={t('result.quit')} variant="plain" tone="neutral" onClick={quit} />
         </div>

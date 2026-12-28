@@ -1,5 +1,5 @@
 import { countryFlag, countryName } from '@joutio/client/core/geo'
-import { ROUNDS, type DuelPlayerCard, type DuelScreen, type DuelSides } from '@joutio/client/game'
+import { type DuelPlayerCard, type DuelScreen, type DuelSides } from '@joutio/client/game'
 import { titleLabel } from '@joutio/client/topics'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
@@ -35,9 +35,6 @@ export function useDuelFaces(duel: DuelSides | null) {
       country: countryLabel(duel?.opponent?.country),
       detail: bot ? t('duel.training') : undefined,
     },
-    topic,
-    category,
-    rounds: ROUNDS,
   }
   return { mySeat, opponentSeat, bot, topic, category, myName, opponentName, versus }
 }

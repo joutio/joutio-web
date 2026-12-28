@@ -188,7 +188,7 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
   const players = useSearchPlayers()
   useRevealSearch((screen !== undefined && players.loaded) || isError)
   // Volets « Défier le monde » rouverts (ou jamais fermés) : la recherche peut démarrer.
-  const shown = useSearchTransition((state) => state.topic === null)
+  const shown = useSearchTransition((state) => !state.running)
   const start = useSearchStart(matchmakingId, search, { shown })
   const roomId = screen?.state.roomId ?? null
   const topic = screen?.topic
@@ -384,13 +384,15 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
               </div>
               <CheckCircleIcon size={30} weight="fill" className="text-jo-correct" aria-hidden />
             </div>
-            <CountdownButton countdown={FOUND_MS} running={settled} variant="tinted" tone="destructive" size="L" full loading={cancelling} onClick={cancelMatch}>
-              {t('mm.cancelMatch')}
-            </CountdownButton>
+            <div className="relative z-10 w-full rounded-jo-sm bg-jo-bg">
+              <CountdownButton countdown={FOUND_MS} running={settled} variant="tinted" tone="destructive" size="L" full loading={cancelling} onClick={cancelMatch}>
+                {t('mm.cancelMatch')}
+              </CountdownButton>
+            </div>
           </>
         ) : (
           <>
-            <span className="jo-type-callout inline-flex h-10 items-center gap-3 rounded-jo-full bg-jo-accent px-4 font-semibold text-jo-on-accent">
+            <span className="jo-type-callout inline-flex h-11.5 items-center gap-3 rounded-jo-full bg-jo-accent px-4 font-semibold text-jo-on-accent">
               {t(shownSeconds === null ? 'mm.preparing' : 'mm.searching')}
               {shownSeconds !== null && (
                 <span role="timer" className="font-mono">
@@ -398,10 +400,13 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
                 </span>
               )}
             </span>
+            {/* Les deux boutons Annuler : au-dessus de la carte qui monte, et opaque : elle passe dessous sans gêner l'appui. */}
             {/* Adversaire déjà apparié, carte encore en route : annuler, c'est annuler la partie. */}
-            <Button variant="tinted" tone="destructive" size="L" full loading={found && cancelling} onClick={found ? cancelMatch : back}>
-              {t('mm.cancel')}
-            </Button>
+            <div className="relative z-10 w-full rounded-jo-sm bg-jo-bg">
+              <Button variant="tinted" tone="destructive" size="L" full loading={found && cancelling} onClick={found ? cancelMatch : back}>
+                {t('mm.cancel')}
+              </Button>
+            </div>
           </>
         )}
       </div>

@@ -11,7 +11,7 @@ import { JoinPage, MatchmakingPage, RoomPage } from '@/features/play'
 import { PlayerPage, ReportPlayerPage } from '@/features/player'
 import { PremiumRoute } from '@/features/premium'
 import { PlayedTopicsPage, ProfilePage, TitlesPage } from '@/features/profile'
-import { ResultPage, ResultReportPlayerPage, ResultReportQuestionPage } from '@/features/result'
+import { ResultPage, ResultReportPlayerPage, ResultReportQuestionPage, ResultRewardsPage } from '@/features/result'
 import { EditProfilePage } from '@/features/profile-edit'
 import { AvatarEditorPage, BirthDatePage, BlockedPlayersPage, DeleteAccountPage, SettingsCategoryPage, SettingsPage } from '@/features/settings'
 import { SearchPage } from '@/features/search'
@@ -83,6 +83,7 @@ export const router = createBrowserRouter([
                 element: <ResultPage />,
                 // Posés au-dessus du résultat, qui reste monté.
                 children: [
+                  { path: 'rewards', element: <ResultRewardsPage /> },
                   { path: 'report-player', element: <ResultReportPlayerPage /> },
                   { path: 'report-question/:index', element: <ResultReportQuestionPage /> },
                 ],
