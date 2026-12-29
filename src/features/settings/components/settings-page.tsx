@@ -10,6 +10,7 @@ import {
   UserCircleIcon,
 } from '@phosphor-icons/react'
 import { useSessionScreen } from '@joutio/client/account'
+import { useModerationHomeScreen } from '@joutio/client/moderation'
 import { useNavigate } from 'react-router-dom'
 import { showPremium } from '@/features/premium'
 import { useT } from '@/lib/i18n'
@@ -19,6 +20,14 @@ import { useLogout } from '@/shared/use-logout'
 import { ListRow, Notice } from '@/ui'
 import { useSettingsOrigin } from '../lib/settings-options'
 import { Group, SettingsScreen } from './settings-screen'
+
+/** Pour le staff : l'entrée de Modération, et tout ce qui y attend. */
+function ModerationRow() {
+  const t = useT()
+  const navigate = useNavigate()
+  const waiting = useModerationHomeScreen().data
+  return <ListRow icon={GavelIcon} label={t('moderation.title')} control="chevron" reports={waiting && waiting.players + waiting.notices} onClick={() => void navigate(ROUTES.moderation)} last />
+}
 
 /**
  * Réglages (`design/specs/screens/reglages.md` § 1, refonte du 2026-11-13) : racine de catégories, ouverte par la roue
@@ -63,7 +72,7 @@ export function SettingsPage() {
       </Group>
       {session?.staff && (
         <Group>
-          <ListRow icon={GavelIcon} label={t('moderation.title')} control="chevron" onClick={() => void navigate(ROUTES.moderation)} last />
+          <ModerationRow />
         </Group>
       )}
       <Group>

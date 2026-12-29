@@ -10,7 +10,7 @@ import {
   type ContentNoticeScreen,
 } from '@joutio/client/moderation'
 import { ArrowSquareOutIcon, EnvelopeSimpleIcon, GavelIcon, LinkSimpleIcon, UserIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
@@ -117,11 +117,12 @@ export function ContentNoticePage() {
   const language = useLanguageStore((state) => state.language)
   const { noticeId = '' } = useParams()
   const topicId = useSearchParams()[0].get('topic') ?? undefined
+  const fromNotifications = (useLocation().state as { from?: string } | null)?.from === 'notifications'
   const back = useBack(ROUTES.moderationNotices(topicId))
   const { data, isError, error, isRefetching, refetch } = useContentNoticeScreen(noticeId)
   return (
     <Screen
-      back={t(topicId ? 'workshop.reports' : 'moderation.notices')}
+      back={t(fromNotifications ? 'home.notifications' : topicId ? 'workshop.reports' : 'moderation.notices')}
       title={data ? noticeCategoryLabel(data.category, t) : t('moderation.notice')}
       subtitle={data && noticeReceived(data, t, language)}
       onBack={back}

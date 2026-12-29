@@ -106,6 +106,8 @@ export const ROUTES = {
   moderationReportClosure: ({ targetUserId, threadId, reportId }: { targetUserId: string; threadId: string; reportId: string }) =>
     `/moderation/players/${encodeURIComponent(targetUserId)}/reports/${encodeURIComponent(threadId)}/${encodeURIComponent(reportId)}/closure`,
   /** Les contenus signalés comme illicites, ou ceux d'un seul sujet, ouverts depuis Mon sujet. */
+  /** Lien d'une notification : le dossier du joueur que ce signalement vise le remplace. */
+  moderationPlayerReport: (reportId: string) => `/moderation/reports/${encodeURIComponent(reportId)}`,
   moderationNotices: (topicId?: string) => `/moderation/notices${ofTopic(topicId)}`,
   moderationNotice: (noticeId: string, topicId?: string) => `/moderation/notices/${encodeURIComponent(noticeId)}${ofTopic(topicId)}`,
   moderationNoticeDecision: (noticeId: string, topicId?: string) => `/moderation/notices/${encodeURIComponent(noticeId)}/decision${ofTopic(topicId)}`,

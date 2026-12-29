@@ -138,6 +138,7 @@ export const router = createBrowserRouter([
                   { path: '/moderation/players/:userId/premium/revocation', lazy: async () => ({ Component: (await moderation()).RevokePremiumPage }) },
                   { path: '/moderation/players/:userId/reports/closure', lazy: async () => ({ Component: (await moderation()).CloseReportsPage }) },
                   { path: '/moderation/players/:userId/reports/:threadId/:reportId/closure', lazy: async () => ({ Component: (await moderation()).CloseReportsPage }) },
+                  { path: '/moderation/reports/:reportId', lazy: async () => ({ Component: (await moderation()).PlayerReportLinkPage }) },
                   { path: ROUTES.moderationNotices(), lazy: async () => ({ Component: (await moderation()).ContentNoticesPage }) },
                   { path: '/moderation/notices/:noticeId', lazy: async () => ({ Component: (await moderation()).ContentNoticePage }) },
                   { path: '/moderation/notices/:noticeId/decision', lazy: async () => ({ Component: (await moderation()).DecideNoticePage }) },

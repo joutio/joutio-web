@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ContentNoticePage } from './content-notice-page'
 import { ContentNoticesPage } from './content-notices-page'
 import { DecideNoticePage } from './decide-notice-page'
+import { ModerationHomePage } from './moderation-home-page'
+import { PlayerReportLinkPage } from './player-report-link-page'
 
 const read = vi.hoisted(() => vi.fn())
 const decided = vi.hoisted(() => vi.fn())
-const served = vi.hoisted(() => ({ notice: {} as Partial<ContentNoticeScreen>, empty: false }))
+const served = vi.hoisted(() => ({ notice: {} as Partial<ContentNoticeScreen>, empty: false, waiting: { players: 3, notices: 12 }, report: {} as { data?: { account: { userId: string } }; isError?: boolean } }))
 
 const topic = { topicId: 't1', name: 'Harry Potter', category: 'MOVIES' as const, bannerUrl: null, pictogramUrl: null, official: false }
 const item: ContentNoticeItem = {
@@ -41,6 +43,8 @@ vi.mock('@joutio/client/moderation', async (original) => ({
     const first = { topic: filters.topicId ? topic : null, waiting: content.length, notices: { content, pageNumber: 0, pageSize: 20, totalElements: content.length } }
     return { data: { pages: [first] }, isPending: false, isError: false, hasNextPage: false }
   },
+  useModerationHomeScreen: () => ({ data: served.waiting }),
+  usePlayerReportScreen: () => served.report,
   useContentNoticeScreen: () => ({ data: notice(), isError: false }),
   useDecideContentNotice: () => decided,
 }))
@@ -61,12 +65,41 @@ function open(path: string) {
       { path: '/moderation/notices/:noticeId', element: <ContentNoticePage /> },
       { path: '/moderation/notices/:noticeId/decision', element: <DecideNoticePage /> },
       { path: '/me/topics/:topicId', element: <p>Mon sujet</p> },
+      { path: '/moderation', element: <ModerationHomePage /> },
+      { path: '/moderation/reports/:reportId', element: <PlayerReportLinkPage /> },
+      { path: '/moderation/players/:userId', element: <p>Dossier</p> },
+      { path: '/notifications', element: <p>Boîte</p> },
     ],
     { initialEntries: [path] },
   )
   render(<RouterProvider router={router} />)
   return router
 }
+
+describe('Modération, depuis une alerte', () => {
+  afterEach(cleanup)
+
+  it('counts what waits on each row, and shows nothing at zero', () => {
+    served.waiting = { players: 3, notices: 12 }
+    open('/moderation')
+    expect(screen.getByRole('button', { name: /Joueurs.*3 à traiter/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Contenus.*12 à traiter/ })).toBeTruthy()
+    cleanup()
+    served.waiting = { players: 0, notices: 0 }
+    open('/moderation')
+    expect(screen.queryByText(/à traiter/)).toBeNull()
+  })
+
+  it('replaces the report with the file of its player, or goes back to the inbox once erased', async () => {
+    served.report = { data: { account: { userId: 'u1' } } }
+    const router = open('/moderation/reports/r1')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1'))
+    cleanup()
+    served.report = { isError: true }
+    open('/moderation/reports/r1')
+    await waitFor(() => expect(screen.getByText('Boîte')).toBeTruthy())
+  })
+})
 
 describe('Modération › Contenus', () => {
   beforeEach(() => {

@@ -32,6 +32,10 @@ export function useOpenNotification() {
         case 'question-report':
           // Signalements de la question, poussés par-dessus la boîte : le retour revient ici (`notifications.md` § 2).
           return void navigate(ROUTES.questionReport(target.reportId), { state: { from: 'notifications' } })
+        case 'player-report':
+          return void navigate(ROUTES.moderationPlayerReport(target.reportId), { state: { from: 'notifications' } })
+        case 'content-notice':
+          return void navigate(ROUTES.moderationNotice(target.noticeId), { state: { from: 'notifications' } })
         case 'suspended':
           return void endSession('suspended')
         case 'none':

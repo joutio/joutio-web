@@ -7,4 +7,5 @@ export { ModerationPlayerPastPage } from './components/moderation-player-past-pa
 export { ModerationPlayerReportsPage } from './components/moderation-player-reports-page'
 export { ModerationPlayersPage } from './components/moderation-players-page'
 export { CloseReportsPage, GrantPremiumPage, ReinstatePlayerPage, RevokePremiumPage, SuspendPlayerPage } from './components/player-decision-pages'
+export { PlayerReportLinkPage } from './components/player-report-link-page'
 export { StaffRoute } from './components/staff-route'

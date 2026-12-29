@@ -87,7 +87,7 @@ export function ListRow({
         <span className="jo-type-body flex min-w-0 items-center gap-1 text-jo-muted">
           {value && <span className="truncate">{value}</span>}
           {badge !== undefined && <CountBadge count={badge} label={t('ds.toHandle', { count: badge })} />}
-          {reports !== undefined && <CountBadge count={reports} tone="wrong" label={t(reports > 1 ? 'moderation.fileTodoMany' : 'moderation.fileTodoOne', { count: reports })} />}
+          {reports !== undefined && <CountBadge count={reports} tone="wrong" label={t('ds.toHandle', { count: reports })} />}
           <CaretRightIcon size={14} className="flex-none" aria-hidden />
         </span>
       )}

@@ -124,7 +124,7 @@ export function ModerationPlayerPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const { userId = '' } = useParams()
-  const fromPlayer = (useLocation().state as { from?: string } | null)?.from === 'player'
+  const from = (useLocation().state as { from?: string } | null)?.from
   const back = useBack(ROUTES.moderationPlayers)
   const { data, isError, error, isRefetching, refetch } = useStaffPlayerScreen(userId)
   const known = data && data.account.status !== 'DELETED' ? data : undefined
@@ -161,7 +161,7 @@ export function ModerationPlayerPage() {
   }
   return (
     <Screen
-      back={t(fromPlayer ? 'player.title' : 'search.players')}
+      back={t(from === 'player' ? 'player.title' : from === 'notifications' ? 'home.notifications' : 'search.players')}
       title={known ? staffPlayerName(known.account.status, known.profile?.player.pseudonym, t) : t('moderation.file')}
       subtitle={known?.account.email}
       badge={known?.profile?.player.premium ? <PremiumBadge size={22} /> : undefined}
