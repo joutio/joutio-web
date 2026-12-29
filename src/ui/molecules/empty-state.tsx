@@ -12,11 +12,11 @@ export type EmptyStateProps = {
   className?: string
 }
 
-/** Centré dans la hauteur de son parent, quand ce parent en a une. */
+/** Centré dans la place libre : toute la hauteur de son parent s'il est seul, ce que ses voisins laissent sinon. */
 export function EmptyState({ icon: IconComponent, title, description, action, level = 3, className }: EmptyStateProps) {
   const Heading = `h${level}` as const
   return (
-    <div className={cn('jo-empty grid min-h-full w-full content-center justify-items-center gap-3 px-4 py-8 text-center', className)}>
+    <div className={cn('jo-empty grid flex-1 only:min-h-full w-full content-center justify-items-center gap-3 px-4 py-8 text-center', className)}>
       <span className="grid size-14 -rotate-6 place-items-center rounded-jo-lg bg-jo-accent text-jo-on-accent">
         <IconComponent size={28} weight="fill" aria-hidden />
       </span>
