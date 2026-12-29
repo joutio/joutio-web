@@ -1,3 +1,9 @@
+## [0.34.0](https://github.com/joutio/joutio-web/compare/v0.33.0...v0.34.0) (2026-12-29)
+
+### Features
+
+* **moderation:** handle illegal content notices, decisions as rows and one count badge ([f887a29](https://github.com/joutio/joutio-web/commit/f887a294dfe71904e5e5eb7da685e92060c13f3e))
+
 ## [0.33.0](https://github.com/joutio/joutio-web/compare/v0.32.0...v0.33.0) (2026-12-29)
 
 ### Features
