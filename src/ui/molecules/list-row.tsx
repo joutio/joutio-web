@@ -13,6 +13,8 @@ export type ListRowProps = {
   leading?: ReactNode
   control?: 'chevron' | 'toggle' | 'check' | 'radio' | 'value' | 'none'
   value?: string
+  /** Libellé et aide sur une ligne, coupés par une ellipse : noms de fichiers. */
+  truncate?: boolean
   /** Traitements en attente, avec `chevron` : pastille `accent` (`9+` au-delà de 9), comme `TopicRow`. Absente à 0. */
   badge?: number
   /** Signalements à traiter, avec `chevron` : la même pastille en rouge, comme `PlayerRow` et `TopicTile`. Staff seulement. */
@@ -48,6 +50,7 @@ export function ListRow({
   leading,
   control = 'chevron',
   value,
+  truncate = false,
   badge,
   reports,
   on = false,
@@ -66,7 +69,7 @@ export function ListRow({
   const SelectIcon = control === 'radio' ? (on ? RadioButtonIcon : CircleIcon) : on ? CheckCircleIcon : CircleIcon
 
   // Le libellé se lit en entier. L'aide aussi pour un choix (case, radio) et une ligne d'information ; ailleurs elle est tronquée.
-  const clip = control === 'check' || control === 'radio' || control === 'none' ? 'text-pretty' : 'truncate'
+  const clip = !truncate && (control === 'check' || control === 'radio' || control === 'none') ? 'text-pretty' : 'truncate'
 
   const content = (
     <>
@@ -76,7 +79,7 @@ export function ListRow({
       )}
       {/* Face à une valeur, le libellé garde au moins son mot le plus long : c'est la valeur qui se tronque. */}
       <span className={cn('grid flex-1', value && !sub ? 'min-w-min' : 'min-w-0')}>
-        <span className={cn('jo-type-body text-pretty', destructive ? 'text-jo-wrong' : 'text-jo-text', strong && 'font-semibold')}>
+        <span className={cn('jo-type-body', truncate ? 'truncate' : 'text-pretty', destructive ? 'text-jo-wrong' : 'text-jo-text', strong && 'font-semibold')}>
           {label}
         </span>
         {sub && <span className={cn('jo-type-caption text-jo-muted', clip)}>{sub}</span>}

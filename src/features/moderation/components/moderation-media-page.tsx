@@ -87,6 +87,7 @@ export function ModerationMediaPage() {
               key={image.key}
               leading={<img src={image.url} alt="" loading="lazy" className="size-11 rounded-jo-md bg-jo-raised object-cover" />}
               label={staffMediaLabel(image, t)}
+              truncate
               sub={staffMediaSummary(image, t, language)}
               onClick={() => void navigate(ROUTES.moderationMediaObject(image.key))}
               last={index === images.length - 1}

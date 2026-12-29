@@ -11,13 +11,16 @@ export function DialogHost() {
   const close = useDialogStore((state) => state.close)
   const layer = useTopSheetLayer()
   if (!current) return null
+  const { key, ...request } = current
   // Ce dialogue-là seulement : son action peut en avoir ouvert un autre.
   const dismiss = () => {
     if (useDialogStore.getState().current === current) close()
   }
+  // Un dialogue par demande : un second, ouvert par l'action du premier, repart sans attente en cours.
   const dialog = (
     <Dialog
-      {...current}
+      key={key}
+      {...request}
       open
       onClose={dismiss}
       actions={current.actions.map((action) => ({
