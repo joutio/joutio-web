@@ -1,3 +1,9 @@
+## [0.33.0](https://github.com/joutio/joutio-web/compare/v0.32.0...v0.33.0) (2026-12-29)
+
+### Features
+
+* **tabs:** show what waits as a badge, the total and the sort in the page ([7232167](https://github.com/joutio/joutio-web/commit/72321676da5ab70cb3f3018c936f1b922947b3fa))
+
 ## [0.32.0](https://github.com/joutio/joutio-web/compare/v0.31.0...v0.32.0) (2026-12-29)
 
 ### Features
