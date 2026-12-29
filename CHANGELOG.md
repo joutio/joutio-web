@@ -1,3 +1,9 @@
+## [0.24.2](https://github.com/joutio/joutio-web/compare/v0.24.1...v0.24.2) (2026-12-29)
+
+### Bug Fixes
+
+* **workshop:** refresh the topic screens for the staff when the moderation changes ([f153917](https://github.com/joutio/joutio-web/commit/f1539173e432f49c8bdfe705ecf7f465dcda853b))
+
 ## [0.24.1](https://github.com/joutio/joutio-web/compare/v0.24.0...v0.24.1) (2026-12-29)
 
 ### Bug Fixes
