@@ -1,3 +1,9 @@
+## [0.24.1](https://github.com/joutio/joutio-web/compare/v0.24.0...v0.24.1) (2026-12-29)
+
+### Bug Fixes
+
+* drop the room and challenge states the server no longer sends ([2518a61](https://github.com/joutio/joutio-web/commit/2518a614f84a48e315c5d6e276b252a65af27bc4))
+
 ## [0.24.0](https://github.com/joutio/joutio-web/compare/v0.23.0...v0.24.0) (2026-12-28)
 
 ### Features
