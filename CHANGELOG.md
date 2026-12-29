@@ -1,3 +1,9 @@
+## [0.26.0](https://github.com/joutio/joutio-web/compare/v0.25.0...v0.26.0) (2026-12-29)
+
+### Features
+
+* **moderation:** manage any topic and find the ones to handle ([1dcf3b6](https://github.com/joutio/joutio-web/commit/1dcf3b6d33b9fccd2c9356e22371e0c96075aa9d))
+
 ## [0.25.0](https://github.com/joutio/joutio-web/compare/v0.24.2...v0.25.0) (2026-12-29)
 
 ### Features
