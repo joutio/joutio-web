@@ -45,6 +45,7 @@ export const ROUTES = {
   topicName: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/name`,
   topicDescription: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/description`,
   topicTitles: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/titles`,
+  topicClosure: (topicId: string) => `/me/topics/${encodeURIComponent(topicId)}/closure`,
   rejectQuestion: (topicId: string, questionId: string) => `/me/topics/${encodeURIComponent(topicId)}/moderation/reject/${encodeURIComponent(questionId)}`,
   birthDate: '/me/settings/account/birth-date',
   reportTopic: (topicId: string) => `/topics/${encodeURIComponent(topicId)}/report`,

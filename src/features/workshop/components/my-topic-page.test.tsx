@@ -32,6 +32,9 @@ vi.mock('@joutio/client/workshop', async (original) => ({
   useClearTopicPictogram: action,
   useDeleteTopic: action,
   useLeaveTopic: action,
+  useMarkTopicOfficial: action,
+  useReopenTopic: action,
+  useUnmarkTopicOfficial: action,
   usePublishTopic: action,
   useUnpublishTopic: action,
   useUpdateTopicBanner: action,
@@ -68,12 +71,27 @@ describe('MyTopicPage', () => {
     expect(screen.getByRole('button', { name: 'Retour, Sujets' })).toBeTruthy()
   })
 
+  it('offers the staff actions the server grants', () => {
+    Object.assign(served, { role: null, actions: ['MODERATE', 'CLOSE', 'MARK_OFFICIAL'] })
+    open()
+    expect(screen.getByText('Fermer le sujet')).toBeTruthy()
+    expect(screen.getByText('Rendre officiel')).toBeTruthy()
+    cleanup()
+
+    Object.assign(served, { role: null, actions: ['MODERATE', 'REOPEN', 'UNMARK_OFFICIAL'] })
+    open()
+    expect(screen.queryByText('Fermer le sujet')).toBeNull()
+    expect(screen.getByText('Rouvrir le sujet')).toBeTruthy()
+    expect(screen.getByText('Retirer le badge Officiel')).toBeTruthy()
+  })
+
   it('keeps a writer to their questions, and goes back to their topics', () => {
     Object.assign(served, { role: 'WRITER', actions: ['ADD_QUESTION', 'LEAVE'] })
     open()
 
     expect(screen.queryByText('Description')).toBeNull()
     expect(screen.queryByText('Repasser en brouillon')).toBeNull()
+    expect(screen.queryByText('Staff')).toBeNull()
     expect(screen.getByText('Quitter le sujet')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retour, Mes sujets' })).toBeTruthy()
   })

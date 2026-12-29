@@ -19,6 +19,7 @@ import { SocialPage } from '@/features/social'
 import { LeaderboardPage, ReportTopicPage, TopicPage } from '@/features/topic'
 import { TopicsPage } from '@/features/topics'
 import {
+  CloseTopicPage,
   ModerationPage,
   MyTopicPage,
   NewQuestionEditorPage,
@@ -115,6 +116,7 @@ export const router = createBrowserRouter([
               { path: '/me/topics/:topicId/name', element: <TopicNamePage /> },
               { path: '/me/topics/:topicId/description', element: <TopicDescriptionPage /> },
               { path: '/me/topics/:topicId/titles', element: <TopicTitlesPage /> },
+              { path: '/me/topics/:topicId/closure', element: <CloseTopicPage /> },
               { path: '/me/topics/:topicId/moderation/reject/:questionId', element: <RejectQuestionPage /> },
               { path: '/me/topics/:topicId/questions', element: <QuestionsPage /> },
               { path: '/me/topics/:topicId/questions/:questionId', element: <QuestionEditorPage /> },

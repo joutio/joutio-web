@@ -79,7 +79,7 @@ Routes notables :
 - `/me/edit` ;
 - `/me/settings[/{account,privacy,notifications,game,display,help}]`, `/me/settings/privacy/blocked` ;
 - `/join/:roomId` ;
-- formulaires : `/me/topics/:topicId/{name,description,titles}`,
+- formulaires : `/me/topics/:topicId/{name,description,titles,closure}`,
   `/me/topics/:topicId/moderation/reject/:questionId`, `/me/settings/account/birth-date`, `/topics/:topicId/report`,
   `/players/:userId/report`, `/games/:gameId/result/{report-player,report-question/:index}` (enfants du résultat, qui
   reste monté) ;

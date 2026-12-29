@@ -4,6 +4,8 @@ import type { Language } from '@joutio/client/core/types'
 import { titleLabel } from '@joutio/client/topics'
 import {
   changedTitleLanguages,
+  closeTopicSchema,
+  MAX_CLOSURE,
   MAX_DESCRIPTION,
   MAX_NAME,
   MAX_REJECT,
@@ -15,6 +17,7 @@ import {
   topicNamesSchema,
   topicTitlesSchema,
   useClearTopicDescription,
+  useCloseTopic,
   useRejectQuestion,
   useUpdateTopicDescription,
   useUpdateTopicName,
@@ -392,6 +395,52 @@ export function RejectQuestionPage() {
         name="reason"
         render={({ field }) => (
           <Field label={t('workshop.rejectReason')} placeholder={t('workshop.rejectPlaceholder')} multiline value={field.value} maxLength={MAX_REJECT} counter={`${field.value.length} / ${MAX_REJECT}`} onChange={(event) => field.onChange(event.target.value)} />
+        )}
+      />
+    </FormScreen>
+  )
+}
+
+/** Fermer un sujet (staff) : le motif est obligatoire et lu par l'équipe. */
+export function CloseTopicPage() {
+  const t = useT()
+  return <TopicForm title={t('workshop.closeTopic')}>{(data, back) => <Closure back={back} data={data} />}</TopicForm>
+}
+
+function Closure({ data, back }: { data: WorkshopTopicScreen; back: () => void }) {
+  const t = useT()
+  const language = useLanguageStore((state) => state.language)
+  const { topicId = '' } = useParams()
+  const closeTopic = useCloseTopic()
+  const close = useWorkshopCommand({ success: 'workshop.closeDone', error: 'workshop.closeError' })
+  const form = useForm({ resolver: zodResolver(closeTopicSchema), mode: 'onChange', defaultValues: { reason: '' } })
+  const submit = form.handleSubmit(({ reason }) => close.leave(() => closeTopic.mutateAsync({ path: { topicId }, body: { reason } }), back))
+  return (
+    <FormScreen
+      title={t('workshop.closeTopic')}
+      subtitle={workshopTopicName(data.names, language, t)}
+      back={t('pending.topic')}
+      onBack={back}
+      footer={
+        <Button full size="L" variant="tinted" tone="destructive" disabled={!form.formState.isValid} loading={close.pending} onClick={() => void submit()}>
+          {t('workshop.closeTopic')}
+        </Button>
+      }
+    >
+      <p className="jo-type-callout m-0 text-pretty text-jo-muted">{t('workshop.closeHint')}</p>
+      <Controller
+        control={form.control}
+        name="reason"
+        render={({ field }) => (
+          <Field
+            label={t('workshop.closeReason')}
+            placeholder={t('workshop.closePlaceholder')}
+            multiline
+            value={field.value}
+            maxLength={MAX_CLOSURE}
+            counter={`${field.value.length} / ${MAX_CLOSURE}`}
+            onChange={(event) => field.onChange(event.target.value)}
+          />
         )}
       />
     </FormScreen>

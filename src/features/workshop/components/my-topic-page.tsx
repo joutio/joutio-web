@@ -12,7 +12,7 @@ import {
   workshopTopicName,
   type TopicAction,
 } from '@joutio/client/workshop'
-import { FileDashedIcon, ListChecksIcon, ShieldCheckIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { FileDashedIcon, ListChecksIcon, LockSimpleIcon, ShieldCheckIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -23,6 +23,7 @@ import { Button, EmptyState, ListRow, Notice, ParallaxScreen, Pill, ProgressBar,
 import { useCreationQuota, useWorkshopCommand } from '../hooks/use-workshop'
 import { FrozenNotice } from './frozen-notice'
 import { LeaveTopicButton } from './leave-topic-button'
+import { StaffSection } from './staff-section'
 import { TopicRows } from './topic-rows'
 import { QuestionStatusIcon } from './question-status'
 import { TopicImageSheet, UniverseSheet } from './workshop-sheets'
@@ -237,7 +238,7 @@ export function MyTopicPage() {
     >
       <div className="grid gap-6 px-4 pt-2 pb-8">
         {data.frozen && quota && <FrozenNotice quota={quota} />}
-        {data.closed && <Notice tone="error" title={t('workshop.closedTitle')} message={t('workshop.closedText', { reason: data.closedReason || '—' })} />}
+        {data.closed && <Notice tone="error" icon={LockSimpleIcon} title={t('workshop.closedTitle')} message={t('workshop.closedText', { reason: data.closedReason || '—' })} />}
         {writer && <p className="jo-type-callout m-0 text-pretty text-jo-muted">{t('workshop.writerHint')}</p>}
         {manager && (
           <section className="grid gap-3">
@@ -268,6 +269,7 @@ export function MyTopicPage() {
             {manager && <ListRow icon={ShieldCheckIcon} label={t('workshop.moderation')} control="chevron" badge={data.moderationTodo} onClick={() => void navigate(ROUTES.topicModeration(topicId))} last />}
           </div>
         </section>
+        <StaffSection topicId={topicId} actions={data.actions} />
         {writer && own && (
           <section className="grid gap-3">
             <SectionHeader title={t('workshop.myQuestions')} />
