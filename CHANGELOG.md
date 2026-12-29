@@ -1,3 +1,9 @@
+## [0.30.0](https://github.com/joutio/joutio-web/compare/v0.29.0...v0.30.0) (2026-12-29)
+
+### Features
+
+* **moderation:** browse every player, their file and their reports ([bb3e437](https://github.com/joutio/joutio-web/commit/bb3e437cbe3ec9357541473e2b7c9d3e3b7159c9))
+
 ## [0.29.0](https://github.com/joutio/joutio-web/compare/v0.28.0...v0.29.0) (2026-12-29)
 
 ### Features
