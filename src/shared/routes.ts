@@ -85,6 +85,8 @@ export const ROUTES = {
   /** Modération, pour le staff (`moderation.md`). */
   moderation: '/moderation',
   moderationTopics: '/moderation/topics',
+  moderationQuestions: '/moderation/questions',
+  moderationQuestion: (questionId: string) => `/moderation/questions/${encodeURIComponent(questionId)}`,
   premium: '/premium',
   notifications: '/notifications',
   search: '/search',

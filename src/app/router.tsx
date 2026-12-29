@@ -130,6 +130,8 @@ export const router = createBrowserRouter([
                 children: [
                   { path: ROUTES.moderation, lazy: async () => ({ Component: (await moderation()).ModerationHomePage }) },
                   { path: ROUTES.moderationTopics, lazy: async () => ({ Component: (await moderation()).ModerationTopicsPage }) },
+                  { path: ROUTES.moderationQuestions, lazy: async () => ({ Component: (await moderation()).ModerationQuestionsPage }) },
+                  { path: '/moderation/questions/:questionId', lazy: async () => ({ Component: (await moderation()).ModerationQuestionPage }) },
                 ],
               },
               { path: '/search', element: <SearchPage /> },
