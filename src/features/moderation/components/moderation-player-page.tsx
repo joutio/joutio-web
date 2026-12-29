@@ -70,13 +70,39 @@ function PlayerFile({ file }: { file: StaffPlayerScreen }) {
               ))}
             </div>
           )}
-          <PlayerReports reports={latestReports} pseudonym={player?.pseudonym} />
+          <PlayerReports reports={latestReports} pseudonym={player?.pseudonym} closable={file.actions.includes('CLOSE_REPORTS')} from="file" />
           {more && (
             <Button full variant="gray" tone="neutral" onClick={() => void navigate(ROUTES.moderationPlayerReports(account.userId))}>
               {t('moderation.seeReports', { count: openReports })}
             </Button>
           )}
         </section>
+      )}
+    </div>
+  )
+}
+
+/** Ce que le serveur permet sur ce compte : clore ses signalements, le suspendre ou le réactiver. */
+function PlayerActions({ file }: { file: StaffPlayerScreen }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const { actions, account, openReports } = file
+  return (
+    <div className="grid auto-cols-fr grid-flow-col gap-2 px-4 py-2">
+      {actions.includes('CLOSE_REPORTS') && (
+        <Button full variant="gray" tone="neutral" onClick={() => void navigate(ROUTES.moderationReportsClosure(account.userId))}>
+          {t(openReports > 1 ? 'moderation.closeAll' : 'moderation.close')}
+        </Button>
+      )}
+      {actions.includes('REINSTATE') && (
+        <Button full onClick={() => void navigate(ROUTES.moderationReinstatement(account.userId))}>
+          {t('moderation.reactivate')}
+        </Button>
+      )}
+      {actions.includes('SUSPEND') && (
+        <Button full variant="tinted" tone="destructive" onClick={() => void navigate(ROUTES.moderationSuspension(account.userId))}>
+          {t('moderation.suspend')}
+        </Button>
       )}
     </div>
   )
@@ -133,6 +159,7 @@ export function ModerationPlayerPage() {
       subtitle={known?.account.email}
       badge={known?.profile?.player.premium ? <PremiumBadge size={22} /> : undefined}
       onBack={back}
+      bottomBar={known && known.actions.length > 0 ? <PlayerActions file={known} /> : undefined}
     >
       {content()}
     </Screen>

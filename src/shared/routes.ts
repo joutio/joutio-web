@@ -94,6 +94,12 @@ export const ROUTES = {
   moderationPlayerReports: (userId: string, closed = false) => `/moderation/players/${encodeURIComponent(userId)}/reports${closed ? '?closed=1' : ''}`,
   /** Une page du passé d'un joueur, ouverte depuis son dossier. */
   moderationPlayerPast: (userId: string, past: PlayerPast) => `/moderation/players/${encodeURIComponent(userId)}/${past}`,
+  /** Les décisions prises sur un joueur, un écran chacune. */
+  moderationSuspension: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/suspension`,
+  moderationReinstatement: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/reinstatement`,
+  moderationReportsClosure: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/reports/closure`,
+  moderationReportClosure: ({ targetUserId, threadId, reportId }: { targetUserId: string; threadId: string; reportId: string }) =>
+    `/moderation/players/${encodeURIComponent(targetUserId)}/reports/${encodeURIComponent(threadId)}/${encodeURIComponent(reportId)}/closure`,
   premium: '/premium',
   notifications: '/notifications',
   search: '/search',

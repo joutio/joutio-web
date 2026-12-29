@@ -84,7 +84,7 @@ Routes notables :
   `/players/:userId/report`, `/games/:gameId/result/{report-player,report-question/:index}` (enfants du résultat, qui
   reste monté) ;
 - `/me/reports/:reportId` : signalement ouvert depuis une notification, remplacé par les Signalements de sa question ;
-- `/moderation`, `/moderation/players[/:userId[/{reports,suspensions,premium}]]` : staff seul, chargées à la demande ; un autre compte revient à l'Accueil ;
+- `/moderation`, `/moderation/players[/:userId[/{reports,suspensions,premium}]]`, et une décision par écran sous `/moderation/players/:userId/` (`suspension`, `reinstatement`, `reports/closure`, `reports/:threadId/:reportId/closure`, ouvertes selon les `actions` du dossier) : staff seul, chargées à la demande ; un autre compte revient à l'Accueil ;
 - `/dev/ui` : vitrine du socle, en dev seulement.
 
 ## Règles propres

@@ -1,5 +1,6 @@
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { Avatar } from '../atoms/avatar'
+import { Button } from '../atoms/button'
 import { Pill } from '../atoms/pill'
 import { useT } from '@/lib/i18n'
 
@@ -11,6 +12,8 @@ export type ReportCardProps = {
   note?: string
   /** Issue d'un signalement clos. */
   outcome?: string
+  /** Clore ce signalement, tant qu'il attend : à la place de l'issue. */
+  onClose?: () => void
   /** D'où et quand : « Pendant une partie · Hier ». */
   context: string
   /** Auteur du signalement ; `undefined` : son compte est supprimé. */
@@ -19,7 +22,7 @@ export type ReportCardProps = {
 }
 
 /** Un signalement à juger : le motif et ce qui est reproché, puis son auteur, dont la ligne ouvre la fiche. */
-export function ReportCard({ reasons, comment, note, outcome, context, author, onOpenAuthor }: ReportCardProps) {
+export function ReportCard({ reasons, comment, note, outcome, onClose, context, author, onOpenAuthor }: ReportCardProps) {
   const t = useT()
   const written = (
     <span className="grid min-w-0 flex-1">
@@ -32,7 +35,13 @@ export function ReportCard({ reasons, comment, note, outcome, context, author, o
       <div className="grid gap-1 p-4">
         <div className="flex items-start justify-between gap-3">
           <strong className="jo-type-headline min-w-0 text-pretty">{reasons.join(', ')}</strong>
-          {outcome && <Pill className="flex-none">{outcome}</Pill>}
+          {outcome ? (
+            <Pill className="flex-none">{outcome}</Pill>
+          ) : onClose ? (
+            <Button variant="plain" size="S" className="-my-1.5 -mr-2 flex-none" aria-label={t('moderation.closeReportLabel', { reasons: reasons.join(', ') })} onClick={onClose}>
+              {t('moderation.close')}
+            </Button>
+          ) : null}
         </div>
         {comment && <p className="jo-type-body m-0 text-pretty">{comment}</p>}
         {note && <p className="jo-type-callout m-0 text-pretty text-jo-muted">{note}</p>}

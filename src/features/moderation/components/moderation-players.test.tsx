@@ -6,8 +6,10 @@ import { ModerationPlayerPage } from './moderation-player-page'
 import { ModerationPlayerPastPage } from './moderation-player-past-page'
 import { ModerationPlayerReportsPage } from './moderation-player-reports-page'
 import { ModerationPlayersPage } from './moderation-players-page'
+import { CloseReportsPage, ReinstatePlayerPage, SuspendPlayerPage } from './player-decision-pages'
 
 const read = vi.hoisted(() => ({ players: vi.fn(), reports: vi.fn() }))
+const decided = vi.hoisted(() => ({ suspend: vi.fn(), reinstate: vi.fn(), close: vi.fn() }))
 const served = vi.hoisted(() => ({ file: {} as Partial<StaffPlayerScreen>, empty: false }))
 
 const card = (playerId: string, pseudonym: string) => ({ playerId, pseudonym, avatar: null, premium: false, suspended: false })
@@ -53,6 +55,7 @@ const file = (): StaffPlayerScreen => ({
   closedReports: 1,
   openReasons: [{ reason: 'CHEATING', count: 1 }],
   latestReports: [report('r1', 'OPEN', card('p2', 'Hugo'))],
+  actions: ['SUSPEND', 'CLOSE_REPORTS'],
   ...served.file,
 })
 
@@ -65,6 +68,9 @@ vi.mock('@joutio/client/moderation', async (original) => {
       read.players(filters)
       return pages(page(served.empty ? [] : [{ account, player: card('u1', 'Sofia') }]))
     },
+    useSuspendPlayer: () => decided.suspend,
+    useReinstatePlayer: () => decided.reinstate,
+    useClosePlayerReports: (...target: unknown[]) => (values: unknown) => decided.close(...target, values),
     useStaffPlayerScreen: () => ({ data: file(), isError: false }),
     useStaffPlayerReportsScreen: (userId: string, filters: { closed: boolean }) => {
       read.reports(userId, filters)
@@ -96,6 +102,10 @@ function open(path: string) {
       { path: '/moderation/players/:userId', element: <ModerationPlayerPage /> },
       { path: '/moderation/players/:userId/reports', element: <ModerationPlayerReportsPage /> },
       { path: '/moderation/players/:userId/suspensions', element: <ModerationPlayerPastPage past="suspensions" /> },
+      { path: '/moderation/players/:userId/suspension', element: <SuspendPlayerPage /> },
+      { path: '/moderation/players/:userId/reinstatement', element: <ReinstatePlayerPage /> },
+      { path: '/moderation/players/:userId/reports/closure', element: <CloseReportsPage /> },
+      { path: '/moderation/players/:userId/reports/:threadId/:reportId/closure', element: <CloseReportsPage /> },
       { path: '/players/:userId', element: <p>Fiche</p> },
     ],
     { initialEntries: [path] },
@@ -110,6 +120,9 @@ describe('Modération › Joueurs', () => {
     served.empty = false
     read.players.mockClear()
     read.reports.mockClear()
+    decided.suspend.mockReset().mockResolvedValue({ reportsLeft: false })
+    decided.reinstate.mockReset().mockResolvedValue(undefined)
+    decided.close.mockReset().mockResolvedValue(undefined)
   })
   afterEach(cleanup)
 
@@ -202,8 +215,55 @@ describe('Modération › Joueurs', () => {
     expect(screen.getByText("Jusqu'au 5 janv. 2027")).toBeTruthy()
   })
 
+  it('suspends once a reason and a duration are chosen, and closes the reports along', async () => {
+    const router = open('/moderation/players/u1')
+    fireEvent.click(screen.getByRole('button', { name: 'Suspendre' }))
+    const send = await screen.findByRole('button', { name: 'Suspendre le joueur' })
+    expect(send).toHaveProperty('disabled', true)
+    fireEvent.click(screen.getByRole('button', { name: /Motif/ }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Triche' }))
+    fireEvent.click(screen.getByRole('button', { name: '7 jours' }))
+    await waitFor(() => expect(send).toHaveProperty('disabled', false))
+    fireEvent.click(send)
+    await waitFor(() => expect(decided.suspend).toHaveBeenCalledWith({ reason: 'CHEATING', duration: 'WEEK', note: '', closeReports: true }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1'))
+  })
+
+  it('stays on the decision when the server refuses it', async () => {
+    decided.close.mockRejectedValue({ statusCode: 500 })
+    const router = open('/moderation/players/u1/reports/closure')
+    fireEvent.click(screen.getByRole('radio', { name: /Sans suite/ }))
+    const send = screen.getByRole('button', { name: 'Clore le signalement' })
+    await waitFor(() => expect(send).toHaveProperty('disabled', false))
+    fireEvent.click(send)
+    await waitFor(() => expect(decided.close).toHaveBeenCalledWith('u1', undefined, { outcome: 'DISMISSED', note: '' }))
+    await waitFor(() => expect(send).toHaveProperty('disabled', false))
+    expect(router.state.location.pathname).toBe('/moderation/players/u1/reports/closure')
+  })
+
+  it('closes a single report from its card', async () => {
+    const router = open('/moderation/players/u1/reports')
+    fireEvent.click(screen.getByRole('button', { name: 'Clore le signalement : Triche' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1/reports/t1/r1/closure'))
+    fireEvent.click(screen.getByRole('radio', { name: /Traité/ }))
+    const send = screen.getByRole('button', { name: 'Clore le signalement' })
+    await waitFor(() => expect(send).toHaveProperty('disabled', false))
+    fireEvent.click(send)
+    await waitFor(() => expect(decided.close).toHaveBeenCalledWith('u1', { threadId: 't1', reportId: 'r1' }, { outcome: 'RESOLVED', note: '' }))
+  })
+
+  it('offers only what the server allows, and sends back from a decision it no longer does', async () => {
+    served.file = { actions: ['REINSTATE'], openReports: 0, openReasons: [], latestReports: [] }
+    const router = open('/moderation/players/u1/suspension')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1'))
+    expect(screen.queryByRole('button', { name: 'Suspendre' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Réactiver' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Réactiver le joueur' }))
+    await waitFor(() => expect(decided.reinstate).toHaveBeenCalledWith({ note: '' }))
+  })
+
   it('keeps nothing of a deleted account, and an empty page leads back to the file', async () => {
-    served.file = { account: { ...account, status: 'DELETED', email: '' }, profile: null, openReports: 0, openReasons: [], latestReports: [] }
+    served.file = { account: { ...account, status: 'DELETED', email: '' }, profile: null, actions: [], openReports: 0, openReasons: [], latestReports: [] }
     const router = open('/moderation/players/u1/suspensions')
     await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1'))
     expect(screen.getByText('Compte supprimé')).toBeTruthy()

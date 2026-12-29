@@ -70,7 +70,8 @@ export function ListRow({
       {IconComponent && (
         <IconComponent size={20} className={cn('flex-none', destructive ? 'text-jo-wrong' : 'text-jo-muted')} aria-hidden />
       )}
-      <span className="grid min-w-0 flex-1">
+      {/* Face à une valeur, le libellé garde au moins son mot le plus long : c'est la valeur qui se tronque. */}
+      <span className={cn('grid flex-1', value && !sub ? 'min-w-min' : 'min-w-0')}>
         <span className={cn('jo-type-body text-pretty', destructive ? 'text-jo-wrong' : 'text-jo-text', strong && 'font-semibold')}>
           {label}
         </span>
@@ -79,18 +80,18 @@ export function ListRow({
       {loading && control !== 'toggle' && <CircleNotchIcon size={20} className="jo-spin flex-none text-jo-muted" aria-hidden />}
       {control === 'toggle' && <SwitchTrack checked={on} loading={loading} />}
       {!loading && control === 'chevron' && (
-        <span className="jo-type-body flex items-center gap-1 whitespace-nowrap text-jo-muted">
-          {value}
+        <span className="jo-type-body flex min-w-0 items-center gap-1 text-jo-muted">
+          {value && <span className="truncate">{value}</span>}
           {badge !== undefined && badge > 0 && (
             <span className="jo-type-caption grid h-5 min-w-5 flex-none place-items-center rounded-jo-full bg-jo-accent px-1.5 font-semibold text-jo-on-accent">
               <span aria-hidden>{badge > 9 ? '9+' : badge}</span>
               <span className="sr-only">{t('ds.toHandle', { count: badge })}</span>
             </span>
           )}
-          <CaretRightIcon size={14} aria-hidden />
+          <CaretRightIcon size={14} className="flex-none" aria-hidden />
         </span>
       )}
-      {!loading && control === 'value' && <span className="jo-type-body whitespace-nowrap text-jo-muted">{value}</span>}
+      {!loading && control === 'value' && <span className="jo-type-body min-w-0 truncate text-jo-muted">{value}</span>}
       {!loading && (control === 'check' || control === 'radio') && (
         <SelectIcon size={24} weight={on ? 'fill' : 'regular'} className={cn('flex-none', on ? 'text-jo-accent-ink' : 'text-jo-muted')} aria-hidden />
       )}

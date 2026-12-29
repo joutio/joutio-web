@@ -132,6 +132,10 @@ export const router = createBrowserRouter([
                   { path: ROUTES.moderationPlayers, lazy: async () => ({ Component: (await moderation()).ModerationPlayersPage }) },
                   { path: '/moderation/players/:userId', lazy: async () => ({ Component: (await moderation()).ModerationPlayerPage }) },
                   { path: '/moderation/players/:userId/reports', lazy: async () => ({ Component: (await moderation()).ModerationPlayerReportsPage }) },
+                  { path: '/moderation/players/:userId/suspension', lazy: async () => ({ Component: (await moderation()).SuspendPlayerPage }) },
+                  { path: '/moderation/players/:userId/reinstatement', lazy: async () => ({ Component: (await moderation()).ReinstatePlayerPage }) },
+                  { path: '/moderation/players/:userId/reports/closure', lazy: async () => ({ Component: (await moderation()).CloseReportsPage }) },
+                  { path: '/moderation/players/:userId/reports/:threadId/:reportId/closure', lazy: async () => ({ Component: (await moderation()).CloseReportsPage }) },
                   ...PLAYER_PASTS.map((past) => ({
                     path: `/moderation/players/:userId/${past}`,
                     lazy: async () => {

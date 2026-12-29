@@ -8,7 +8,7 @@ import {
 import type { PlayerReportReason } from '@joutio/client/player'
 import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { errorText } from '@/shared/error'
 import { feedFooterProps } from '@/shared/paging'
@@ -36,7 +36,10 @@ export function ModerationPlayerReportsPage() {
   const { userId = '' } = useParams()
   const back = useBack(ROUTES.moderationPlayer(userId))
   const { tab, reason, change } = useReportFilters()
-  const pseudonym = useStaffPlayerScreen(userId).data?.profile?.player.pseudonym
+  const navigate = useNavigate()
+  const file = useStaffPlayerScreen(userId).data
+  const pseudonym = file?.profile?.player.pseudonym
+  const closable = file?.actions.includes('CLOSE_REPORTS') ?? false
   const list = useStaffPlayerReportsScreen(userId, { closed: tab === 'closed', ...(reason && { reason }) })
   // Un échec de chargement ou de rafraîchissement remplace la liste ; seul l'échec de la page suivante la garde.
   const failed = list.isError && !list.isFetchNextPageError
@@ -70,7 +73,7 @@ export function ModerationPlayerReportsPage() {
     if (reports.length === 0) return <EmptyState className="flex-1" icon={CheckCircleIcon} title={t(tab === 'open' ? 'moderation.todoEmptyTitle' : 'moderation.noHandledReport')} />
     return (
       <div className="px-4 pt-2 pb-8">
-        <PlayerReports reports={reports} pseudonym={pseudonym} />
+        <PlayerReports reports={reports} pseudonym={pseudonym} closable={closable} from="reports" />
         <FeedFooter {...feedFooterProps(list)} endLabel={t('workshop.reportsEnd')} />
       </div>
     )
@@ -82,6 +85,16 @@ export function ModerationPlayerReportsPage() {
       title={t('workshop.reports')}
       subtitle={pseudonym}
       onBack={back}
+      bottomBar={
+        // Tous ceux qui attendent, quel que soit le motif affiché.
+        file && closable && tab === 'open' ? (
+          <div className="grid px-4 py-2">
+            <Button full variant="gray" tone="neutral" onClick={() => void navigate(ROUTES.moderationReportsClosure(userId), { state: { from: 'reports' } })}>
+              {t(file.openReports > 1 ? 'moderation.closeReports' : 'moderation.closeReport', { count: file.openReports })}
+            </Button>
+          </div>
+        ) : undefined
+      }
       sticky={
         <div className="grid gap-3 px-4 py-2">
           <Segmented
