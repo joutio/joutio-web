@@ -1,3 +1,14 @@
+## [0.32.0](https://github.com/joutio/joutio-web/compare/v0.31.0...v0.32.0) (2026-12-29)
+
+### Features
+
+* **moderation:** grant and revoke Premium, show and filter staff accounts ([67f2809](https://github.com/joutio/joutio-web/commit/67f280956c1ff5c61e17c7aa7362a128a994577c))
+
+### Bug Fixes
+
+* **ui:** center an empty state in the room its neighbours leave ([892baa1](https://github.com/joutio/joutio-web/commit/892baa148802d69b69dd3a9da49ca04dd5aeaf6f))
+* **ui:** give a long title its full width, then shorten it progressively ([fc9cca3](https://github.com/joutio/joutio-web/commit/fc9cca382209fc603ca722cb18464ba9edc7ba6d))
+
 ## [0.31.0](https://github.com/joutio/joutio-web/compare/v0.30.0...v0.31.0) (2026-12-29)
 
 ### Features
