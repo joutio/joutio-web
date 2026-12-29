@@ -7,7 +7,7 @@ import {
   useStaffPlayerScreen,
   type StaffPlayerScreen,
 } from '@joutio/client/moderation'
-import { CalendarBlankIcon, CheckCircleIcon, CrownSimpleIcon, ProhibitIcon, UserIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { CalendarBlankIcon, CheckCircleIcon, CrownSimpleIcon, ProhibitIcon, ShieldCheckIcon, UserIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -27,8 +27,10 @@ function PlayerFile({ file }: { file: StaffPlayerScreen }) {
   const player = file.profile?.player
   const src = usePlayerAvatar(player)
   const more = openReports > latestReports.length
+  /** Sa page permet de donner ou de retirer Premium : elle s'ouvre même sans historique. */
+  const premiumOpens = file.actions.includes('GRANT_PREMIUM') || file.actions.includes('REVOKE_PREMIUM')
   /** Une ligne du passé : elle ne s'ouvre que s'il y a quelque chose à lire. */
-  const past = (to: string, count: number) => (count > 0 ? ({ control: 'chevron', onClick: () => void navigate(to) } as const) : ({ control: 'value' } as const))
+  const past = (to: string, count: number, open = count > 0) => (open ? ({ control: 'chevron', onClick: () => void navigate(to) } as const) : ({ control: 'value' } as const))
   return (
     <div className="grid gap-8 px-4 pt-2 pb-8">
       <div className="grid gap-3">
@@ -53,8 +55,9 @@ function PlayerFile({ file }: { file: StaffPlayerScreen }) {
             icon={CrownSimpleIcon}
             label={t('premium.title')}
             value={currentPremium ? staffUntil(currentPremium.premiumUntil, t, language) : t('moderation.no')}
-            {...past(ROUTES.moderationPlayerPast(account.userId, 'premium'), premiums.length)}
+            {...past(ROUTES.moderationPlayerPast(account.userId, 'premium'), premiums.length, premiumOpens || premiums.length > 0)}
           />
+          <ListRow icon={ShieldCheckIcon} label={t('moderation.role')} value={t(account.staff ? 'moderation.staff' : 'moderation.rolePlayer')} control="value" />
           <ListRow icon={CalendarBlankIcon} label={t('moderation.registered')} value={staffDate(account.createdAt, language)} control="value" last />
         </div>
       </div>

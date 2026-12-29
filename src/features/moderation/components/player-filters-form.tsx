@@ -8,7 +8,7 @@ import {
   type ModerationPlayerFilter,
   type ModerationPlayerSort,
 } from '@joutio/client/moderation'
-import { CrownSimpleIcon } from '@phosphor-icons/react'
+import { CrownSimpleIcon, ShieldCheckIcon } from '@phosphor-icons/react'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { Chip, ListRow, RadioGroup, SectionHeader } from '@/ui'
 
@@ -57,7 +57,8 @@ export function PlayerFiltersForm({ filter, onFilter, sort, onSort }: PlayerFilt
         <SectionHeader title={t('settings.account')} />
         <Choice title={t('settings.account')} options={MODERATION_PLAYER_STATES} value={filter.state} onChange={(state) => onFilter({ ...filter, state })} />
         <div className={CARD}>
-          <ListRow icon={CrownSimpleIcon} label={t('premium.title')} control="toggle" on={filter.premium} onToggle={() => onFilter({ ...filter, premium: !filter.premium })} last />
+          <ListRow icon={CrownSimpleIcon} label={t('premium.title')} control="toggle" on={filter.premium} onToggle={() => onFilter({ ...filter, premium: !filter.premium })} />
+          <ListRow icon={ShieldCheckIcon} label={t('moderation.staff')} control="toggle" on={filter.staff} onToggle={() => onFilter({ ...filter, staff: !filter.staff })} last />
         </div>
       </section>
       <section className="grid gap-3">

@@ -1,20 +1,28 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   closePlayerReportsSchema,
+  grantPremiumSchema,
   MAX_STAFF_NOTE,
+  PREMIUM_DURATIONS,
+  premiumRevocationText,
   reinstatementText,
   reinstatePlayerSchema,
   REPORT_OUTCOMES,
+  revokePremiumSchema,
   staffPlayerName,
   SUSPENSION_DURATIONS,
   suspendPlayerSchema,
   suspensionReasonLabel,
   useClosePlayerReports,
+  useGrantPremium,
   useReinstatePlayer,
+  useRevokePremium,
   useStaffPlayerScreen,
   useSuspendPlayer,
   type ClosePlayerReportsInput,
   type ClosePlayerReportsValues,
+  type GrantPremiumInput,
+  type GrantPremiumValues,
   type StaffPlayerAction,
   type StaffPlayerScreen,
   type SuspendPlayerInput,
@@ -37,15 +45,15 @@ const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
 type DecisionProps = { file: StaffPlayerScreen; name: string; back: () => void }
 
-/** Attend le dossier, puis monte la décision si le serveur la permet encore ; sinon, retour au dossier. */
-function PlayerDecision({ title, action, children }: { title: string; action: StaffPlayerAction; children: (props: DecisionProps) => ReactNode }) {
+/** Attend le dossier, puis monte la décision si le serveur la permet encore ; sinon, retour au dossier. `premium` : ouverte depuis la page Premium. */
+function PlayerDecision({ title, action, premium = false, children }: { title: string; action: StaffPlayerAction; premium?: boolean; children: (props: DecisionProps) => ReactNode }) {
   const t = useT()
   const { userId = '' } = useParams()
-  const back = useBack(ROUTES.moderationPlayer(userId))
+  const back = useBack(premium ? ROUTES.moderationPlayerPast(userId, 'premium') : ROUTES.moderationPlayer(userId))
   const { data, isError, error, isRefetching, refetch } = useStaffPlayerScreen(userId)
   if (data) return <Opened file={data} action={action} back={back} render={children} />
   return (
-    <Screen title={title} back={t('moderation.file')} onBack={back}>
+    <Screen title={title} back={t(premium ? 'premium.title' : 'moderation.file')} onBack={back}>
       {isError ? (
         <EmptyState
           className="flex-1"
@@ -299,6 +307,106 @@ function ReportsClosure({ file, name, back }: DecisionProps) {
           </RadioGroup>
         )}
       />
+      <Controller control={control} name="note" render={({ field }) => <NoteField value={field.value} onChange={field.onChange} />} />
+    </FormScreen>
+  )
+}
+
+/** Donner Premium à la main : une durée, sans défaut. */
+export function GrantPremiumPage() {
+  const t = useT()
+  return (
+    <PlayerDecision title={t('moderation.grantPremium')} action="GRANT_PREMIUM" premium>
+      {(props) => <PremiumGrant {...props} />}
+    </PlayerDecision>
+  )
+}
+
+function PremiumGrant({ file, name, back }: DecisionProps) {
+  const t = useT()
+  const grantPremium = useGrantPremium(file.account.userId)
+  const { pending, decide } = useDecision('moderation.grantPremiumError')
+  const { control, formState, handleSubmit } = useForm<GrantPremiumInput, unknown, GrantPremiumValues>({ resolver: zodResolver(grantPremiumSchema), mode: 'onChange' })
+  const submit = handleSubmit((values) =>
+    decide(
+      () => grantPremium(values),
+      () => {
+        toast.success(t('moderation.grantPremiumDone'))
+        back()
+      },
+    ),
+  )
+  return (
+    <FormScreen
+      title={t('moderation.grantPremium')}
+      subtitle={name}
+      back={t('premium.title')}
+      onBack={back}
+      footer={
+        <Button full size="L" disabled={!formState.isValid} loading={pending} onClick={() => void submit()}>
+          {t('moderation.grantPremium')}
+        </Button>
+      }
+    >
+      <p className="jo-type-callout m-0 text-pretty text-jo-muted">{t(file.currentSuspension ? 'moderation.grantPremiumSuspendedText' : 'moderation.grantPremiumText')}</p>
+      <section className="grid gap-3">
+        <SectionHeader title={t('moderation.duration')} />
+        <Controller
+          control={control}
+          name="duration"
+          render={({ field }) => (
+            <div className="flex flex-wrap gap-2">
+              {PREMIUM_DURATIONS.map(({ value, label }) => (
+                <Chip key={value} selected={field.value === value} onClick={() => field.onChange(value)}>
+                  {t(label)}
+                </Chip>
+              ))}
+            </div>
+          )}
+        />
+      </section>
+    </FormScreen>
+  )
+}
+
+/** Retirer Premium avant son terme. */
+export function RevokePremiumPage() {
+  const t = useT()
+  return (
+    <PlayerDecision title={t('moderation.revokePremium')} action="REVOKE_PREMIUM" premium>
+      {(props) => <PremiumRevocation {...props} />}
+    </PlayerDecision>
+  )
+}
+
+function PremiumRevocation({ file, name, back }: DecisionProps) {
+  const t = useT()
+  const language = useLanguageStore((state) => state.language)
+  const revokePremium = useRevokePremium(file.account.userId)
+  const { pending, decide } = useDecision('moderation.revokePremiumError')
+  const { control, formState, handleSubmit } = useForm({ resolver: zodResolver(revokePremiumSchema), mode: 'onChange', defaultValues: { note: '' } })
+  const submit = handleSubmit((values) =>
+    decide(
+      () => revokePremium(values),
+      () => {
+        toast.success(t('moderation.revokePremiumDone'))
+        back()
+      },
+    ),
+  )
+  return (
+    <FormScreen
+      title={t('moderation.revokePremium')}
+      subtitle={name}
+      back={t('premium.title')}
+      onBack={back}
+      footer={
+        <Button full size="L" variant="tinted" tone="destructive" disabled={!formState.isValid} loading={pending} onClick={() => void submit()}>
+          {t('moderation.revokePremium')}
+        </Button>
+      }
+    >
+      {file.currentPremium && <p className="jo-type-callout m-0 text-pretty text-jo-muted">{premiumRevocationText(file.currentPremium, t, language)}</p>}
       <Controller control={control} name="note" render={({ field }) => <NoteField value={field.value} onChange={field.onChange} />} />
     </FormScreen>
   )

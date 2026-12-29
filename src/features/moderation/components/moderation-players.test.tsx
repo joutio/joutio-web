@@ -6,10 +6,10 @@ import { ModerationPlayerPage } from './moderation-player-page'
 import { ModerationPlayerPastPage } from './moderation-player-past-page'
 import { ModerationPlayerReportsPage } from './moderation-player-reports-page'
 import { ModerationPlayersPage } from './moderation-players-page'
-import { CloseReportsPage, ReinstatePlayerPage, SuspendPlayerPage } from './player-decision-pages'
+import { CloseReportsPage, GrantPremiumPage, ReinstatePlayerPage, RevokePremiumPage, SuspendPlayerPage } from './player-decision-pages'
 
 const read = vi.hoisted(() => ({ players: vi.fn(), reports: vi.fn() }))
-const decided = vi.hoisted(() => ({ suspend: vi.fn(), reinstate: vi.fn(), close: vi.fn() }))
+const decided = vi.hoisted(() => ({ suspend: vi.fn(), reinstate: vi.fn(), close: vi.fn(), grant: vi.fn(), revoke: vi.fn() }))
 const served = vi.hoisted(() => ({ file: {} as Partial<StaffPlayerScreen>, empty: false }))
 
 const card = (playerId: string, pseudonym: string) => ({ playerId, pseudonym, avatar: null, premium: false, suspended: false })
@@ -20,6 +20,7 @@ const account: AdminUserRow['account'] = {
   suspendedUntil: null,
   createdAt: '2026-10-12T10:00:00Z',
   protectedAccount: false,
+  staff: false,
   openReports: 1,
   totalReports: 2,
   lastReportedAt: '2026-12-01T10:00:00Z',
@@ -70,6 +71,8 @@ vi.mock('@joutio/client/moderation', async (original) => {
     },
     useSuspendPlayer: () => decided.suspend,
     useReinstatePlayer: () => decided.reinstate,
+    useGrantPremium: () => decided.grant,
+    useRevokePremium: () => decided.revoke,
     useClosePlayerReports: (...target: unknown[]) => (values: unknown) => decided.close(...target, values),
     useStaffPlayerScreen: () => ({ data: file(), isError: false }),
     useStaffPlayerReportsScreen: (userId: string, filters: { closed: boolean }) => {
@@ -102,6 +105,9 @@ function open(path: string) {
       { path: '/moderation/players/:userId', element: <ModerationPlayerPage /> },
       { path: '/moderation/players/:userId/reports', element: <ModerationPlayerReportsPage /> },
       { path: '/moderation/players/:userId/suspensions', element: <ModerationPlayerPastPage past="suspensions" /> },
+      { path: '/moderation/players/:userId/premium', element: <ModerationPlayerPastPage past="premium" /> },
+      { path: '/moderation/players/:userId/premium/grant', element: <GrantPremiumPage /> },
+      { path: '/moderation/players/:userId/premium/revocation', element: <RevokePremiumPage /> },
       { path: '/moderation/players/:userId/suspension', element: <SuspendPlayerPage /> },
       { path: '/moderation/players/:userId/reinstatement', element: <ReinstatePlayerPage /> },
       { path: '/moderation/players/:userId/reports/closure', element: <CloseReportsPage /> },
@@ -123,6 +129,8 @@ describe('Modération › Joueurs', () => {
     decided.suspend.mockReset().mockResolvedValue({ reportsLeft: false })
     decided.reinstate.mockReset().mockResolvedValue(undefined)
     decided.close.mockReset().mockResolvedValue(undefined)
+    decided.grant.mockReset().mockResolvedValue(undefined)
+    decided.revoke.mockReset().mockResolvedValue(undefined)
   })
   afterEach(cleanup)
 
@@ -260,6 +268,48 @@ describe('Modération › Joueurs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Réactiver' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Réactiver le joueur' }))
     await waitFor(() => expect(decided.reinstate).toHaveBeenCalledWith({ note: '' }))
+  })
+
+  it('filters the staff, and the file tells the role', async () => {
+    const router = open('/moderation/players')
+    fireEvent.click(screen.getByRole('button', { name: 'Staff' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?staff=1'))
+    expect(read.players).toHaveBeenLastCalledWith({ sort: 'RECENT', staff: true })
+    cleanup()
+    served.file = { account: { ...account, staff: true } }
+    open('/moderation/players/u1')
+    expect(screen.getByText('Rôle')).toBeTruthy()
+    expect(screen.getByText('Staff')).toBeTruthy()
+  })
+
+  it('gives Premium from its page, even without history, once a duration is chosen', async () => {
+    served.file = { actions: ['SUSPEND', 'GRANT_PREMIUM'] }
+    const router = open('/moderation/players/u1')
+    fireEvent.click(screen.getByRole('button', { name: /^Premium/ }))
+    expect(await screen.findByText('Jamais eu Premium')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Donner Premium' }))
+    const submit = await screen.findByRole<HTMLButtonElement>('button', { name: 'Donner Premium' })
+    expect(submit.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: '7 jours' }))
+    await waitFor(() => expect(submit.disabled).toBe(false))
+    fireEvent.click(submit)
+    await waitFor(() => expect(decided.grant).toHaveBeenCalledWith({ duration: 'WEEK' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1/premium'))
+  })
+
+  it('removes the current Premium with a note, and never opens a decision the server refuses', async () => {
+    const premium = { premiumId: 'pr1', source: 'MANUAL', grantedAt: '2026-12-01T10:00:00Z', premiumUntil: null, revokedAt: null, revocationNote: null } as unknown as StaffPlayerScreen['premiums'][number]
+    served.file = { currentPremium: premium, premiums: [premium], actions: ['REVOKE_PREMIUM'] }
+    open('/moderation/players/u1/premium/revocation')
+    expect(screen.getByText(/^Son droit \(sans limite\)/)).toBeTruthy()
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Fin du test' } })
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Retirer Premium' })
+    await waitFor(() => expect(submit.disabled).toBe(false))
+    fireEvent.click(submit)
+    await waitFor(() => expect(decided.revoke).toHaveBeenCalledWith({ note: 'Fin du test' }))
+    cleanup()
+    const router = open('/moderation/players/u1/premium/grant')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1'))
   })
 
   it('keeps nothing of a deleted account, and an empty page leads back to the file', async () => {

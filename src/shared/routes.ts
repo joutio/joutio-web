@@ -97,6 +97,9 @@ export const ROUTES = {
   /** Les décisions prises sur un joueur, un écran chacune. */
   moderationSuspension: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/suspension`,
   moderationReinstatement: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/reinstatement`,
+  /** Donner ou retirer Premium, depuis la page Premium du dossier. */
+  moderationPremiumGrant: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/premium/grant`,
+  moderationPremiumRevocation: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/premium/revocation`,
   moderationReportsClosure: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/reports/closure`,
   moderationReportClosure: ({ targetUserId, threadId, reportId }: { targetUserId: string; threadId: string; reportId: string }) =>
     `/moderation/players/${encodeURIComponent(targetUserId)}/reports/${encodeURIComponent(threadId)}/${encodeURIComponent(reportId)}/closure`,

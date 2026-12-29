@@ -25,6 +25,7 @@ export function usePlayerFilters() {
       reasons: MODERATION_PLAYER_REASONS.filter((reason) => reasons.includes(reason)),
       state: MODERATION_PLAYER_STATES.find(({ value }) => value === params.get('state'))?.value ?? NO_MODERATION_PLAYER_FILTER.state,
       premium: params.has('premium'),
+      staff: params.has('staff'),
     }
     return { filter, sort: MODERATION_PLAYER_SORTS.find(({ value }) => value === params.get('sort'))?.value ?? DEFAULT_SORT }
   }, [params])
@@ -35,6 +36,7 @@ export function usePlayerFilters() {
         ...(next.reasons.length > 0 && { reasons: next.reasons.join(',') }),
         ...(next.state !== NO_MODERATION_PLAYER_FILTER.state && { state: next.state }),
         ...(next.premium && { premium: '1' }),
+        ...(next.staff && { staff: '1' }),
         ...(nextSort !== DEFAULT_SORT && { sort: nextSort }),
       },
       { replace: true },

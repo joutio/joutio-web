@@ -9,7 +9,7 @@ import {
   useModerationPlayersScreen,
   type AdminUserRow,
 } from '@joutio/client/moderation'
-import { ArrowsDownUpIcon, CheckCircleIcon, CrownSimpleIcon, FlagIcon, MagnifyingGlassIcon, ProhibitIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, CheckCircleIcon, CrownSimpleIcon, FlagIcon, MagnifyingGlassIcon, ProhibitIcon, ShieldCheckIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
@@ -166,6 +166,9 @@ export function ModerationPlayersPage() {
         </Chip>
         <Chip icon={CrownSimpleIcon} selected={filter.premium} className="flex-none" onClick={() => changeFilter({ ...filter, premium: !filter.premium })}>
           {t('premium.title')}
+        </Chip>
+        <Chip icon={ShieldCheckIcon} selected={filter.staff} className="flex-none" onClick={() => changeFilter({ ...filter, staff: !filter.staff })}>
+          {t('moderation.staff')}
         </Chip>
       </div>
       <div className="flex items-center justify-between gap-2 px-4 pt-2 pb-3">
