@@ -91,6 +91,8 @@ export const ROUTES = {
   /** Modération, pour le staff (`moderation.md`). */
   moderation: '/moderation',
   moderationPlayers: '/moderation/players',
+  moderationMedia: '/moderation/media',
+  moderationMediaObject: (key: string) => `/moderation/media/object?key=${encodeURIComponent(key)}`,
   moderationPlayer: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}`,
   /** Ses signalements : à traiter par défaut, absent de l'adresse. */
   moderationPlayerReports: (userId: string, closed = false) => `/moderation/players/${encodeURIComponent(userId)}/reports${closed ? '?closed=1' : ''}`,

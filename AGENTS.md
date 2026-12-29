@@ -87,6 +87,7 @@ Routes notables :
   reste monté) ;
 - `/me/reports/:reportId` : signalement ouvert depuis une notification, remplacé par les Signalements de sa question ;
 - `/moderation`, `/moderation/players[/:userId[/{reports,suspensions,premium}]]`, et une décision par écran sous `/moderation/players/:userId/` (`suspension`, `reinstatement`, `premium/grant`, `premium/revocation` (Premium se donne et se retire ici, jamais sur mobile), `reports/closure`, `reports/:threadId/:reportId/closure`, ouvertes selon les `actions` du dossier) : staff seul, chargées à la demande ; un autre compte revient à l'Accueil ;
+- `/moderation/media` (filtres et tri dans l'adresse) et `/moderation/media/object?key=` : les images stockées, staff seul ;
 - `/moderation/reports/:reportId` : joueur signalé ouvert depuis une notification, remplacé par son dossier ;
 - `/moderation/notices[/:noticeId[/decision]]` : contenus signalés comme illicites, staff seul ; `?topic=` : ceux d'un sujet, depuis Mon sujet ;
 - `/dev/ui` : vitrine du socle, en dev seulement.
