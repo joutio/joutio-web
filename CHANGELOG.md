@@ -1,3 +1,13 @@
+## [0.37.0](https://github.com/joutio/joutio-web/compare/v0.36.0...v0.37.0) (2026-12-29)
+
+### Features
+
+* **moderation:** delete a stored image ([19ddcd0](https://github.com/joutio/joutio-web/commit/19ddcd071a300be46a0bc690f32d3558f21b4122))
+
+### Bug Fixes
+
+* **rewards:** show the halo and play each entrance again ([feacd07](https://github.com/joutio/joutio-web/commit/feacd07f4081fbb27aaaeae3924cd740329d2500))
+
 ## [0.36.0](https://github.com/joutio/joutio-web/compare/v0.35.0...v0.36.0) (2026-12-29)
 
 ### Features
