@@ -18,7 +18,7 @@ interface RematchEnd {
 /**
  * Revanche depuis le résultat ([défis](docs/api/parties.md#défis)), comme le mobile : un défi lancé avec la partie
  * d'origine, suivi dans l'écran Défis. Il attend dans `sent` (son échéance vient du serveur) ; accepté, il passe dans
- * `accepted` et `AcceptedChallengeRuntime` ouvre le salon dès `ROOM_OPENED` (ou annonce `FAILED`). Sorti de `sent` sans
+ * `accepted` et `AcceptedChallengeRuntime` ouvre le salon dès `ROOM_OPENED`. Sorti de `sent` sans
  * être accepté, il a été refusé, ou il a expiré si son échéance est passée.
  */
 export function useRematchRequest({ opponentId, topicId, gameId }: { opponentId: string | null; topicId: string; gameId: string }) {
@@ -37,10 +37,7 @@ export function useRematchRequest({ opponentId, topicId, gameId }: { opponentId:
   // Transitions dérivées des listes de défis, ajustées pendant le rendu (aucun effet en cascade).
   if (challengeId !== null) {
     if (sent && sent !== waiting) setWaiting(sent)
-    else if (accepted?.status === 'FAILED') {
-      setChallengeId(null)
-      setWaiting(null)
-    } else if (!sent && !accepted && waiting) {
+    else if (!sent && !accepted && waiting) {
       setEnd({ kind: Date.parse(waiting.expiresAt) <= now ? 'expired' : 'refused', seq: (end?.seq ?? 0) + 1 })
       setChallengeId(null)
       setWaiting(null)

@@ -47,7 +47,6 @@ const TERMINAL: Partial<Record<RoomStatus, { title: MessageKey; text: MessageKey
 const FAILURE_TEXT: Record<RoomFailureKind, MessageKey> = {
   language: 'room.failedLanguageText',
   topic: 'room.failedTopicText',
-  timeout: 'room.failedTimeoutText',
   unknown: 'room.failedText',
 }
 
