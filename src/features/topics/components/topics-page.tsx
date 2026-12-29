@@ -14,7 +14,7 @@ import {
   type TopicScope,
   type TopicSort,
 } from '@joutio/client/topics'
-import { ArrowsDownUpIcon, HeartIcon, MagnifyingGlassIcon, PencilSimpleIcon, SealCheckIcon, ShieldCheckIcon, SlidersHorizontalIcon, SquaresFourIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, FlagIcon, HeartIcon, MagnifyingGlassIcon, PencilSimpleIcon, SealCheckIcon, ShieldCheckIcon, SlidersHorizontalIcon, SquaresFourIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
@@ -85,6 +85,7 @@ function StaffFiltersForm({ filter, onChange }: NonNullable<FiltersProps['staff'
       <SectionHeader title={t('topics.staff')} />
       <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
         <ListRow icon={ShieldCheckIcon} label={t('workshop.todo')} control="toggle" on={filter.todo} onToggle={() => onChange({ ...filter, todo: !filter.todo })} />
+        <ListRow icon={FlagIcon} label={t('topics.reported')} control="toggle" on={filter.reported} onToggle={() => onChange({ ...filter, reported: !filter.reported })} />
         <ListRow icon={SealCheckIcon} label={t('topics.official')} control="toggle" on={filter.official} onToggle={() => onChange({ ...filter, official: !filter.official })} last />
       </div>
       <RadioGroup label={t('topics.state')} className="overflow-hidden rounded-jo-lg bg-jo-raised">
@@ -180,7 +181,7 @@ function Loading({ columns }: { columns: number }) {
   )
 }
 
-type ListedTopic = TopicItem & Partial<Pick<StaffTopicItem, 'status' | 'todo'>>
+type ListedTopic = TopicItem & Partial<Pick<StaffTopicItem, 'status' | 'todo' | 'notices'>>
 
 /**
  * Sujets (`design/specs/screens/sujets.md`, lab `/screens/sujets?view=compact`) : barre fixe avec recherche et
@@ -216,7 +217,7 @@ export function TopicsPage() {
   const topics = useMemo(() => {
     if (failed) return []
     const found: ListedTopic[] = staff
-      ? contentOfPages(every.data?.pages, (page) => page.topics).map(({ topic, status, todo }) => ({ ...topic, status, todo }))
+      ? contentOfPages(every.data?.pages, (page) => page.topics).map(({ topic, status, todo, notices }) => ({ ...topic, status, todo, notices }))
       : contentOfPages(catalog.data?.pages, (page) => page.topics)
     return [...new Map(found.map((topic) => [topic.topicId, topic])).values()]
   }, [staff, every.data, catalog.data, failed])
@@ -234,7 +235,7 @@ export function TopicsPage() {
     change(NO_STAFF_TOPIC_FILTER)
   }
   // Rien n'attend : ni un autre mot ni d'autres filtres n'y changeraient rien.
-  const nothingToDo = staff && filter.todo && !search && selected.length === 0 && scope === 'ALL'
+  const nothingToDo = staff && (filter.todo || filter.reported) && !search && selected.length === 0 && scope === 'ALL'
   /** Un brouillon ou un sujet fermé n'a pas de fiche publique : le staff l'ouvre dans Mon sujet. */
   const open = ({ topicId, status = 'PUBLISHED' }: ListedTopic) =>
     status === 'PUBLISHED' ? void navigate(ROUTES.topic(topicId)) : void navigate(ROUTES.myTopic(topicId), { state: { from: 'topics' } })
@@ -292,6 +293,11 @@ export function TopicsPage() {
               {t('workshop.todo')}
             </Chip>
           )}
+          {staff && (
+            <Chip icon={FlagIcon} selected={filter.reported} className="flex-none" onClick={() => change({ ...filter, reported: !filter.reported })}>
+              {t('topics.reported')}
+            </Chip>
+          )}
           <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
             {t('home.all')}
           </Chip>
@@ -326,7 +332,7 @@ export function TopicsPage() {
             className="flex-1"
             icon={nothingToDo ? ShieldCheckIcon : MagnifyingGlassIcon}
             title={t(nothingToDo ? 'moderation.todoEmptyTitle' : 'topics.emptyTitle')}
-            description={t(nothingToDo ? 'topics.todoText' : 'topics.emptyText')}
+            description={t(nothingToDo ? (filter.reported ? 'topics.reportedText' : 'topics.todoText') : 'topics.emptyText')}
             action={
               <Button
                 onClick={() => {
@@ -350,6 +356,7 @@ export function TopicsPage() {
                 pictogram={topic.pictogramUrl ?? undefined}
                 image={topic.bannerUrl ?? undefined}
                 badge={topic.todo}
+                reports={topic.notices}
                 onClick={() => open(topic)}
               />
             ))}

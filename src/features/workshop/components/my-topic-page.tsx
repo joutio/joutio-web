@@ -270,7 +270,7 @@ export function MyTopicPage() {
             {manager && <ListRow icon={ShieldCheckIcon} label={t('workshop.moderation')} control="chevron" badge={data.moderationTodo} onClick={() => void navigate(ROUTES.topicModeration(topicId))} last />}
           </div>
         </section>
-        <StaffSection topicId={topicId} actions={data.actions} />
+        <StaffSection topicId={topicId} actions={data.actions} notices={data.openNotices} />
         {writer && own && (
           <section className="grid gap-3">
             <SectionHeader title={t('workshop.myQuestions')} />

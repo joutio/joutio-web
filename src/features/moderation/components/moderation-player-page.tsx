@@ -7,7 +7,7 @@ import {
   useStaffPlayerScreen,
   type StaffPlayerScreen,
 } from '@joutio/client/moderation'
-import { CalendarBlankIcon, CheckCircleIcon, CrownSimpleIcon, ProhibitIcon, ShieldCheckIcon, UserIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ArrowCounterClockwiseIcon, CalendarBlankIcon, CheckCircleIcon, ChecksIcon, CrownSimpleIcon, ProhibitIcon, ShieldCheckIcon, UserIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -61,6 +61,7 @@ function PlayerFile({ file }: { file: StaffPlayerScreen }) {
           <ListRow icon={CalendarBlankIcon} label={t('moderation.registered')} value={staffDate(account.createdAt, language)} control="value" last />
         </div>
       </div>
+      <PlayerDecisions file={file} />
       {openReports > 0 && (
         <section className="grid gap-3">
           <SectionHeader title={t(openReports > 1 ? 'moderation.fileTodoMany' : 'moderation.fileTodoOne', { count: openReports })} />
@@ -85,29 +86,32 @@ function PlayerFile({ file }: { file: StaffPlayerScreen }) {
   )
 }
 
-/** Ce que le serveur permet sur ce compte : clore ses signalements, le suspendre ou le réactiver. */
-function PlayerActions({ file }: { file: StaffPlayerScreen }) {
+/** Ce que le serveur permet sur ce compte, une ligne par décision : clore ses signalements, le suspendre ou le réactiver. */
+function PlayerDecisions({ file }: { file: StaffPlayerScreen }) {
   const t = useT()
   const navigate = useNavigate()
   const { actions, account, openReports } = file
+  const { userId } = account
+  const suspendable = actions.includes('SUSPEND')
+  const suspended = actions.includes('REINSTATE')
+  const closable = actions.includes('CLOSE_REPORTS')
+  if (!closable && !suspendable && !suspended) return null
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-2 px-4 py-2">
-      {actions.includes('CLOSE_REPORTS') && (
-        <Button full variant="gray" tone="neutral" onClick={() => void navigate(ROUTES.moderationReportsClosure(account.userId))}>
-          {t(openReports > 1 ? 'moderation.closeAll' : 'moderation.close')}
-        </Button>
-      )}
-      {actions.includes('REINSTATE') && (
-        <Button full onClick={() => void navigate(ROUTES.moderationReinstatement(account.userId))}>
-          {t('moderation.reactivate')}
-        </Button>
-      )}
-      {actions.includes('SUSPEND') && (
-        <Button full variant="tinted" tone="destructive" onClick={() => void navigate(ROUTES.moderationSuspension(account.userId))}>
-          {t('moderation.suspend')}
-        </Button>
-      )}
-    </div>
+    <section className="grid gap-3">
+      <SectionHeader title={t('moderation.decisions')} />
+      <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+        {closable && (
+          <ListRow
+            icon={ChecksIcon}
+            label={t(openReports > 1 ? 'moderation.closeReports' : 'moderation.closeReport', { count: openReports })}
+            onClick={() => void navigate(ROUTES.moderationReportsClosure(userId))}
+            last={!suspendable && !suspended}
+          />
+        )}
+        {suspended && <ListRow icon={ArrowCounterClockwiseIcon} label={t('moderation.reactivatePlayer')} onClick={() => void navigate(ROUTES.moderationReinstatement(userId))} last />}
+        {suspendable && <ListRow icon={ProhibitIcon} label={t('moderation.suspendPlayer')} destructive onClick={() => void navigate(ROUTES.moderationSuspension(userId))} last />}
+      </div>
+    </section>
   )
 }
 
@@ -162,7 +166,6 @@ export function ModerationPlayerPage() {
       subtitle={known?.account.email}
       badge={known?.profile?.player.premium ? <PremiumBadge size={22} /> : undefined}
       onBack={back}
-      bottomBar={known && known.actions.length > 0 ? <PlayerActions file={known} /> : undefined}
     >
       {content()}
     </Screen>

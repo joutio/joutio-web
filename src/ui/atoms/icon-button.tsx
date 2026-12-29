@@ -2,6 +2,7 @@ import { CircleNotchIcon, type Icon } from '@phosphor-icons/react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '../lib/cn'
+import { CountBadge } from './count-badge'
 import { buttonCompoundVariants, buttonVariantAxes } from './button-styles'
 
 const iconButtonStyles = cva(
@@ -62,16 +63,7 @@ export function IconButton({
       {badge === 'dot' && (
         <span className="absolute top-2.5 right-2.5 size-2 rounded-jo-full bg-jo-wrong ring-2 ring-jo-bg" />
       )}
-      {typeof badge === 'number' && badge > 0 && (
-        <span
-          className={cn(
-            'jo-type-caption absolute -top-0.5 -right-0.5 h-[18px] min-w-[18px] rounded-jo-full px-1 text-center leading-[18px] font-semibold ring-2',
-            'bg-jo-accent text-jo-on-accent ring-jo-bg',
-          )}
-        >
-          {badge > 9 ? '9+' : badge}
-        </span>
-      )}
+      {typeof badge === 'number' && <CountBadge count={badge} outlined className="absolute -top-0.5 -right-0.5" />}
     </button>
   )
 }

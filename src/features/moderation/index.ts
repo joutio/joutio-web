@@ -1,3 +1,6 @@
+export { ContentNoticePage } from './components/content-notice-page'
+export { ContentNoticesPage } from './components/content-notices-page'
+export { DecideNoticePage } from './components/decide-notice-page'
 export { ModerationHomePage } from './components/moderation-home-page'
 export { ModerationPlayerPage } from './components/moderation-player-page'
 export { ModerationPlayerPastPage } from './components/moderation-player-past-page'

@@ -22,7 +22,7 @@ export type StatProps = {
 export function Stat({ label, value, hint, tone = 'neutral', compact = false, className }: StatProps) {
   return (
     <div className={cn('grid min-w-0 content-start gap-1 rounded-jo-md bg-jo-surface p-3', compact && 'justify-items-center px-1 text-center', className)}>
-      <span className={cn('jo-type-caption text-jo-muted', compact ? 'min-h-8' : 'truncate')}>{label}</span>
+      <span className={cn('jo-type-caption text-jo-muted', !compact && 'truncate')}>{label}</span>
       <strong className={cn('jo-type-numeric whitespace-nowrap', TONE_STYLES[tone])}>{value}</strong>
       {hint && <span className="jo-type-caption truncate text-jo-muted">{hint}</span>}
     </div>

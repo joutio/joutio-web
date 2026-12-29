@@ -8,12 +8,13 @@ export function useStaffFilter() {
   const filter = useMemo<StaffTopicFilter>(
     () => ({
       todo: params.has('todo'),
+      reported: params.has('reported'),
       official: params.has('official'),
       state: STAFF_TOPIC_STATES.find(({ value }) => value === params.get('state'))?.value ?? NO_STAFF_TOPIC_FILTER.state,
     }),
     [params],
   )
-  const change = ({ todo, official, state }: StaffTopicFilter) =>
-    setParams({ ...(todo && { todo: '1' }), ...(official && { official: '1' }), ...(state !== NO_STAFF_TOPIC_FILTER.state && { state }) }, { replace: true })
+  const change = ({ todo, reported, official, state }: StaffTopicFilter) =>
+    setParams({ ...(todo && { todo: '1' }), ...(reported && { reported: '1' }), ...(official && { official: '1' }), ...(state !== NO_STAFF_TOPIC_FILTER.state && { state }) }, { replace: true })
   return { filter, change }
 }

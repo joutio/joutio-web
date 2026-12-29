@@ -1,6 +1,7 @@
 import type React from 'react'
 import type { Icon } from '@phosphor-icons/react'
 import { cn } from '../lib/cn'
+import { CountBadge } from '../atoms/count-badge'
 import { useT } from '@/lib/i18n'
 
 export type BottomNavItem<K extends string> = {
@@ -47,11 +48,7 @@ export function BottomNav<K extends string>({ items, active, onChange, className
           >
             <IconComponent size={24} weight={isActive ? 'fill' : 'regular'} aria-hidden />
             <span className={cn('jo-type-caption', isActive && 'font-semibold')}>{label}</span>
-            {badge !== undefined && badge > 0 && (
-              <span className="jo-type-caption absolute top-[14px] left-[calc(50%+4px)] h-[18px] min-w-[18px] rounded-jo-full bg-jo-accent px-1 text-center leading-[18px] font-semibold text-jo-on-accent ring-2 ring-jo-bg">
-                {badge > 9 ? '9+' : badge}
-              </span>
-            )}
+            {badge !== undefined && <CountBadge count={badge} outlined className="absolute top-[14px] left-[calc(50%+4px)]" />}
           </button>
         )
       })}

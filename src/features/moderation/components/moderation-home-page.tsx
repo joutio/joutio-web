@@ -1,4 +1,4 @@
-import { UsersIcon } from '@phosphor-icons/react'
+import { FlagIcon, UsersIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
@@ -14,7 +14,8 @@ export function ModerationHomePage() {
     <Screen back={t('profile.settings')} title={t('moderation.title')} onBack={back}>
       <div className="px-4 pt-2 pb-8">
         <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-          <ListRow icon={UsersIcon} label={t('search.players')} control="chevron" onClick={() => void navigate(ROUTES.moderationPlayers)} last />
+          <ListRow icon={UsersIcon} label={t('search.players')} control="chevron" onClick={() => void navigate(ROUTES.moderationPlayers)} />
+          <ListRow icon={FlagIcon} label={t('moderation.notices')} control="chevron" onClick={() => void navigate(ROUTES.moderationNotices())} last />
         </div>
       </div>
     </Screen>

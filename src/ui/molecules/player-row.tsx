@@ -2,6 +2,7 @@ import { CaretRightIcon, CircleNotchIcon, type Icon } from '@phosphor-icons/reac
 import type { ButtonHTMLAttributes } from 'react'
 import { useT } from '@/lib/i18n'
 import { cn } from '../lib/cn'
+import { CountBadge } from '../atoms/count-badge'
 import { tierColor } from '../lib/tokens'
 import type { TierCode } from '../tokens.generated'
 import { Avatar, type AvatarProps } from '../atoms/avatar'
@@ -96,15 +97,7 @@ export function PlayerRow({
           {sub && <span className="jo-type-caption truncate text-jo-muted">{sub}</span>}
         </span>
         {trail && <span className="jo-type-callout flex-none font-mono font-semibold">{trail}</span>}
-        {reports > 0 && (
-          <span
-            role="img"
-            aria-label={t(reports > 1 ? 'moderation.fileTodoMany' : 'moderation.fileTodoOne', { count: reports })}
-            className="jo-type-caption grid h-5 min-w-5 flex-none place-items-center rounded-jo-full bg-jo-wrong px-1.5 font-semibold text-jo-on-wrong"
-          >
-            {reports > 99 ? '99+' : reports}
-          </span>
-        )}
+        <CountBadge count={reports} tone="wrong" max={99} label={t(reports > 1 ? 'moderation.fileTodoMany' : 'moderation.fileTodoOne', { count: reports })} />
         {loading ? (
           <CircleNotchIcon size={20} className="jo-spin flex-none text-jo-muted" aria-hidden />
         ) : (

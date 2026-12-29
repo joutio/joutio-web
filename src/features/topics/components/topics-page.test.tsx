@@ -9,8 +9,8 @@ const read = vi.hoisted(() => ({ staff: vi.fn(), player: vi.fn() }))
 const served = vi.hoisted(() => ({ empty: false }))
 const topic = (topicId: string, name: string) => ({ topicId, name, category: 'HISTORY', bannerUrl: null, pictogramUrl: null, official: true }) as const
 const every: StaffTopicItem[] = [
-  { topic: topic('t1', 'Rome'), status: 'PUBLISHED', closed: false, todo: 3 },
-  { topic: topic('t2', 'Sparte'), status: 'DRAFT', closed: true, todo: 0 },
+  { topic: topic('t1', 'Rome'), status: 'PUBLISHED', closed: false, todo: 3, notices: 0 },
+  { topic: topic('t2', 'Sparte'), status: 'DRAFT', closed: true, todo: 0, notices: 0 },
 ]
 const answer = (content: unknown[]) => ({ data: { pages: [{ universes: [{ category: 'HISTORY', count: 2 }], topics: { content, totalElements: content.length } }] }, isPending: false, isError: false, isSuccess: true, hasNextPage: false })
 

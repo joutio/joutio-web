@@ -1,6 +1,7 @@
 import { CaretRightIcon, CheckCircleIcon, CircleIcon, CircleNotchIcon, RadioButtonIcon, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { cn } from '../lib/cn'
+import { CountBadge } from '../atoms/count-badge'
 import { SwitchTrack } from '../atoms/switch'
 import { useT } from '@/lib/i18n'
 
@@ -14,6 +15,8 @@ export type ListRowProps = {
   value?: string
   /** Traitements en attente, avec `chevron` : pastille `accent` (`9+` au-delà de 9), comme `TopicRow`. Absente à 0. */
   badge?: number
+  /** Signalements à traiter, avec `chevron` : la même pastille en rouge, comme `PlayerRow` et `TopicTile`. Staff seulement. */
+  reports?: number
   on?: boolean
   destructive?: boolean
   strong?: boolean
@@ -46,6 +49,7 @@ export function ListRow({
   control = 'chevron',
   value,
   badge,
+  reports,
   on = false,
   destructive = false,
   strong = false,
@@ -82,12 +86,8 @@ export function ListRow({
       {!loading && control === 'chevron' && (
         <span className="jo-type-body flex min-w-0 items-center gap-1 text-jo-muted">
           {value && <span className="truncate">{value}</span>}
-          {badge !== undefined && badge > 0 && (
-            <span className="jo-type-caption grid h-5 min-w-5 flex-none place-items-center rounded-jo-full bg-jo-accent px-1.5 font-semibold text-jo-on-accent">
-              <span aria-hidden>{badge > 9 ? '9+' : badge}</span>
-              <span className="sr-only">{t('ds.toHandle', { count: badge })}</span>
-            </span>
-          )}
+          {badge !== undefined && <CountBadge count={badge} label={t('ds.toHandle', { count: badge })} />}
+          {reports !== undefined && <CountBadge count={reports} tone="wrong" label={t(reports > 1 ? 'moderation.fileTodoMany' : 'moderation.fileTodoOne', { count: reports })} />}
           <CaretRightIcon size={14} className="flex-none" aria-hidden />
         </span>
       )}

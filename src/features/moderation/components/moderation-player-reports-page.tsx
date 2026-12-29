@@ -6,7 +6,7 @@ import {
   useStaffPlayerScreen,
 } from '@joutio/client/moderation'
 import type { PlayerReportReason } from '@joutio/client/player'
-import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { CheckCircleIcon, ChecksIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -14,7 +14,7 @@ import { errorText } from '@/shared/error'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { Button, Chip, EmptyState, FeedFooter, Screen, Segmented, Skeleton } from '@/ui'
+import { Button, Chip, EmptyState, FeedFooter, ListRow, Screen, Segmented, Skeleton } from '@/ui'
 import { PlayerReports } from './player-reports'
 
 type Tab = 'open' | 'closed'
@@ -73,6 +73,17 @@ export function ModerationPlayerReportsPage() {
     if (reports.length === 0) return <EmptyState className="flex-1" icon={CheckCircleIcon} title={t(tab === 'open' ? 'moderation.todoEmptyTitle' : 'moderation.noHandledReport')} />
     return (
       <div className="px-4 pt-2 pb-8">
+        {/* Tous ceux qui attendent, quel que soit le motif affiché. */}
+        {file && closable && tab === 'open' && (
+          <div className="mb-4 overflow-hidden rounded-jo-lg bg-jo-surface">
+            <ListRow
+              icon={ChecksIcon}
+              label={t(file.openReports > 1 ? 'moderation.closeReports' : 'moderation.closeReport', { count: file.openReports })}
+              onClick={() => void navigate(ROUTES.moderationReportsClosure(userId), { state: { from: 'reports' } })}
+              last
+            />
+          </div>
+        )}
         <PlayerReports reports={reports} pseudonym={pseudonym} closable={closable} from="reports" />
         <FeedFooter {...feedFooterProps(list)} endLabel={t('workshop.reportsEnd')} />
       </div>
@@ -85,16 +96,6 @@ export function ModerationPlayerReportsPage() {
       title={t('workshop.reports')}
       subtitle={pseudonym}
       onBack={back}
-      bottomBar={
-        // Tous ceux qui attendent, quel que soit le motif affiché.
-        file && closable && tab === 'open' ? (
-          <div className="grid px-4 py-2">
-            <Button full variant="gray" tone="neutral" onClick={() => void navigate(ROUTES.moderationReportsClosure(userId), { state: { from: 'reports' } })}>
-              {t(file.openReports > 1 ? 'moderation.closeReports' : 'moderation.closeReport', { count: file.openReports })}
-            </Button>
-          </div>
-        ) : undefined
-      }
       sticky={
         <div className="grid gap-3 px-4 py-2">
           <Segmented

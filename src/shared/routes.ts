@@ -15,6 +15,8 @@ export type SettingsPage = 'account' | 'privacy' | 'notifications' | 'game' | 'd
 export type PlayerPast = 'suspensions' | 'premium'
 export const PLAYER_PASTS: readonly PlayerPast[] = ['suspensions', 'premium']
 
+const ofTopic = (topicId?: string) => (topicId ? `?topic=${encodeURIComponent(topicId)}` : '')
+
 export const ROUTES = {
   home: '/',
   topics: '/topics',
@@ -103,6 +105,10 @@ export const ROUTES = {
   moderationReportsClosure: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}/reports/closure`,
   moderationReportClosure: ({ targetUserId, threadId, reportId }: { targetUserId: string; threadId: string; reportId: string }) =>
     `/moderation/players/${encodeURIComponent(targetUserId)}/reports/${encodeURIComponent(threadId)}/${encodeURIComponent(reportId)}/closure`,
+  /** Les contenus signalés comme illicites, ou ceux d'un seul sujet, ouverts depuis Mon sujet. */
+  moderationNotices: (topicId?: string) => `/moderation/notices${ofTopic(topicId)}`,
+  moderationNotice: (noticeId: string, topicId?: string) => `/moderation/notices/${encodeURIComponent(noticeId)}${ofTopic(topicId)}`,
+  moderationNoticeDecision: (noticeId: string, topicId?: string) => `/moderation/notices/${encodeURIComponent(noticeId)}/decision${ofTopic(topicId)}`,
   premium: '/premium',
   notifications: '/notifications',
   search: '/search',

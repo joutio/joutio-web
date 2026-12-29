@@ -1,6 +1,7 @@
 import { useState, type ButtonHTMLAttributes } from 'react'
 import { CategoryIcon } from '../atoms/category-icon'
 import { cn } from '../lib/cn'
+import { CountBadge } from '../atoms/count-badge'
 import { categoryColor } from '../lib/tokens'
 import type { CategoryCode } from '../tokens.generated'
 import { TopicName } from './topic-name'
@@ -17,6 +18,8 @@ export type TopicTileProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   image?: string
   /** Questions à traiter, sur le coin du visuel : staff seulement. Absente à 0, « 9+ » au-delà de 9. */
   badge?: number
+  /** Signalements du sujet à traiter, sur l'autre coin, en rouge : staff seulement. Même règle de compte. */
+  reports?: number
 }
 
 /**
@@ -30,14 +33,14 @@ export type TopicTileProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  * aux coins, visible en thème sombre. Sans image, la couleur remplit le cadre. L'image cachée ne sert qu'à détecter
  * l'échec du chargement.
  */
-export function TopicTile({ title, official, category, pictogram, image, badge = 0, className, type = 'button', ...props }: TopicTileProps) {
+export function TopicTile({ title, official, category, pictogram, image, badge = 0, reports = 0, className, type = 'button', ...props }: TopicTileProps) {
   const t = useT()
   const [failed, setFailed] = useState<readonly string[]>([])
   const source = [pictogram, image].find((url): url is string => Boolean(url) && !failed.includes(url as string))
   return (
     <button
       type={type}
-      aria-label={badge > 0 ? `${title}, ${t('ds.toHandle', { count: badge })}` : title}
+      aria-label={[title, badge > 0 && t('ds.toHandle', { count: badge }), reports > 0 && t(reports > 1 ? 'ds.topicReportsMany' : 'ds.topicReportsOne', { count: reports })].filter(Boolean).join(', ')}
       className={cn('jo-transition jo-focus grid min-w-0 w-full cursor-pointer justify-items-center gap-[var(--jo-space-3)] rounded-jo-md bg-transparent text-jo-text jo-pressed:scale-[.98] disabled:cursor-default disabled:opacity-40', className)}
       {...props}
     >
@@ -55,9 +58,8 @@ export function TopicTile({ title, official, category, pictogram, image, badge =
         ) : (
           <CategoryIcon category={category} size={28} weight="fill" className="relative" />
         )}
-        {badge > 0 && (
-          <span className="jo-type-caption absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-jo-full bg-jo-accent px-1.5 font-semibold text-jo-on-accent ring-2 ring-jo-bg">{badge > 9 ? '9+' : badge}</span>
-        )}
+        <CountBadge count={reports} tone="wrong" outlined className="absolute -top-1.5 -left-1.5" />
+        <CountBadge count={badge} outlined className="absolute -top-1.5 -right-1.5" />
       </span>
       <span className="jo-type-callout relative min-h-[calc(var(--jo-type-callout-line-height)*2)] w-full">
         <TopicName title={title} official={official} />

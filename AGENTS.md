@@ -28,7 +28,7 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
 - **Onglets** (`Segmented`) : le nom seul, jamais un total ; `badge` dit qu'une action y attend le joueur. Le total se lit
   en tête de page (`ListSummary`), avec le tri à droite, choisi dans `SortSheet` (`shared/sort-sheet`).
 - **Actions du bas en barre basse** (`bottomBar`, `footer` de `FormScreen`), jamais une barre faite à la main ni
-  `bottomNav`. Exceptions du lab : Connexion, « Aucun adversaire trouvé », page 1 du Résultat.
+  `bottomNav`. Elle agit : ce qui ouvre un écran est une ligne de liste à chevron. Exceptions du lab : Connexion, « Aucun adversaire trouvé », page 1 du Résultat.
 - **Réglages** : ni description ni valeur en cours sur les lignes, hors E-mail et Version.
 - **Domaine, données et textes** : `@joutio/client` (pin exact) : écrans
   assemblés par le BFF, actions et temps réel, brouillons et schémas de l'atelier, et
@@ -87,6 +87,7 @@ Routes notables :
   reste monté) ;
 - `/me/reports/:reportId` : signalement ouvert depuis une notification, remplacé par les Signalements de sa question ;
 - `/moderation`, `/moderation/players[/:userId[/{reports,suspensions,premium}]]`, et une décision par écran sous `/moderation/players/:userId/` (`suspension`, `reinstatement`, `premium/grant`, `premium/revocation` (Premium se donne et se retire ici, jamais sur mobile), `reports/closure`, `reports/:threadId/:reportId/closure`, ouvertes selon les `actions` du dossier) : staff seul, chargées à la demande ; un autre compte revient à l'Accueil ;
+- `/moderation/notices[/:noticeId[/decision]]` : contenus signalés comme illicites, staff seul ; `?topic=` : ceux d'un sujet, depuis Mon sujet ;
 - `/dev/ui` : vitrine du socle, en dev seulement.
 
 ## Règles propres

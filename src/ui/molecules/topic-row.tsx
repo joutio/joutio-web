@@ -1,6 +1,7 @@
 import { CaretRightIcon, CircleIcon, CircleNotchIcon, RadioButtonIcon } from '@phosphor-icons/react'
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '../lib/cn'
+import { CountBadge } from '../atoms/count-badge'
 import { TopicVisual } from '../atoms/topic-visual'
 import type { CategoryCode } from '../tokens.generated'
 import { OfficialBadge } from '../atoms/premium-badge'
@@ -58,12 +59,7 @@ export function TopicRow({ title, official, category, pictogram, image, sub: own
         </span>
         <span className="jo-type-caption truncate text-jo-muted">{sub}</span>
       </span>
-      {badge !== undefined && badge > 0 && (
-        <span className="jo-type-caption grid h-5 min-w-5 flex-none place-items-center rounded-jo-full bg-jo-accent px-1.5 font-semibold text-jo-on-accent">
-          <span aria-hidden>{badge > 9 ? '9+' : badge}</span>
-          <span className="sr-only">{t('ds.toHandle', { count: badge })}</span>
-        </span>
-      )}
+      {badge !== undefined && <CountBadge count={badge} label={t('ds.toHandle', { count: badge })} />}
       {loading ? (
         <CircleNotchIcon size={20} className="jo-spin flex-none text-jo-muted" aria-hidden />
       ) : radio ? (

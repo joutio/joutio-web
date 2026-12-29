@@ -1,6 +1,7 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { cn } from '../lib/cn'
+import { CountBadge } from './count-badge'
 
 export type SegmentedOption<T extends string> = {
   value: T
@@ -88,18 +89,14 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
             data-state={option.state}
             onClick={() => onChange(option.value)}
             className={cn(
-              'jo-type-callout jo-transition jo-focus h-9 cursor-pointer rounded-jo-sm whitespace-nowrap jo-pressed:opacity-60',
+              'jo-type-callout jo-transition jo-focus inline-flex h-9 items-center justify-center gap-1.5 cursor-pointer rounded-jo-sm whitespace-nowrap jo-pressed:opacity-60',
               // Défilante : un onglet fait au moins le tiers du rail (comme les trois de l'Accueil) ; un libellé plus long garde sa largeur.
               'px-1.5', scrollable && 'min-w-max flex-[1_0_calc((100%_-_4px)/3)]',
               selected ? 'bg-jo-surface font-semibold text-jo-text' : 'text-jo-muted',
             )}
           >
             {option.label}
-            {!!option.badge && (
-              <span className="jo-type-caption ml-1.5 inline-block h-[18px] min-w-[18px] rounded-jo-full bg-jo-accent px-1 text-center align-middle leading-[18px] font-semibold text-jo-on-accent">
-                {option.badge > 9 ? '9+' : option.badge}
-              </span>
-            )}
+            {option.badge !== undefined && <CountBadge count={option.badge} />}
           </button>
         )
       })}

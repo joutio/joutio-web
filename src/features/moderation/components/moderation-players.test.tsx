@@ -138,7 +138,7 @@ describe('Modération › Joueurs', () => {
     const router = open('/moderation/players')
     expect(read.players).toHaveBeenLastCalledWith({ sort: 'RECENT' })
     expect(screen.getByText('sofia@exemple.fr')).toBeTruthy()
-    expect(screen.getByRole('img', { name: '1 signalement à traiter' })).toBeTruthy()
+    expect(screen.getByText('1 signalement à traiter')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'À traiter' }))
     fireEvent.click(screen.getByRole('button', { name: 'Suspendus' }))
@@ -225,7 +225,7 @@ describe('Modération › Joueurs', () => {
 
   it('suspends once a reason and a duration are chosen, and closes the reports along', async () => {
     const router = open('/moderation/players/u1')
-    fireEvent.click(screen.getByRole('button', { name: 'Suspendre' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Suspendre le joueur' }))
     const send = await screen.findByRole('button', { name: 'Suspendre le joueur' })
     expect(send).toHaveProperty('disabled', true)
     fireEvent.click(screen.getByRole('button', { name: /Motif/ }))
@@ -264,8 +264,8 @@ describe('Modération › Joueurs', () => {
     served.file = { actions: ['REINSTATE'], openReports: 0, openReasons: [], latestReports: [] }
     const router = open('/moderation/players/u1/suspension')
     await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1'))
-    expect(screen.queryByRole('button', { name: 'Suspendre' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Réactiver' }))
+    expect(screen.queryByRole('button', { name: 'Suspendre le joueur' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Réactiver le joueur' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Réactiver le joueur' }))
     await waitFor(() => expect(decided.reinstate).toHaveBeenCalledWith({ note: '' }))
   })

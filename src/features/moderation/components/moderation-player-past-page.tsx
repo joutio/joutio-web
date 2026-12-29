@@ -7,21 +7,19 @@ import { ROUTES, type PlayerPast } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { Button, EmptyState, ListRow, Screen, Skeleton } from '@/ui'
 
-/** Donner ou retirer Premium (`moderation.md` § 5), sur le web seulement : l'app mobile n'a aucun bouton, à cause des stores. */
-function PremiumAction({ file }: { file: StaffPlayerScreen }) {
+const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
+
+/** Donner ou retirer Premium (`moderation.md` § 5), sur le web seulement : l'app mobile n'en propose rien, à cause des stores. */
+function PremiumDecision({ file }: { file: StaffPlayerScreen }) {
   const t = useT()
   const navigate = useNavigate()
   const { userId } = file.account
   return (
-    <div className="grid px-4 py-2">
+    <div className={CARD}>
       {file.actions.includes('REVOKE_PREMIUM') ? (
-        <Button full variant="tinted" tone="destructive" onClick={() => void navigate(ROUTES.moderationPremiumRevocation(userId))}>
-          {t('moderation.revokePremium')}
-        </Button>
+        <ListRow icon={CrownSimpleIcon} label={t('moderation.revokePremium')} destructive onClick={() => void navigate(ROUTES.moderationPremiumRevocation(userId))} last />
       ) : (
-        <Button full onClick={() => void navigate(ROUTES.moderationPremiumGrant(userId))}>
-          {t('moderation.grantPremium')}
-        </Button>
+        <ListRow icon={CrownSimpleIcon} label={t('moderation.grantPremium')} onClick={() => void navigate(ROUTES.moderationPremiumGrant(userId))} last />
       )}
     </div>
   )
@@ -59,10 +57,18 @@ export function ModerationPlayerPastPage({ past }: { past: PlayerPast }) {
           <Skeleton shape="card" />
         </div>
       )
-    if (rows.length === 0) return <EmptyState className="flex-1" icon={CrownSimpleIcon} title={t('moderation.noPremium')} />
+    const decision = actionable && <PremiumDecision file={data} />
+    if (rows.length === 0)
+      return (
+        <>
+          <div className="px-4 pt-2">{decision}</div>
+          <EmptyState className="flex-1" icon={CrownSimpleIcon} title={t('moderation.noPremium')} />
+        </>
+      )
     return (
-      <div className="px-4 pt-2 pb-8">
-        <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+      <div className="grid gap-4 px-4 pt-2 pb-8">
+        {decision}
+        <div className={CARD}>
           {rows.map((row, index) => (
             <ListRow key={row.id} label={row.label} sub={row.sub} control="none" last={index === rows.length - 1} />
           ))}
@@ -71,7 +77,7 @@ export function ModerationPlayerPastPage({ past }: { past: PlayerPast }) {
     )
   }
   return (
-    <Screen back={t('moderation.file')} title={t(past === 'suspensions' ? 'moderation.suspensions' : 'premium.title')} subtitle={data?.profile?.player.pseudonym} onBack={back} bottomBar={actionable ? <PremiumAction file={data} /> : undefined}>
+    <Screen back={t('moderation.file')} title={t(past === 'suspensions' ? 'moderation.suspensions' : 'premium.title')} subtitle={data?.profile?.player.pseudonym} onBack={back}>
       {content()}
     </Screen>
   )
