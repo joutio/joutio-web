@@ -1,3 +1,9 @@
+## [0.28.0](https://github.com/joutio/joutio-web/compare/v0.27.0...v0.28.0) (2026-12-29)
+
+### Features
+
+* **moderation:** handle the reported questions of every topic ([c781282](https://github.com/joutio/joutio-web/commit/c7812820e806dd4e34d2554dae55ab534515987c))
+
 ## [0.27.0](https://github.com/joutio/joutio-web/compare/v0.26.0...v0.27.0) (2026-12-29)
 
 ### Features
