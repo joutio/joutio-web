@@ -81,6 +81,9 @@ export const ROUTES = {
   challenges: '/challenges',
   /** Onglet de Défis (`defis.md`) : Reçus par défaut, absent de l'URL. */
   challengesTab: (tab: ChallengesTab) => (tab === 'received' ? '/challenges' : `/challenges?tab=${tab}`),
+  /** Modération, pour le staff (`moderation.md`). */
+  moderation: '/moderation',
+  moderationTopics: '/moderation/topics',
   premium: '/premium',
   notifications: '/notifications',
   search: '/search',

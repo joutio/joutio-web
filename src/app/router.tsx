@@ -40,7 +40,11 @@ import {
   TopicTitlesPage,
 } from '@/features/workshop'
 import { AppFrame, AuthenticatedLayout, CallbackPage, LoginRedirect } from '@/features/shell'
+import { LoadingScreen } from '@/shared/loading-screen'
 import { PersonalRuntime } from './personal-runtime'
+
+/** Modération, chargée à la demande : seul le staff l'ouvre. */
+const moderation = () => import('@/features/moderation')
 
 /**
  * URLs de `design/specs/platforms/web.md` § 2 ; les 13 écrans du kit (web-kit § 6) sont portés.
@@ -118,6 +122,14 @@ export const router = createBrowserRouter([
               { path: '/me/topics/:topicId/moderation', element: <ModerationPage /> },
               { path: '/me/topics/:topicId/reports/:questionId', element: <QuestionReportsPage /> },
               { path: '/me/reports/:reportId', element: <ReportLinkPage /> },
+              {
+                lazy: async () => ({ Component: (await moderation()).StaffRoute }),
+                hydrateFallbackElement: <LoadingScreen />,
+                children: [
+                  { path: ROUTES.moderation, lazy: async () => ({ Component: (await moderation()).ModerationHomePage }) },
+                  { path: ROUTES.moderationTopics, lazy: async () => ({ Component: (await moderation()).ModerationTopicsPage }) },
+                ],
+              },
               { path: '/search', element: <SearchPage /> },
               { path: '/social', element: <SocialPage /> },
               { path: '/challenges', element: <ChallengesPage /> },
