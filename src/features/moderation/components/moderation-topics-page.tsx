@@ -1,7 +1,7 @@
 import { contentOfPages } from '@joutio/client/core'
 import { MODERATION_TOPIC_FILTERS, MODERATION_TOPIC_SORTS, moderationTopicSummary, useModerationTopicsScreen } from '@joutio/client/moderation'
 import type { TopicCategory } from '@joutio/client/topics'
-import { ArrowsDownUpIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, MagnifyingGlassIcon, ShieldCheckIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
@@ -133,6 +133,9 @@ export function ModerationTopicsPage() {
           }
         />
       )
+    // Rien n'attend : ni un autre mot ni d'autres filtres n'y changeraient rien.
+    if (items.length === 0 && filter === 'todo' && !search && categories.length === 0)
+      return <EmptyState className="flex-1" icon={ShieldCheckIcon} title={t('moderation.todoEmptyTitle')} description={t('moderation.todoEmptyText')} />
     if (items.length === 0)
       return (
         <EmptyState
@@ -164,7 +167,8 @@ export function ModerationTopicsPage() {
               pictogram={item.topic.pictogramUrl ?? undefined}
               image={item.topic.bannerUrl ?? undefined}
               sub={moderationTopicSummary(item, t)}
-              onClick={() => void navigate(ROUTES.myTopic(item.topic.topicId))}
+              badge={item.todo}
+              onClick={() => void navigate(ROUTES.myTopic(item.topic.topicId), { state: { from: 'moderation' } })}
               last={index === items.length - 1}
             />
           ))}

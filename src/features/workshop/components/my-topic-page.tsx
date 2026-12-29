@@ -14,7 +14,7 @@ import {
 } from '@joutio/client/workshop'
 import { FileDashedIcon, ListChecksIcon, ShieldCheckIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
@@ -32,6 +32,9 @@ const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
 type Sheet = 'universe' | 'image' | 'pictogram'
 
+/** L'écran d'où l'on vient, nommé par le retour ; sans lui, Mes sujets. */
+const BACK_LABEL = { moderation: 'nav.topics', topic: 'pending.topic' } as const
+
 /**
  * Mon sujet (`creation.md` § 1, `WorkshopTopicScreen`), comme le mobile : même page en brouillon et publié, sans bottom
  * nav. En-tête en parallaxe comme la Fiche sujet, statut (et rôle s'il n'est pas créateur) ; Sujet (nom FR/EN,
@@ -47,6 +50,8 @@ export function MyTopicPage() {
   const language = useLanguageStore((state) => state.language)
   const { topicId = '' } = useParams()
   const back = useBack(ROUTES.myTopics)
+  const from = (useLocation().state as { from?: keyof typeof BACK_LABEL } | null)?.from
+  const backLabel = t(from ? BACK_LABEL[from] : 'pending.creation')
   const screen = useWorkshopTopicScreen(topicId)
   const data = screen.data
   const quota = useCreationQuota()
@@ -84,7 +89,7 @@ export function MyTopicPage() {
                   {t('common.retry')}
                 </Button>
                 <Button variant="plain" tone="neutral" onClick={back}>
-                  {t('pending.creation')}
+                  {backLabel}
                 </Button>
               </div>
             }
@@ -102,7 +107,7 @@ export function MyTopicPage() {
   const category = data.category
   const draft = data.status === 'DRAFT'
   const can = (action: TopicAction) => data.actions.includes(action)
-  const manager = data.role === 'CREATOR' || data.role === 'ADMIN'
+  const manager = can('MODERATE')
   const writer = data.role === 'WRITER'
   const own = data.ownQuestions
   // Gel (`creation.md` § 3) : les lignes du sujet restent visibles mais ne s'ouvrent plus.
@@ -134,7 +139,7 @@ export function MyTopicPage() {
           variant: 'filled',
           tone: 'destructive',
           // Le dialog attend la réponse, puis l'écran se ferme.
-          onClick: () => remove.leave(() => deleteTopic.mutateAsync({ path }), () => void navigate(ROUTES.myTopics, { replace: true })),
+          onClick: () => remove.leave(() => deleteTopic.mutateAsync({ path }), back),
         },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
@@ -187,7 +192,7 @@ export function MyTopicPage() {
       image={data.bannerUrl ?? undefined}
       title={name}
       eyebrow={category ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
-      back={t('pending.creation')}
+      back={backLabel}
       onBack={back}
       intro={
         <div className="flex justify-start gap-2">

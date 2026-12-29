@@ -1,5 +1,5 @@
 import { useTopicScreen } from '@joutio/client/topics'
-import { CheckIcon, DotsThreeIcon, FlagIcon, HeartIcon, LightningIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { CheckIcon, DotsThreeIcon, FlagIcon, HeartIcon, LightningIcon, PencilSimpleIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { DuelSheet } from '@/features/play'
@@ -125,6 +125,9 @@ export function TopicPage() {
       onBack={back}
       actions={
         <>
+          {data && data.actions.length > 0 && (
+            <IconButton icon={PencilSimpleIcon} label={t('topic.edit')} media onClick={() => void navigate(ROUTES.myTopic(topicId), { state: { from: 'topic' } })} />
+          )}
           <IconButton icon={ShareNetworkIcon} label={t('profile.share')} media onClick={shareTopic} />
           {data && <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} />}
         </>

@@ -7,11 +7,13 @@ import { StaffRoute } from './staff-route'
 
 const session = vi.hoisted(() => ({ staff: true }))
 const read = vi.hoisted(() => vi.fn())
+const served = vi.hoisted(() => ({ empty: false }))
 const rome: ModerationTopicItem = {
   topic: { topicId: 't1', name: 'Rome', category: 'HISTORY', bannerUrl: null, pictogramUrl: null, official: true },
   status: 'PUBLISHED',
   closed: false,
   approvedQuestions: 52,
+  todo: 3,
   creatorPseudonym: null,
 }
 
@@ -20,7 +22,7 @@ vi.mock('@joutio/client/moderation', async (original) => ({
   ...(await original<typeof import('@joutio/client/moderation')>()),
   useModerationTopicsScreen: (filters: unknown) => {
     read(filters)
-    return { data: { pages: [{ content: [rome], totalElements: 1 }] }, isPending: false, isError: false, hasNextPage: false }
+    return { data: { pages: [served.empty ? { content: [], totalElements: 0 } : { content: [rome], totalElements: 1 }] }, isPending: false, isError: false, hasNextPage: false }
   },
 }))
 
@@ -41,6 +43,7 @@ describe('ModerationTopicsPage', () => {
   afterEach(() => {
     cleanup()
     session.staff = true
+    served.empty = false
   })
 
   it('opens on the official topics, and a filter asks for its own', () => {
@@ -58,10 +61,22 @@ describe('ModerationTopicsPage', () => {
     expect(read).toHaveBeenLastCalledWith({ q: undefined, categories: ['HISTORY'], sort: 'POPULAR', official: true })
   })
 
-  it('opens the topic of a row', async () => {
+  it('keeps the topics to handle, and says when there are none', () => {
+    served.empty = true
     open('/moderation/topics')
+    expect(screen.getByText('Aucun sujet trouvé')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'À traiter' }))
+    expect(read).toHaveBeenLastCalledWith({ q: undefined, categories: [], sort: 'UPDATED', todo: true })
+    expect(screen.getByText('Rien à traiter')).toBeTruthy()
+  })
+
+  it('opens the topic of a row, which counts what awaits', async () => {
+    const router = open('/moderation/topics')
+    expect(screen.getByText('3')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Rome.*Publié · 52 questions/ }))
     expect(await screen.findByText('Mon sujet')).toBeTruthy()
+    expect(router.state.location.state).toEqual({ from: 'moderation' })
   })
 
   it('sends an ordinary player back home', async () => {
