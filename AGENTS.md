@@ -25,6 +25,8 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
   en-tête. `Screen` : `title`, `back`, `actions`, `intro`, `sticky` (onglets, recherche), `header` pour un parcours
   plein écran ; `ParallaxScreen` reprend les mêmes noms. Aucun filet sous la barre ni sous un bloc collé : la barre et le
   bloc collé ont le fond de l'écran, opaque : aucun flou ni voile.
+- **Onglets** (`Segmented`) : le nom seul, jamais un total ; `badge` dit qu'une action y attend le joueur. Le total se lit
+  en tête de page (`ListSummary`), avec le tri à droite, choisi dans `SortSheet` (`shared/sort-sheet`).
 - **Actions du bas en barre basse** (`bottomBar`, `footer` de `FormScreen`), jamais une barre faite à la main ni
   `bottomNav`. Exceptions du lab : Connexion, « Aucun adversaire trouvé », page 1 du Résultat.
 - **Réglages** : ni description ni valeur en cours sur les lignes, hors E-mail et Version.
@@ -133,7 +135,7 @@ Routes notables :
   l'arène relit la partie (`refresh`) quand une transition serveur ou l'écho d'une
   réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, le suivi d'un défi accepté
   (`AcceptedChallengeRuntime`), la revanche reçue (`RematchHost`), la feuille Premium et le bandeau « Partie en cours ».
-- **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; compteurs de l'écran). Accepter =
+- **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; pastille sur Reçus). Accepter =
   `useAcceptChallenge` puis le salon que matchmaking ouvre (`useAcceptedChallengeStore.follow`, salon ouvert par
   `AcceptedChallengeRuntime`). Revanche : `useRematchRequest` (`useIssueChallenge`, puis `useSentChallenge`, échéance du
   serveur ; acceptée, suivie par `AcceptedChallengeRuntime`) ; reçue : `RematchHost` (`incomingRematch` de la coque).

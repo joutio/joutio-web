@@ -1,5 +1,6 @@
 import { contentOfPages } from '@joutio/client/core'
-import { useSocialScreen, type PlayerCard, type PlayerRowItem } from '@joutio/client/player'
+import { formatNumber } from '@joutio/client/core/i18n'
+import { useSocialScreen, type PlayerCard, type PlayerRowItem, type SocialSort } from '@joutio/client/player'
 import { SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -9,16 +10,22 @@ import { useChallengePlayer } from '@/features/play'
 import { presenceDot } from '@/features/player'
 import { TabNav } from '@/features/shell'
 import { TopicPickerSheet } from '@/features/topics'
-import { useT } from '@/lib/i18n'
+import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
+import { SortSheet, type SortOption } from '@/shared/sort-sheet'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Segmented, PlayerRow, Screen, Skeleton, TabPanel } from '@/ui'
+import { Button, EmptyState, FeedFooter, ListSummary, Segmented, PlayerRow, Screen, Skeleton, TabPanel } from '@/ui'
 import { errorText } from '@/shared/error'
 
 type Tab = 'following' | 'followers'
 type SocialList = ReturnType<typeof useSocialScreen>
+
+const SORTS: readonly SortOption<SocialSort>[] = [
+  { value: 'RECENT', label: 'social.sortRecent' },
+  { value: 'OLDEST', label: 'social.sortOldest' },
+]
 
 function Loading() {
   const t = useT()
@@ -52,8 +59,9 @@ function ContactRow({ item, last, onChallenge }: { item: PlayerRowItem; last: bo
   )
 }
 
-function Players({ tab, list, onChallenge }: { tab: Tab; list: SocialList; onChallenge: (player: PlayerCard) => void }) {
+function Players({ tab, list, sort, onSort, onChallenge }: { tab: Tab; list: SocialList; sort: string; onSort: () => void; onChallenge: (player: PlayerCard) => void }) {
   const t = useT()
+  const language = useLanguageStore((state) => state.language)
   const players = useMemo(() => contentOfPages(list.data?.pages, (page) => page.players), [list.data])
   if (list.isPending) return <Loading />
   if (list.isError && !list.isFetchNextPageError)
@@ -78,8 +86,12 @@ function Players({ tab, list, onChallenge }: { tab: Tab; list: SocialList; onCha
       />
     )
   }
+  const total = list.data?.pages[0]?.players.totalElements ?? 0
+  const one = tab === 'following' ? 'social.followingOne' : 'social.followerOne'
+  const many = tab === 'following' ? 'social.followingMany' : 'social.followerMany'
   return (
     <div className="px-4 pt-1 pb-8">
+      <ListSummary className="pb-4" count={t(total > 1 ? many : one, { count: formatNumber(total, language) })} sort={sort} onSort={onSort} />
       <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
         {players.map((item, index) => (
           <ContactRow key={item.player.playerId} item={item} onChallenge={onChallenge} last={index === players.length - 1} />
@@ -92,15 +104,16 @@ function Players({ tab, list, onChallenge }: { tab: Tab; list: SocialList; onCha
 
 /**
  * Social (`design/specs/screens/social.md`, lab `/screens/social?view=compact`) : abonnements et abonnés, les plus
- * récemment suivis d'abord, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la fiche. Le
- * serveur pagine par 20 ; les compteurs des onglets viennent de l'écran.
+ * récemment suivis d'abord ou l'inverse, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la
+ * fiche. Le serveur trie et pagine par 20 ; le total est en tête de liste, jamais dans l'onglet.
  */
 export function SocialPage() {
   const t = useT()
   const [tab, setTab] = useTabParam<Tab>(['following', 'followers'], 'following')
-  const following = useSocialScreen('FOLLOWING')
-  const followers = useSocialScreen('FOLLOWERS')
-  const counts = following.data?.pages[0] ?? followers.data?.pages[0]
+  const [sort, setSort] = useState<SocialSort>('RECENT')
+  const [sortOpen, setSortOpen] = useState(false)
+  const following = useSocialScreen('FOLLOWING', { sort })
+  const followers = useSocialScreen('FOLLOWERS', { sort })
   const [challenged, setChallenged] = useState<PlayerCard | null>(null)
   const [challengeOpen, setChallengeOpen] = useState(false)
   const [challengeKey, setChallengeKey] = useState(0)
@@ -111,9 +124,10 @@ export function SocialPage() {
     setChallengeKey((key) => key + 1)
     setChallengeOpen(true)
   }
+  const sortLabel = t(sort === 'OLDEST' ? 'social.sortOldest' : 'social.sortRecent')
   const pages = (['following', 'followers'] as const).map((value) => ({
     value,
-    content: <Players tab={value} list={value === 'following' ? following : followers} onChallenge={openChallenge} />,
+    content: <Players tab={value} list={value === 'following' ? following : followers} sort={sortLabel} onSort={() => setSortOpen(true)} onChallenge={openChallenge} />,
   }))
 
   return (
@@ -128,6 +142,7 @@ export function SocialPage() {
       bottomNav={<TabNav active="social" />}
       overlay={
         <>
+          <SortSheet open={sortOpen} onClose={() => setSortOpen(false)} sorts={SORTS} value={sort} onChange={setSort} />
           <TopicPickerSheet
             key={challengeKey}
             title={t('player.challengeTitle', { name: challenged?.pseudonym ?? '' })}
@@ -146,8 +161,8 @@ export function SocialPage() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'following', label: t('social.following', { count: counts?.following ?? 0 }) },
-              { value: 'followers', label: t('social.followers', { count: counts?.followers ?? 0 }) },
+              { value: 'following', label: t('social.following') },
+              { value: 'followers', label: t('social.followers') },
             ]}
           />
         </div>

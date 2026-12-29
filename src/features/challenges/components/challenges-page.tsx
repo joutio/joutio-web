@@ -200,7 +200,7 @@ export function ChallengesPage() {
   const failed = screen.isError
   const empty = !loading && !failed && counts.received + counts.sent + counts.rooms === 0
   // Le nombre suit le libellé (« Reçus · 5 ») ; sans élément, le libellé seul.
-  const tabs = CHALLENGES_TABS.map((value) => ({ value, label: counts[value] > 0 ? t('common.dotPair', { a: t(TAB_LABELS[value]), b: counts[value] }) : t(TAB_LABELS[value]) }))
+  const tabs = CHALLENGES_TABS.map((value) => ({ value, label: t(TAB_LABELS[value]), badge: value === 'received' ? counts.received : undefined }))
 
   // Tout refuser : un refus par défi reçu chargé, envoyés ensemble ; l'écran se relit sur `CHALLENGES`.
   const [decliningAll, setDecliningAll] = useState(false)
@@ -343,7 +343,7 @@ export function ChallengesPage() {
                   ) : (
                     <section className="grid gap-3">
                       <SectionHeader
-                        title={t('challenges.received')}
+                        title={t(counts.received > 1 ? 'challenges.receivedMany' : 'challenges.receivedOne', { count: counts.received })}
                         action={
                           <Button variant="plain" tone="destructive" size="S" loading={decliningAll} onClick={refuseAll}>
                             {t('challenges.refuseAll')}

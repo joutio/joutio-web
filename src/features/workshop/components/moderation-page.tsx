@@ -1,23 +1,29 @@
 import { useSessionScreen } from '@joutio/client/account'
 import { contentOfPages } from '@joutio/client/core'
 import { QUESTION_CHOICES } from '@joutio/client/game'
-import { useApproveQuestion, useModerationScreen, type ModerationQuestionItem, type ReportedQuestionItem, type WorkshopQuestionView } from '@joutio/client/workshop'
+import { useApproveQuestion, useModerationScreen, type ModerationQuestionItem, type ModerationSort, type ReportedQuestionItem, type WorkshopQuestionView } from '@joutio/client/workshop'
 import { CheckCircleIcon, ProhibitIcon, WarningCircleIcon, WarningIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useT, type Translator } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
+import { SortSheet, type SortOption } from '@/shared/sort-sheet'
 import { useBack } from '@/shared/use-back'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, Segmented, ListRow, ModerationCard, Screen, Skeleton, TabPanel } from '@/ui'
+import { Button, EmptyState, FeedFooter, Segmented, ListRow, ListSummary, ModerationCard, Screen, Skeleton, TabPanel } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
-import { reasonsLabel, reportsLabel } from '../lib/labels'
+import { questionsLabel, reasonsLabel, reportsLabel } from '../lib/labels'
 import { errorText } from '@/shared/error'
 
 type Tab = 'pending' | 'reports'
 /** Questions signalées affichées par tranche. */
 const PAGE = 20
+
+const SORTS: readonly SortOption<ModerationSort>[] = [
+  { value: 'RECENT', label: 'workshop.sortRecent' },
+  { value: 'OLDEST', label: 'workshop.sortOldest' },
+]
 
 const answersOf = (question: WorkshopQuestionView) => QUESTION_CHOICES.map((choice) => question.answers[choice] ?? '')
 
@@ -34,7 +40,7 @@ const reportSub = (item: ReportedQuestionItem, t: Translator) => {
  * Modération (`creation.md` § 1, `ModerationScreen`), comme le mobile : À valider / Signalements, balayables, onglets
  * collés en haut. Approuver retire la question de la file, Rejeter demande un motif, Modifier ouvre l'éditeur. Une ligne
  * de signalement ouvre les Signalements de sa question. À valider se lit en pages du serveur ; les questions signalées
- * arrivent en une fois et s'affichent 20 par 20.
+ * arrivent en une fois et s'affichent 20 par 20. Un même tri ordonne les deux files.
  */
 export function ModerationPage() {
   const t = useT()
@@ -42,7 +48,9 @@ export function ModerationPage() {
   const { topicId = '' } = useParams()
   const back = useBack(ROUTES.myTopic(topicId))
   const pseudonym = useSessionScreen().data?.player?.pseudonym ?? ''
-  const moderation = useModerationScreen(topicId)
+  const [sort, setSort] = useState<ModerationSort>('RECENT')
+  const [sortOpen, setSortOpen] = useState(false)
+  const moderation = useModerationScreen(topicId, sort)
   const approveQuestion = useApproveQuestion()
   const approve = useWorkshopCommand({ success: 'workshop.approved', error: 'workshop.approveError' })
   const [tab, setTab] = useTabParam<Tab>(['pending', 'reports'], 'pending')
@@ -54,6 +62,13 @@ export function ModerationPage() {
   const reported = first?.reported ?? []
   const shownReports = reported.slice(0, reportPages * PAGE)
   const author = (item: ModerationQuestionItem) => (item.mine ? pseudonym : t('workshop.roleWriter'))
+  const summary = (total: number) => (
+    <ListSummary
+      count={questionsLabel(t, total)}
+      sort={t(sort === 'OLDEST' ? 'workshop.sortOldest' : 'workshop.sortRecent')}
+      onSort={() => setSortOpen(true)}
+    />
+  )
   const loading = (
     <div className="grid content-start gap-3 px-4" aria-label={t('common.loading')}>
       <Skeleton shape="card" className="h-40" />
@@ -83,6 +98,7 @@ export function ModerationPage() {
       back={t('workshop.topic')}
       title={t('workshop.moderation')}
       onBack={back}
+      overlay={<SortSheet open={sortOpen} onClose={() => setSortOpen(false)} sorts={SORTS} value={sort} onChange={setSort} />}
       sticky={
         <div className="px-4 pt-1 pb-3">
           <Segmented tabs
@@ -90,8 +106,8 @@ export function ModerationPage() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'pending', label: t('workshop.toValidate', { count: pendingTotal }) },
-              { value: 'reports', label: t('workshop.reportsTab', { count: reported.length }) },
+              { value: 'pending', label: t('workshop.toValidate'), badge: pendingTotal },
+              { value: 'reports', label: t('workshop.reportsTab'), badge: reported.length },
             ]}
           />
         </div>
@@ -107,7 +123,8 @@ export function ModerationPage() {
             ) : pending.length === 0 ? (
               <EmptyState icon={CheckCircleIcon} title={t('workshop.nothingToValidate')} description={t('workshop.nothingToValidateText')} />
             ) : (
-              <div className="grid content-start gap-3 px-4 pb-8">
+              <div className="grid content-start gap-3 px-4 pt-1 pb-8">
+                {summary(pendingTotal)}
                 {pending.map((item) => {
                   const { questionId } = item.question
                   return (
@@ -138,7 +155,8 @@ export function ModerationPage() {
             ) : reported.length === 0 ? (
               <EmptyState icon={CheckCircleIcon} title={t('workshop.noReport')} description={t('workshop.noReportText')} />
             ) : (
-              <div className="px-4 pb-8">
+              <div className="grid content-start gap-3 px-4 pt-1 pb-8">
+                {summary(reported.length)}
                 <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
                   {shownReports.map((item, index) => (
                     <ListRow
@@ -153,7 +171,6 @@ export function ModerationPage() {
                   ))}
                 </div>
                 <FeedFooter
-                  className="pt-4"
                   state={shownReports.length < reported.length ? 'more' : 'end'}
                   pages={reportPages}
                   onLoadMore={() => setReportPages((value) => value + 1)}

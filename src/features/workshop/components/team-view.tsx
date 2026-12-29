@@ -116,10 +116,7 @@ export function TeamView({ back, name, members, loading = false, failure, canMan
 
   const tabs = (['ADMIN', 'WRITER'] as const).map((value) => ({
     value,
-    label: t('common.labelCount', {
-      label: t(value === 'ADMIN' ? 'workshop.admins' : 'workshop.writers'),
-      count: members.filter((member) => (member.role === 'WRITER') === (value === 'WRITER')).length,
-    }),
+    label: t(value === 'ADMIN' ? 'workshop.admins' : 'workshop.writers'),
   }))
   const listed = !loading && !failure
 
