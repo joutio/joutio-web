@@ -154,8 +154,7 @@ export function PlayerPage() {
             {menuOpen && (
               <div className="absolute inset-0 z-20" onClick={() => setMenuOpen(false)}>
                 <Menu
-                  width={200}
-                  className="absolute top-[calc(var(--jo-safe-top,0px)+var(--jo-size-top-bar))] right-3"
+                  className="absolute top-[calc(var(--jo-safe-top,0px)+var(--jo-size-top-bar))] right-3 origin-top-right"
                   items={[
                     {
                       label: t('player.report'),

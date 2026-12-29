@@ -1,6 +1,20 @@
 import { contentOfPages } from '@joutio/client/core'
-import { useTopicsScreen, type TopicCategory, type TopicScope, type TopicSort } from '@joutio/client/topics'
-import { ArrowsDownUpIcon, HeartIcon, MagnifyingGlassIcon, PencilSimpleIcon, SlidersHorizontalIcon, SquaresFourIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react'
+import { useSessionScreen } from '@joutio/client/account'
+import {
+  NO_STAFF_TOPIC_FILTER,
+  STAFF_TOPIC_STATES,
+  staffTopicFilterCount,
+  staffTopicQuery,
+  useStaffTopicsScreen,
+  useTopicsScreen,
+  type StaffTopicFilter,
+  type StaffTopicItem,
+  type TopicCategory,
+  type TopicItem,
+  type TopicScope,
+  type TopicSort,
+} from '@joutio/client/topics'
+import { ArrowsDownUpIcon, HeartIcon, MagnifyingGlassIcon, PencilSimpleIcon, SealCheckIcon, ShieldCheckIcon, SlidersHorizontalIcon, SquaresFourIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
@@ -27,6 +41,7 @@ import {
   TopicTile,
   tokens,
 } from '@/ui'
+import { useStaffFilter } from '../hooks/use-staff-filter'
 import { pageSizeFor } from '../lib/catalogue'
 import { errorText } from '@/shared/error'
 
@@ -58,13 +73,35 @@ type FiltersProps = {
   onSort: (sort: TopicSort) => void
   scope: TopicScope
   onScope: (scope: TopicScope) => void
+  /** Staff seulement. */
+  staff?: { filter: StaffTopicFilter; onChange: (filter: StaffTopicFilter) => void }
+}
+
+/** Ce que le staff ajoute aux filtres des joueurs (`sujets.md`, Staff) ; tout se cumule. */
+function StaffFiltersForm({ filter, onChange }: NonNullable<FiltersProps['staff']>) {
+  const t = useT()
+  return (
+    <section className="grid gap-3">
+      <SectionHeader title={t('topics.staff')} />
+      <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
+        <ListRow icon={ShieldCheckIcon} label={t('workshop.todo')} control="toggle" on={filter.todo} onToggle={() => onChange({ ...filter, todo: !filter.todo })} />
+        <ListRow icon={SealCheckIcon} label={t('topics.official')} control="toggle" on={filter.official} onToggle={() => onChange({ ...filter, official: !filter.official })} last />
+      </div>
+      <RadioGroup label={t('topics.state')} className="overflow-hidden rounded-jo-lg bg-jo-raised">
+        {STAFF_TOPIC_STATES.map(({ value, label }, index) => (
+          <ListRow key={value} label={t(label)} control="radio" on={filter.state === value} onToggle={() => onChange({ ...filter, state: value })} last={index === STAFF_TOPIC_STATES.length - 1} />
+        ))}
+      </RadioGroup>
+    </section>
+  )
 }
 
 /** Univers, tri et sujets suivis : contenu de la feuille Filtres. */
-function TopicFiltersForm({ selected, onSelected, sort, onSort, scope, onScope }: FiltersProps) {
+function TopicFiltersForm({ selected, onSelected, sort, onSort, scope, onScope, staff }: FiltersProps) {
   const t = useT()
   return (
     <div className="grid gap-6">
+      {staff && <StaffFiltersForm {...staff} />}
       <section className="grid gap-3">
         <SectionHeader title={t('topics.universes')} />
         <div className="flex flex-wrap gap-2">
@@ -143,11 +180,14 @@ function Loading({ columns }: { columns: number }) {
   )
 }
 
+type ListedTopic = TopicItem & Partial<Pick<StaffTopicItem, 'status' | 'todo'>>
+
 /**
  * Sujets (`design/specs/screens/sujets.md`, lab `/screens/sujets?view=compact`) : barre fixe avec recherche et
  * Filtres, puces d'univers, compteur et tri, grille adaptative de `TopicTile` paginée en rangées pleines (environ 20
  * sujets, `size` multiple du nombre de colonnes). Un changement de largeur qui change les colonnes repart de la
- * première page : la pagination du BFF est indexée par page.
+ * première page : la pagination du BFF est indexée par page. Le staff y gère tous les sujets : ses filtres en plus, et ce
+ * qui attend sur chaque vignette.
  */
 export function TopicsPage() {
   const t = useT()
@@ -157,21 +197,29 @@ export function TopicsPage() {
   const [selected, setSelected] = useState<TopicCategory[]>([])
   const [sort, setSort] = useState<TopicSort>(DEFAULT_SORT)
   const [scope, setScope] = useState<TopicScope>('ALL')
+  const staff = useSessionScreen().data?.staff ?? false
+  const { filter, change } = useStaffFilter()
   const [sheetOpen, setSheetOpen] = useState(false)
   const { anchor, toThreshold, toTop } = useStickyAnchor()
 
-  useEffect(toThreshold, [search, selected, sort, scope, toThreshold])
+  useEffect(toThreshold, [search, selected, sort, scope, filter, toThreshold])
 
   const container = useRef<HTMLDivElement>(null)
   const columns = useGridColumns(container)
-  const list = useTopicsScreen({ q: search || undefined, categories: selected, sort, scope, size: pageSizeFor(columns) })
+  const filters = { q: search || undefined, categories: selected, sort, scope, size: pageSizeFor(columns) }
+  const catalog = useTopicsScreen(filters, { enabled: !staff })
+  const every = useStaffTopicsScreen({ ...filters, ...staffTopicQuery(filter) }, { enabled: staff })
+  const list = staff ? every : catalog
   // Un échec de chargement ou de rafraîchissement remplace la grille ; seul l'échec de la page suivante la garde.
   const failed = list.isError && !list.isFetchNextPageError
   // Un tri à égalité (abonnés, parties) peut renvoyer un même sujet sur deux pages : une seule tuile par sujet.
-  const topics = useMemo(
-    () => (failed ? [] : [...new Map(contentOfPages(list.data?.pages, (page) => page.topics).map((topic) => [topic.topicId, topic])).values()]),
-    [list.data, failed],
-  )
+  const topics = useMemo(() => {
+    if (failed) return []
+    const found: ListedTopic[] = staff
+      ? contentOfPages(every.data?.pages, (page) => page.topics).map(({ topic, status, todo }) => ({ ...topic, status, todo }))
+      : contentOfPages(catalog.data?.pages, (page) => page.topics)
+    return [...new Map(found.map((topic) => [topic.topicId, topic])).values()]
+  }, [staff, every.data, catalog.data, failed])
   // Compteur et univers : portés par l'écran, dans la portée « Mes thèmes » (les univers sans le filtre d'univers).
   const first = list.data?.pages[0]
   const count = first?.topics.totalElements ?? 0
@@ -183,7 +231,13 @@ export function TopicsPage() {
     setSelected([])
     setSort(DEFAULT_SORT)
     setScope('ALL')
+    change(NO_STAFF_TOPIC_FILTER)
   }
+  // Rien n'attend : ni un autre mot ni d'autres filtres n'y changeraient rien.
+  const nothingToDo = staff && filter.todo && !search && selected.length === 0 && scope === 'ALL'
+  /** Un brouillon ou un sujet fermé n'a pas de fiche publique : le staff l'ouvre dans Mon sujet. */
+  const open = ({ topicId, status = 'PUBLISHED' }: ListedTopic) =>
+    status === 'PUBLISHED' ? void navigate(ROUTES.topic(topicId)) : void navigate(ROUTES.myTopic(topicId), { state: { from: 'topics' } })
 
   return (
     <Screen
@@ -212,7 +266,7 @@ export function TopicsPage() {
             </Button>
           }
         >
-          <TopicFiltersForm selected={selected} onSelected={setSelected} sort={sort} onSort={setSort} scope={scope} onScope={setScope} />
+          <TopicFiltersForm selected={selected} onSelected={setSelected} sort={sort} onSort={setSort} scope={scope} onScope={setScope} staff={staff ? { filter, onChange: change } : undefined} />
         </MobileSheet>
       }
       sticky={
@@ -224,7 +278,7 @@ export function TopicsPage() {
               label={t('topics.filters')}
               variant="gray"
               tone="neutral"
-              badge={selected.length + (scope === 'ALL' ? 0 : 1) || undefined}
+              badge={selected.length + (scope === 'ALL' ? 0 : 1) + (staff ? staffTopicFilterCount(filter) : 0) || undefined}
               onClick={() => setSheetOpen(true)}
             />
           </div>
@@ -233,6 +287,11 @@ export function TopicsPage() {
     >
       <div ref={container} className="flex flex-1 flex-col">
         <div className="jo-no-scrollbar -my-1.5 flex flex-none gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
+          {staff && (
+            <Chip icon={ShieldCheckIcon} selected={filter.todo} className="flex-none" onClick={() => change({ ...filter, todo: !filter.todo })}>
+              {t('workshop.todo')}
+            </Chip>
+          )}
           <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
             {t('home.all')}
           </Chip>
@@ -265,9 +324,9 @@ export function TopicsPage() {
         {empty && (
           <EmptyState
             className="flex-1"
-            icon={MagnifyingGlassIcon}
-            title={t('topics.emptyTitle')}
-            description={t('topics.emptyText')}
+            icon={nothingToDo ? ShieldCheckIcon : MagnifyingGlassIcon}
+            title={t(nothingToDo ? 'moderation.todoEmptyTitle' : 'topics.emptyTitle')}
+            description={t(nothingToDo ? 'topics.todoText' : 'topics.emptyText')}
             action={
               <Button
                 onClick={() => {
@@ -290,7 +349,8 @@ export function TopicsPage() {
                 category={topic.category}
                 pictogram={topic.pictogramUrl ?? undefined}
                 image={topic.bannerUrl ?? undefined}
-                onClick={() => void navigate(ROUTES.topic(topic.topicId))}
+                badge={topic.todo}
+                onClick={() => open(topic)}
               />
             ))}
             <div className="col-span-full">

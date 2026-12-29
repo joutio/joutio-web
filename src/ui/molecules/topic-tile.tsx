@@ -3,7 +3,8 @@ import { CategoryIcon } from '../atoms/category-icon'
 import { cn } from '../lib/cn'
 import { categoryColor } from '../lib/tokens'
 import type { CategoryCode } from '../tokens.generated'
-import { OfficialBadge } from '../atoms/premium-badge'
+import { TopicName } from './topic-name'
+import { useT } from '@/lib/i18n'
 
 export type TopicTileProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Sujet éditorial de Joutio (`OfficialBadge` après le nom) ; obligatoire : chaque sujet affiché dit s'il l'est. */
@@ -14,6 +15,8 @@ export type TopicTileProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   pictogram?: string
   /** Bannière du sujet (celle de `TopicCard`), recadrée au carré : second choix. */
   image?: string
+  /** Questions à traiter, sur le coin du visuel : staff seulement. Absente à 0, « 9+ » au-delà de 9. */
+  badge?: number
 }
 
 /**
@@ -27,13 +30,14 @@ export type TopicTileProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  * aux coins, visible en thème sombre. Sans image, la couleur remplit le cadre. L'image cachée ne sert qu'à détecter
  * l'échec du chargement.
  */
-export function TopicTile({ title, official, category, pictogram, image, className, type = 'button', ...props }: TopicTileProps) {
+export function TopicTile({ title, official, category, pictogram, image, badge = 0, className, type = 'button', ...props }: TopicTileProps) {
+  const t = useT()
   const [failed, setFailed] = useState<readonly string[]>([])
   const source = [pictogram, image].find((url): url is string => Boolean(url) && !failed.includes(url as string))
   return (
     <button
       type={type}
-      aria-label={title}
+      aria-label={badge > 0 ? `${title}, ${t('ds.toHandle', { count: badge })}` : title}
       className={cn('jo-transition jo-focus grid min-w-0 w-full cursor-pointer justify-items-center gap-[var(--jo-space-3)] rounded-jo-md bg-transparent text-jo-text jo-pressed:scale-[.98] disabled:cursor-default disabled:opacity-40', className)}
       {...props}
     >
@@ -51,10 +55,12 @@ export function TopicTile({ title, official, category, pictogram, image, classNa
         ) : (
           <CategoryIcon category={category} size={28} weight="fill" className="relative" />
         )}
+        {badge > 0 && (
+          <span className="jo-type-caption absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-jo-full bg-jo-accent px-1.5 font-semibold text-jo-on-accent ring-2 ring-jo-bg">{badge > 9 ? '9+' : badge}</span>
+        )}
       </span>
-      <span className="jo-type-callout line-clamp-2 min-h-[calc(var(--jo-type-callout-line-height)*2)] w-full break-words text-center">
-        {title}
-        {official && <OfficialBadge size={14} className="ml-1 inline-block align-[-2px]" />}
+      <span className="jo-type-callout relative min-h-[calc(var(--jo-type-callout-line-height)*2)] w-full">
+        <TopicName title={title} official={official} />
       </span>
     </button>
   )

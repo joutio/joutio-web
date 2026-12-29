@@ -34,7 +34,7 @@ const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 type Sheet = 'universe' | 'image' | 'pictogram'
 
 /** L'écran d'où l'on vient, nommé par le retour ; sans lui, Mes sujets. */
-const BACK_LABEL = { moderation: 'nav.topics', topic: 'pending.topic' } as const
+const BACK_LABEL = { topics: 'nav.topics', topic: 'pending.topic' } as const
 
 /**
  * Mon sujet (`creation.md` § 1, `WorkshopTopicScreen`), comme le mobile : même page en brouillon et publié, sans bottom
@@ -192,6 +192,7 @@ export function MyTopicPage() {
     <ParallaxScreen
       image={data.bannerUrl ?? undefined}
       title={name}
+      official={data.official}
       eyebrow={category ? <Pill category={category}>{tokens.category[category].label}</Pill> : undefined}
       back={backLabel}
       onBack={back}

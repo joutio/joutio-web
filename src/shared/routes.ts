@@ -84,7 +84,6 @@ export const ROUTES = {
   challengesTab: (tab: ChallengesTab) => (tab === 'received' ? '/challenges' : `/challenges?tab=${tab}`),
   /** Modération, pour le staff (`moderation.md`). */
   moderation: '/moderation',
-  moderationTopics: '/moderation/topics',
   moderationQuestions: '/moderation/questions',
   moderationQuestion: (questionId: string) => `/moderation/questions/${encodeURIComponent(questionId)}`,
   premium: '/premium',

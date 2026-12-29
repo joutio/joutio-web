@@ -14,6 +14,7 @@ const topic = { topicId: 't1', name: 'Rome', category: 'HISTORY', bannerUrl: nul
 const item = (questionId: string, text: string): StaffQuestionItem => ({ questionId, text, topic, status: 'SUSPENDED', openReports: 1, reports: 2 })
 const dossier = (questionId: string): StaffQuestionScreen => ({
   topic,
+  queue: ['q1'],
   question: { questionId, text: `Énoncé ${questionId}`, answers: { A: 'a', B: 'b', C: 'c', D: 'd' }, imageUrl: null, imageAlt: null },
   correctAnswer: 'A',
   status: 'SUSPENDED',
@@ -41,6 +42,7 @@ vi.mock('@joutio/client/workshop', async (original) => ({
   useCloseQuestionReports: () => ({ mutateAsync: send.close }),
   useArchiveQuestion: () => ({ mutateAsync: send.archive }),
   useReinstateQuestion: () => ({ mutateAsync: send.reinstate }),
+  useSuspendQuestion: () => ({ mutateAsync: vi.fn() }),
 }))
 
 // jsdom n'a ni mise en page ni défilement.

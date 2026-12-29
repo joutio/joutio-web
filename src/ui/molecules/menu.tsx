@@ -35,6 +35,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   items[target]?.focus()
 }
 
+/** S'ouvre depuis le coin que nomme `origin-…` dans `className` : celui de son bouton. */
 export function Menu({ items, title, width = 240, className }: MenuProps) {
   // Un menu de choix (tri, filtre) : tous ses éléments annoncent leur état.
   const selectable = items.some((item) => item.checked !== undefined)
@@ -44,7 +45,7 @@ export function Menu({ items, title, width = 240, className }: MenuProps) {
       aria-label={title}
       onKeyDown={moveFocus}
       style={{ width }}
-      className={cn('grid max-w-full rounded-jo-lg bg-jo-raised p-1 shadow-jo ring-1 ring-jo-border ring-inset', className)}
+      className={cn('jo-menu grid max-w-full rounded-jo-lg bg-jo-raised p-1 shadow-jo ring-1 ring-jo-border ring-inset', className)}
     >
       {title && <span className="jo-type-caption px-3 pt-2 pb-1 font-semibold text-jo-muted">{title}</span>}
       {items.map(({ label, checked, icon: IconComponent, destructive, separated, onClick }, index) => (
@@ -56,14 +57,14 @@ export function Menu({ items, title, width = 240, className }: MenuProps) {
           tabIndex={index === 0 ? 0 : -1}
           onClick={onClick}
           className={cn(
-            'jo-type-body jo-transition jo-focus grid min-h-11 cursor-pointer grid-cols-[20px_minmax(0,1fr)_20px] items-center gap-2 rounded-jo-md px-3 text-left jo-pressed:bg-jo-hover',
+            'jo-type-body jo-transition jo-focus flex min-h-11 cursor-pointer items-center gap-2 rounded-jo-md px-3 py-1.5 text-left jo-pressed:bg-jo-hover',
             destructive ? 'text-jo-wrong' : 'text-jo-text',
             separated && 'mt-2',
           )}
         >
-          <span className="text-jo-accent-ink">{checked && <CheckIcon size={16} aria-hidden />}</span>
-          <span className="truncate">{label}</span>
-          {IconComponent && <IconComponent size={18} aria-hidden />}
+          {selectable && <span className="w-5 flex-none text-jo-accent-ink">{checked && <CheckIcon size={16} aria-hidden />}</span>}
+          <span className="min-w-0 flex-1 text-pretty">{label}</span>
+          {IconComponent && <IconComponent size={18} className="flex-none" aria-hidden />}
         </button>
       ))}
     </div>

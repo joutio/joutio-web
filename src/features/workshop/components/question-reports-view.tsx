@@ -3,6 +3,7 @@ import {
   useArchiveQuestion,
   useCloseQuestionReports,
   useReinstateQuestion,
+  useSuspendQuestion,
   type QuestionAction,
   type QuestionDossier,
   type QuestionStatus,
@@ -148,12 +149,14 @@ export function QuestionReportsView({ back, onBack, current, onSelect, dossier, 
   const navigate = useNavigate()
   const language = useLanguageStore((state) => state.language)
   const closeReports = useCloseQuestionReports()
+  const suspendQuestion = useSuspendQuestion()
   const reinstateQuestion = useReinstateQuestion()
   const archiveQuestion = useArchiveQuestion()
   const close = useWorkshopCommand({ success: 'workshop.reportsClosed', error: 'workshop.reportsCloseError' })
+  const suspend = useWorkshopCommand({ success: 'moderation.suspended', error: 'workshop.lifecycleError' })
   const reinstate = useWorkshopCommand({ success: 'moderation.reinstated', error: 'workshop.lifecycleError' })
   const archive = useWorkshopCommand({ success: 'moderation.archived', error: 'workshop.lifecycleError' })
-  const pending = close.pending || reinstate.pending || archive.pending
+  const pending = close.pending || suspend.pending || reinstate.pending || archive.pending
   const [detent, setDetent] = useState<Detent>(highlight ? 'half' : 'peek')
   const [version, setVersion] = useState<Version>('current')
   const [peek, setPeek] = useState(200)
@@ -220,6 +223,21 @@ export function QuestionReportsView({ back, onBack, current, onSelect, dossier, 
       message: t('workshop.closeText'),
       actions: [{ label: t('workshop.closeConfirm'), variant: 'filled', onClick: () => void settle(close, () => closeOpen('DISMISSED')) }, cancel],
     })
+  /** Suspendre ne clôt rien : la question reste dans la file, et à l'écran. */
+  const confirmSuspend = () =>
+    showDialog({
+      icon: ProhibitIcon,
+      title: t('moderation.suspendTitle'),
+      message: t(open > 0 ? 'moderation.suspendOpenText' : 'moderation.suspendText'),
+      actions: [
+        {
+          label: t('moderation.suspend'),
+          variant: 'filled',
+          onClick: () => suspend.confirm(() => suspendQuestion.mutateAsync({ path: { questionId: current }, body: { note: null } })),
+        },
+        cancel,
+      ],
+    })
   const confirmReinstate = () =>
     showDialog({
       icon: ArrowCounterClockwiseIcon,
@@ -257,6 +275,7 @@ export function QuestionReportsView({ back, onBack, current, onSelect, dossier, 
       ],
     })
   const menu: MenuItem[] = [
+    ...(staffActions?.includes('SUSPEND') ? [{ label: t('moderation.suspend'), icon: ProhibitIcon, onClick: confirmSuspend }] : []),
     ...(staffActions?.includes('REINSTATE') ? [{ label: t('moderation.reinstate'), icon: ArrowCounterClockwiseIcon, onClick: confirmReinstate }] : []),
     ...(staffActions?.includes('ARCHIVE') ? [{ label: t('workshop.archive'), icon: ArchiveIcon, onClick: confirmArchive }] : []),
   ]
@@ -319,7 +338,7 @@ export function QuestionReportsView({ back, onBack, current, onSelect, dossier, 
           </DetentSheet>
           {menuOpen && (
             <div className="absolute inset-0 z-20" onClick={() => setMenuOpen(false)}>
-              <Menu width={220} className="absolute top-[calc(var(--jo-safe-top,0px)+var(--jo-size-top-bar))] right-3" items={menu} />
+              <Menu className="absolute top-[calc(var(--jo-safe-top,0px)+var(--jo-size-top-bar))] right-3 origin-top-right" items={menu} />
             </div>
           )}
         </>

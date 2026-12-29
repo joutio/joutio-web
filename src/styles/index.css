@@ -878,6 +878,22 @@ main[data-jo-morph]::after {
   }
 }
 
+/* Menu contextuel : il grandit depuis le coin de son bouton (`origin-…`), comme sur mobile. */
+.jo-menu {
+  animation: jo-menu-in var(--jo-motion-micro-duration) var(--jo-motion-micro-easing) both;
+}
+
+@keyframes jo-menu-in {
+  from {
+    opacity: 0;
+    scale: 0.86;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jo-menu { animation: none; }
+}
+
 .jo-sheet-scrim {
   transition: opacity var(--jo-motion-sheet-duration) var(--jo-motion-sheet-easing);
 }

@@ -62,7 +62,7 @@ describe('MyTopicPage', () => {
 
   it('lets the staff manage a topic without a role in its team', () => {
     Object.assign(served, { role: null, actions: ['EDIT', 'UNPUBLISH', 'ADD_QUESTION', 'MANAGE_TEAM', 'ADD_MEMBERS', 'MODERATE'] })
-    open({ from: 'moderation' })
+    open({ from: 'topics' })
 
     expect(screen.getByText('Description')).toBeTruthy()
     expect(screen.getByText('Équipe')).toBeTruthy()
