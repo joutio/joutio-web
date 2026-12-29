@@ -4,6 +4,7 @@ import { Button } from '../atoms/button'
 import { IconButton } from '../atoms/icon-button'
 import { PageDots } from '../atoms/page-dots'
 import { SwipePages } from '../organisms/swipe-pages'
+import { UnlockActiveContext } from '../organisms/unlock-content'
 import { Screen } from './screen'
 import { useT } from '@/lib/i18n'
 
@@ -40,7 +41,7 @@ export function UnlockSequence({ slides, step = 0, onStepChange, onContinue, onB
       className={className}
     >
       {/* Le déblocage tient entre les deux barres, sans défiler (2026-11-16) : son héros se comprime. */}
-      <div className="flex h-full flex-col overflow-hidden">
+      <div className="isolate flex h-full flex-col overflow-hidden">
         {slides.length > 1 && (
           <div className="flex flex-none justify-center py-2">
             <PageDots count={slides.length} index={step} position={position} />
@@ -51,7 +52,14 @@ export function UnlockSequence({ slides, step = 0, onStepChange, onContinue, onB
           value={String(step)}
           onChange={(value) => onStepChange?.(Number(value))}
           onPosition={setPosition}
-          pages={slides.map((slide, index) => ({ value: String(index), content: <div className="flex h-full flex-col overflow-hidden">{slide}</div> }))}
+          pages={slides.map((slide, index) => ({
+            value: String(index),
+            content: (
+              <div className="flex h-full flex-col overflow-hidden">
+                <UnlockActiveContext.Provider value={index === step}>{slide}</UnlockActiveContext.Provider>
+              </div>
+            ),
+          }))}
         />
         {/* Sans barre : les actions font partie de la composition, comme sur la première page du résultat. */}
         <div className="grid flex-none grid-cols-[52px_minmax(0,1fr)] gap-2 px-5 pt-3 pb-6">

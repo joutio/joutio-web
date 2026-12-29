@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from '@phosphor-icons/react'
+import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { tierColor, tierInk } from '../lib/tokens'
 import type { TierCode } from '../tokens.generated'
@@ -32,6 +33,12 @@ type UnlockContentProps = {
 }
 
 /**
+ * Page de la séquence au premier plan : les déblocages voisins sont montés d'avance, leur héros n'entre qu'à l'arrivée
+ * sur leur page (et rejoue s'il y revient). Hors séquence, toujours actif.
+ */
+export const UnlockActiveContext = createContext(true)
+
+/**
  * Contenu commun d'un déblocage : halo du rang, fil, héros, titre, texte, action et palier suivant.
  * Les points, « Tout passer », Partager et Continuer appartiennent à `UnlockSequence`.
  */
@@ -39,6 +46,7 @@ export function UnlockContent({ tier, accent, crumbLead, crumbFrom, hero, heroMo
   const t = useT()
   const ink = tier ? tierInk(tier) : (accent?.ink ?? 'var(--jo-accent-ink)')
   const glow = tier ? tierColor(tier) : (accent?.glow ?? 'var(--jo-accent)')
+  const active = useContext(UnlockActiveContext)
   const crumbTo = tier ? t(tierKey(tier)) : (accent?.label ?? '')
   return (
     <div className="relative flex min-h-0 flex-1 flex-col items-center gap-3 px-6 pt-4 text-center">
@@ -56,7 +64,7 @@ export function UnlockContent({ tier, accent, crumbLead, crumbFrom, hero, heroMo
         <span style={{ color: ink }}>{crumbTo}</span>
       </div>
       {/* Écran court : le héros (236 px, surtout de l'air autour du ruban ou du cadre) se comprime, rien ne défile. */}
-      <div className={cn('grid min-h-0 flex-[0_1_236px] place-items-center', heroMotion)}>{hero}</div>
+      <div className={cn('grid min-h-0 flex-[0_1_236px] place-items-center', active ? heroMotion : 'opacity-0')}>{hero}</div>
       <span className="jo-type-callout font-semibold" style={{ color: ink }}>
         {eyebrow}
       </span>
