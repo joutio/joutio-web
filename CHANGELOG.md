@@ -1,3 +1,9 @@
+## [0.25.0](https://github.com/joutio/joutio-web/compare/v0.24.2...v0.25.0) (2026-12-29)
+
+### Features
+
+* **moderation:** open the moderation from the settings and list every topic ([d625e5f](https://github.com/joutio/joutio-web/commit/d625e5f398451cdc6f8ba6d3a3cf8ad02175dbc5))
+
 ## [0.24.2](https://github.com/joutio/joutio-web/compare/v0.24.1...v0.24.2) (2026-12-29)
 
 ### Bug Fixes
