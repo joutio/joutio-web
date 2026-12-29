@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
-import { ROUTES } from '@/shared/routes'
+import { PLAYER_PASTS, ROUTES } from '@/shared/routes'
 import { ChallengesPage } from '@/features/challenges'
 import { DevUiPage } from '@/features/dev'
 import { DuelPage } from '@/features/duel'
@@ -129,8 +129,16 @@ export const router = createBrowserRouter([
                 hydrateFallbackElement: <LoadingScreen />,
                 children: [
                   { path: ROUTES.moderation, lazy: async () => ({ Component: (await moderation()).ModerationHomePage }) },
-                  { path: ROUTES.moderationQuestions, lazy: async () => ({ Component: (await moderation()).ModerationQuestionsPage }) },
-                  { path: '/moderation/questions/:questionId', lazy: async () => ({ Component: (await moderation()).ModerationQuestionPage }) },
+                  { path: ROUTES.moderationPlayers, lazy: async () => ({ Component: (await moderation()).ModerationPlayersPage }) },
+                  { path: '/moderation/players/:userId', lazy: async () => ({ Component: (await moderation()).ModerationPlayerPage }) },
+                  { path: '/moderation/players/:userId/reports', lazy: async () => ({ Component: (await moderation()).ModerationPlayerReportsPage }) },
+                  ...PLAYER_PASTS.map((past) => ({
+                    path: `/moderation/players/:userId/${past}`,
+                    lazy: async () => {
+                      const { ModerationPlayerPastPage } = await moderation()
+                      return { element: <ModerationPlayerPastPage past={past} /> }
+                    },
+                  })),
                 ],
               },
               { path: '/search', element: <SearchPage /> },

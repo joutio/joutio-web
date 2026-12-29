@@ -20,7 +20,7 @@ function TeamNeighbour({ questionId, children }: NeighbourProps) {
 function TeamReports(view: ReportsProps) {
   const { topicId = '' } = useParams()
   const screen = useQuestionReportsScreen(topicId, view.current)
-  return <QuestionReportsView {...view} dossier={screen.data && teamDossier(screen.data)} query={screen} queue={{ questions: screen.data?.queue ?? [] }} Neighbour={TeamNeighbour} />
+  return <QuestionReportsView {...view} dossier={screen.data && teamDossier(screen.data)} query={screen} questions={screen.data?.queue ?? []} Neighbour={TeamNeighbour} />
 }
 
 function StaffNeighbour({ questionId, children }: NeighbourProps) {
@@ -28,7 +28,7 @@ function StaffNeighbour({ questionId, children }: NeighbourProps) {
   return children(data && staffDossier(data))
 }
 
-/** Pour le staff (`moderation.md` § 4, `StaffQuestionScreen`) : les auteurs, les signalements clos et le menu ⋯. */
+/** Pour le staff (`creation.md`, `StaffQuestionScreen`) : les auteurs, les signalements clos et le menu ⋯. */
 function StaffReports(view: ReportsProps) {
   const screen = useModerationQuestionScreen(view.current)
   return (
@@ -36,7 +36,7 @@ function StaffReports(view: ReportsProps) {
       {...view}
       dossier={screen.data && staffDossier(screen.data)}
       query={screen}
-      queue={{ questions: screen.data?.queue ?? [] }}
+      questions={screen.data?.queue ?? []}
       Neighbour={StaffNeighbour}
       staffActions={screen.data?.actions ?? []}
     />

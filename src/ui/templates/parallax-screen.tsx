@@ -15,6 +15,8 @@ import { BottomBar, ScreenFrame } from './screen-frame'
 const HERO_HEIGHT = 320
 /** Hauteur de la barre repliée, jeton `size.topBar` (64 px, toutes plateformes). */
 const BAR_HEIGHT = tokens.size.topBar
+/** Sans contenu, hauteur sous laquelle l'image ne cède plus : la barre, un grand avatar et le titre. */
+const HERO_MIN_HEIGHT = 300
 /** Taille du titre replié dans la barre. */
 const COLLAPSED_SIZE = 17
 /** Fin de la montée pendant laquelle le titre rejoint le bord et rétrécit. */
@@ -54,7 +56,11 @@ export type ParallaxScreenProps = {
    */
   banner?: ReactNode
   className?: string
-  children: ReactNode
+  /**
+   * Absent : l'image et l'`intro` font tout l'écran. L'image cède alors la hauteur qui manque (cadre desktop, peu haut), et
+   * l'écran ne défile que si elle est à son minimum.
+   */
+  children?: ReactNode
 }
 
 /**
@@ -69,6 +75,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
   const stickyBlock = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const heroImage = useRef<HTMLImageElement>(null)
+  const introBlock = useRef<HTMLDivElement>(null)
   const heroTitle = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   const slot = useRef<HTMLSpanElement>(null)
@@ -81,6 +88,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
   // Le contenu remplit juste l'espace sous le bloc collé, ou sous la barre sans bloc collé : le titre peut toujours
   // monter jusqu'au bout, même sous un contenu court.
   const hasSticky = Boolean(sticky)
+  const hasContent = children !== undefined
   useLayoutEffect(() => {
     const scroller = main.current
     const area = content.current
@@ -96,7 +104,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     observer.observe(scroller)
     if (block) observer.observe(block)
     return () => observer.disconnect()
-  }, [hasSticky])
+  }, [hasSticky, hasContent])
 
   // Le titre est un seul élément, posé sur la barre à la place qu'un gabarit lui réserve sur l'image : il monte avec le
   // contenu puis reste dans la barre, à gauche. Mesuré à la mise en page seulement, jamais pendant le défilement.
@@ -148,7 +156,8 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     update()
     const observer = new ResizeObserver(update)
     // La barre aussi : une bannière qui arrive ou repart lui retire ou lui rend la safe area haute.
-    for (const element of [block, place, top, trailing.current]) if (element) observer.observe(element)
+    // L'écran et l'`intro` : sans contenu, ce sont eux qui font la hauteur de l'image.
+    for (const element of [block, place, top, trailing.current, main.current, introBlock.current]) if (element) observer.observe(element)
     return () => observer.disconnect()
   }, [title, back, followTitle])
 
@@ -190,8 +199,8 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       <div className="relative min-h-0 flex-1">
       {/* Sans `overscroll-contain` (écart web du 2026-11-12) : en haut du défilement, le geste rejoint la page et le
           navigateur mobile peut rafraîchir, comme sur les écrans `Screen` (Fiche sujet, Profil, Fiche joueur). */}
-      <main ref={main} onScroll={onScroll} className="jo-parallax-scroller jo-no-scrollbar h-full overflow-y-auto">
-        <div className="relative overflow-hidden bg-jo-surface" style={{ height: heroHeight }}>
+      <main ref={main} onScroll={onScroll} className={cn('jo-parallax-scroller jo-no-scrollbar h-full overflow-y-auto', !hasContent && 'flex flex-col')}>
+        <div className="relative overflow-hidden bg-jo-surface" style={{ height: heroHeight, minHeight: hasContent ? undefined : HERO_MIN_HEIGHT }}>
           {image && <img ref={heroImage} src={image} alt="" className="jo-parallax-image absolute inset-0 size-full object-cover" />}
           <div className="absolute inset-0 bg-linear-to-t from-jo-bg via-jo-bg/40 to-transparent" />
           {/* Identité centrée (Profil, Fiche joueur) : 24 px entre l'avatar, dont le cadre de rang déborde, et le pseudonyme. */}
@@ -205,16 +214,18 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
             </span>
           </div>
         </div>
-        {intro && <div className="px-4 pt-1 pb-2">{intro}</div>}
+        {intro && <div ref={introBlock} className={cn('flex-none px-4 pt-1', hasContent ? 'pb-2' : 'pb-5')}>{intro}</div>}
         {sticky && (
           <div ref={stickyBlock} className="sticky z-10 bg-jo-bg" style={{ top: barHeight }}>
             {sticky}
           </div>
         )}
         {/* Colonne : la page d'onglet (`TabPanel`) s'étire jusqu'en bas, même sous un contenu court. */}
-        <div ref={content} className="flex flex-col">
-          <ParallaxScrollContext.Provider value={context}>{children}</ParallaxScrollContext.Provider>
-        </div>
+        {hasContent && (
+          <div ref={content} className="flex flex-col">
+            <ParallaxScrollContext.Provider value={context}>{children}</ParallaxScrollContext.Provider>
+          </div>
+        )}
       </main>
       <FloatingSlot className={cn('right-4 z-10', !bottomNav && !bottomBar ? FLOATING_WITHOUT_NAV : 'bottom-4')}>{floating}</FloatingSlot>
       </div>

@@ -1,4 +1,6 @@
 export { ModerationHomePage } from './components/moderation-home-page'
-export { ModerationQuestionPage } from './components/moderation-question-page'
-export { ModerationQuestionsPage } from './components/moderation-questions-page'
+export { ModerationPlayerPage } from './components/moderation-player-page'
+export { ModerationPlayerPastPage } from './components/moderation-player-past-page'
+export { ModerationPlayerReportsPage } from './components/moderation-player-reports-page'
+export { ModerationPlayersPage } from './components/moderation-players-page'
 export { StaffRoute } from './components/staff-route'

@@ -1,5 +1,6 @@
+import { useSessionScreen } from '@joutio/client/account'
 import { countryFlag, countryName } from '@joutio/client/core/geo'
-import { CheckIcon, DotsThreeIcon, FlagIcon, LightningIcon, ProhibitIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { CheckIcon, DotsThreeIcon, FlagIcon, LightningIcon, ProhibitIcon, ShieldCheckIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
@@ -60,6 +61,7 @@ export function PlayerPage() {
   const confirmBlock = useConfirmBlock()
   const confirmUnfollow = useConfirmUnfollow()
   const src = usePlayerAvatar(data?.player)
+  const staff = useSessionScreen().data?.staff ?? false
   const [challengeOpen, setChallengeOpen] = useState(false)
   const [challengeKey, setChallengeKey] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -100,10 +102,18 @@ export function PlayerPage() {
       title={name}
       premium={data?.player.premium ?? false}
       eyebrow={data ? <Avatar name={name} src={src} tier={tier} size="xxl" /> : undefined}
-      actions={data ? <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} /> : undefined}
+      actions={
+        data ? (
+          <>
+            {staff && <IconButton icon={ShieldCheckIcon} label={t('moderation.openFile')} media onClick={() => void navigate(ROUTES.moderationPlayer(playerId), { state: { from: 'player' } })} />}
+            <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} />
+          </>
+        ) : undefined
+      }
       intro={
         data ? (
           <div className="grid gap-4">
+            {data.bio && !suspended && !blocked && <p className="jo-type-body m-0 text-center text-pretty whitespace-pre-line text-jo-muted">{data.bio}</p>}
             <div className="grid justify-items-center gap-2">
               {data.equippedTitle && (
                 <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">

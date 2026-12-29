@@ -146,6 +146,7 @@ export function ProfilePage() {
       }
       intro={
         <div className="grid gap-4">
+          {data?.bio && <p className="jo-type-body m-0 text-center text-pretty whitespace-pre-line text-jo-muted">{data.bio}</p>}
           <div className="grid justify-items-center gap-2">
             {worn && (
               <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">

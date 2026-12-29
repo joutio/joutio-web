@@ -1,5 +1,6 @@
 import { CaretRightIcon, CircleNotchIcon, type Icon } from '@phosphor-icons/react'
 import type { ButtonHTMLAttributes } from 'react'
+import { useT } from '@/lib/i18n'
 import { cn } from '../lib/cn'
 import { tierColor } from '../lib/tokens'
 import type { TierCode } from '../tokens.generated'
@@ -18,6 +19,8 @@ export type PlayerRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'name
   src?: string
   tier?: TierCode
   presence?: AvatarProps['presence']
+  /** Signalements à traiter, en pastille au bout de la ligne : staff seulement. Absente à 0, « 99+ » au-delà de 99. */
+  reports?: number
   /** Place au classement. */
   rank?: number
   /** Valeur en mono à droite, par exemple un Elo. */
@@ -44,6 +47,7 @@ export function PlayerRow({
   src,
   tier,
   presence,
+  reports = 0,
   rank,
   trail,
   cta,
@@ -58,6 +62,7 @@ export function PlayerRow({
   type = 'button',
   ...props
 }: PlayerRowProps) {
+  const t = useT()
   const podium = rank === undefined ? undefined : PODIUM[rank]
   return (
     <div
@@ -91,6 +96,15 @@ export function PlayerRow({
           {sub && <span className="jo-type-caption truncate text-jo-muted">{sub}</span>}
         </span>
         {trail && <span className="jo-type-callout flex-none font-mono font-semibold">{trail}</span>}
+        {reports > 0 && (
+          <span
+            role="img"
+            aria-label={t(reports > 1 ? 'moderation.fileTodoMany' : 'moderation.fileTodoOne', { count: reports })}
+            className="jo-type-caption grid h-5 min-w-5 flex-none place-items-center rounded-jo-full bg-jo-wrong px-1.5 font-semibold text-jo-on-wrong"
+          >
+            {reports > 99 ? '99+' : reports}
+          </span>
+        )}
         {loading ? (
           <CircleNotchIcon size={20} className="jo-spin flex-none text-jo-muted" aria-hidden />
         ) : (

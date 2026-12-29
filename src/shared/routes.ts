@@ -11,6 +11,10 @@ export const CHALLENGES_TABS: readonly ChallengesTab[] = ['received', 'sent', 'r
 /** Catégories des Réglages, une page chacune. */
 export type SettingsPage = 'account' | 'privacy' | 'notifications' | 'game' | 'display' | 'help'
 
+/** Le passé d'un joueur lu par le staff, une page chacun (`moderation.md` § 4). */
+export type PlayerPast = 'suspensions' | 'premium'
+export const PLAYER_PASTS: readonly PlayerPast[] = ['suspensions', 'premium']
+
 export const ROUTES = {
   home: '/',
   topics: '/topics',
@@ -84,8 +88,12 @@ export const ROUTES = {
   challengesTab: (tab: ChallengesTab) => (tab === 'received' ? '/challenges' : `/challenges?tab=${tab}`),
   /** Modération, pour le staff (`moderation.md`). */
   moderation: '/moderation',
-  moderationQuestions: '/moderation/questions',
-  moderationQuestion: (questionId: string) => `/moderation/questions/${encodeURIComponent(questionId)}`,
+  moderationPlayers: '/moderation/players',
+  moderationPlayer: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}`,
+  /** Ses signalements : à traiter par défaut, absent de l'adresse. */
+  moderationPlayerReports: (userId: string, closed = false) => `/moderation/players/${encodeURIComponent(userId)}/reports${closed ? '?closed=1' : ''}`,
+  /** Une page du passé d'un joueur, ouverte depuis son dossier. */
+  moderationPlayerPast: (userId: string, past: PlayerPast) => `/moderation/players/${encodeURIComponent(userId)}/${past}`,
   premium: '/premium',
   notifications: '/notifications',
   search: '/search',
