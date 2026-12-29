@@ -371,11 +371,7 @@
 
 .jo-morph-title,
 .jo-morph-subtitle {
-  max-width: var(--jo-morph-large);
-}
-
-.jo-morph[data-docked] :is(.jo-morph-title, .jo-morph-subtitle) {
-  max-width: var(--jo-morph-docked);
+  max-width: var(--jo-title-large);
 }
 
 .jo-morph-brand {
@@ -387,6 +383,7 @@
 /* Titre tenu replié (un champ a le focus). */
 .jo-morph:is([data-collapsed], [data-scrolled]) :is(.jo-morph-title, .jo-morph-subtitle) {
   animation: none;
+  max-width: calc(var(--jo-title-room) / var(--jo-title-scale));
   transform: translate(var(--jo-morph-x), var(--jo-morph-y)) scale(var(--jo-morph-scale));
 }
 
@@ -521,6 +518,11 @@ main[data-jo-morph]::after {
     animation-range: 0px var(--jo-morph-range);
   }
 
+  /* À part : une largeur ne s'anime pas sur le compositeur. Seulement pour un titre qui ne tient pas partout. */
+  :is(.jo-morph-title, .jo-morph-subtitle)[data-armed][data-long] {
+    animation-name: jo-morph, jo-title-width;
+  }
+
   .jo-morph-brand[data-armed] {
     animation: jo-morph-brand 1ms linear both;
     animation-timeline: --jo-morph;
@@ -565,6 +567,44 @@ main[data-jo-morph]::after {
   }
 }
 
+/*
+ * Largeur d'un titre long, sur l'image comme sous la barre : ce qu'on en voit va de la largeur de l'écran à la place libre dans
+ * la barre, au rythme de l'échelle. Le nom raccourcit (ou s'allonge) donc peu à peu, sans saut à l'arrivée.
+ */
+@keyframes jo-title-width {
+  12.5% {
+    max-width: calc((var(--jo-title-large) + (var(--jo-title-room) - var(--jo-title-large)) * 0.2344) / (1 - (1 - var(--jo-title-scale)) * 0.2344));
+  }
+
+  25% {
+    max-width: calc((var(--jo-title-large) + (var(--jo-title-room) - var(--jo-title-large)) * 0.4375) / (1 - (1 - var(--jo-title-scale)) * 0.4375));
+  }
+
+  37.5% {
+    max-width: calc((var(--jo-title-large) + (var(--jo-title-room) - var(--jo-title-large)) * 0.6094) / (1 - (1 - var(--jo-title-scale)) * 0.6094));
+  }
+
+  50% {
+    max-width: calc((var(--jo-title-large) + (var(--jo-title-room) - var(--jo-title-large)) * 0.75) / (1 - (1 - var(--jo-title-scale)) * 0.75));
+  }
+
+  62.5% {
+    max-width: calc((var(--jo-title-large) + (var(--jo-title-room) - var(--jo-title-large)) * 0.8594) / (1 - (1 - var(--jo-title-scale)) * 0.8594));
+  }
+
+  75% {
+    max-width: calc((var(--jo-title-large) + (var(--jo-title-room) - var(--jo-title-large)) * 0.9375) / (1 - (1 - var(--jo-title-scale)) * 0.9375));
+  }
+
+  87.5% {
+    max-width: calc((var(--jo-title-large) + (var(--jo-title-room) - var(--jo-title-large)) * 0.9844) / (1 - (1 - var(--jo-title-scale)) * 0.9844));
+  }
+
+  to {
+    max-width: calc(var(--jo-title-room) / var(--jo-title-scale));
+  }
+}
+
 @keyframes jo-morph-brand {
   30%,
   to {
@@ -588,7 +628,11 @@ main[data-jo-morph]::after {
 
 .jo-hero-name > h1 {
   margin: 0;
-  max-width: var(--jo-title-large);
+  /* `--jo-title-progress` : écrite seulement sans `animation-timeline`, sinon `jo-title-width`. */
+  max-width: calc(
+    (var(--jo-title-large) + (var(--jo-title-room) - var(--jo-title-large)) * var(--jo-title-progress, 0)) /
+      (1 - (1 - var(--jo-title-scale)) * var(--jo-title-progress, 0))
+  );
   transform-origin: left center;
 }
 
@@ -596,9 +640,8 @@ main[data-jo-morph]::after {
   width: max-content;
 }
 
-.jo-hero-name[data-docked] > h1 {
+.jo-hero-name > h1[data-long] {
   width: max-content;
-  max-width: var(--jo-title-docked);
 }
 
 .jo-hero-name > h1:dir(rtl) {
@@ -654,6 +697,11 @@ main[data-jo-morph]::after {
     animation: jo-hero-collapse 1ms cubic-bezier(0.333, 0.667, 0.667, 1) both;
     animation-timeline: --jo-parallax;
     animation-range: var(--jo-title-from) var(--jo-title-rise);
+  }
+
+  .jo-hero-name > h1[data-long] {
+    animation-name: jo-hero-collapse, jo-title-width;
+    animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1), linear;
   }
 
   .jo-parallax-bar {

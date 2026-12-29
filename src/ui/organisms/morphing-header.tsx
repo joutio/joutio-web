@@ -2,6 +2,7 @@ import { CaretLeftIcon } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { setStyleVar, supportsScrollTimeline } from '../lib/style-var'
+import { fitTitle } from '../lib/title-fit'
 import { IconButton } from '../atoms/icon-button'
 import { tokens } from '../tokens.generated'
 import { useT } from '@/lib/i18n'
@@ -88,13 +89,10 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
     let collapsed = compact
     /** Course ajoutée sous un contenu qui dépasse de moins que la course du titre. */
     let extra = 0
-    // Arrivé dans la barre, le titre y reprend toute la place : un grand titre tronqué ne le reste pas une fois réduit.
-    const dock = () => bar.toggleAttribute('data-docked', collapsed || (scroller?.scrollTop ?? 0) >= range)
     // Le défilement est animé par la feuille de style. Sans `animation-timeline` seulement : bascule unique, repliée ou
     // dépliée, en transition CSS.
     const onScroll = () => {
       if (scroller && !supportsScrollTimeline) bar.toggleAttribute('data-scrolled', scroller.scrollTop > SNAP_OFFSET)
-      dock()
     }
     // À chaque changement de mise en page, jamais au défilement : un contenu qui tient ne défile pas ; un contenu qui
     // dépasse de moins que la course du titre la reçoit en entier, pour que le titre monte jusqu'au bout.
@@ -147,12 +145,11 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
       const trailing = right.current?.offsetWidth ?? 0
       const start = leading ? LEFT_EDGE + leading + GAP : GUTTER
       const end = trailing ? RIGHT_EDGE + trailing + GAP : GUTTER
-      // Deux largeurs : grand, le texte tient dans l'écran ; dans la barre, il prend toute la place entre le retour et
-      // les actions. La grande ne dépasse jamais ce que la barre saura loger une fois réduit.
+      // Deux places : grand, toute la largeur de l'écran ; dans la barre, celle entre le retour et les actions. La feuille
+      // de style passe de l'une à l'autre au fil du repli.
       const room = width - start - end
       for (const [element, scale] of [[text, TITLE_SCALE], [second, SUBTITLE_SCALE]] as const) {
-        setStyleVar(element, '--jo-morph-large', `${Math.min(width - 2 * GUTTER, room / scale)}px`)
-        setStyleVar(element, '--jo-morph-docked', `${room / scale}px`)
+        fitTitle(element, width - 2 * GUTTER, room, scale)
       }
       const shift = (start - GUTTER) * (rtl ? -1 : 1)
       for (const element of [text, second]) setStyleVar(element, '--jo-morph-x', `${shift}px`)

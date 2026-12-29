@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'r
 import { cn } from '../lib/cn'
 import { ParallaxScrollContext } from '../lib/parallax-scroll'
 import { setStyleVar, supportsScrollTimeline } from '../lib/style-var'
+import { fitTitle } from '../lib/title-fit'
 import { OfficialBadge, PremiumBadge } from '../atoms/premium-badge'
 import { useBannerPresence, useGlobalBanner } from '../molecules/banner'
 import { FLOATING_WITHOUT_NAV, FloatingSlot } from '../atoms/floating-slot'
@@ -132,12 +133,10 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       const end = taken ? taken + 12 + 8 : 16
       const scale = Math.min(1, COLLAPSED_SIZE / (Number.parseFloat(getComputedStyle(heading).fontSize) || COLLAPSED_SIZE))
       // Une seule ligne, badge après l'ellipse et toujours entier. Tronqué seulement à la limite de son conteneur : sur
-      // l'image la largeur du bloc, dans la barre toute la place entre le retour et les actions.
-      const room = (top.offsetWidth - start - end) / scale
+      // l'image la largeur du bloc, dans la barre toute la place entre le retour et les actions, et peu à peu de l'une à l'autre.
       const large = block.clientWidth
       place.style.maxWidth = `${large}px`
-      setStyleVar(heading, '--jo-title-large', `${large}px`)
-      setStyleVar(heading, '--jo-title-docked', `${room}px`)
+      fitTitle(heading, large, top.offsetWidth - start - end, scale)
       const x = block.offsetLeft + place.offsetLeft
       const y = block.offsetTop + place.offsetTop
       // Largeur au pixel supérieur : `offsetWidth` arrondit au plus proche, et une fraction perdue suffit à tronquer le nom.
@@ -146,20 +145,19 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       const shift = rtl ? top.offsetWidth - start - (x + place.offsetWidth) : start - x
       const from = Math.max(0, rise - COLLAPSE_LENGTH)
       travel.current = { rise, from }
-      box.toggleAttribute('data-docked', (main.current?.scrollTop ?? 0) >= rise)
       setStyleVar(root, '--jo-title-rise', `${rise}px`)
       setStyleVar(root, '--jo-title-from', `${from}px`)
       setStyleVar(heading, '--jo-title-x', `${shift}px`)
-      setStyleVar(heading, '--jo-title-scale', String(scale))
       followTitle(main.current?.scrollTop ?? 0)
     }
     update()
     const observer = new ResizeObserver(update)
     // La barre aussi : une bannière qui arrive ou repart lui retire ou lui rend la safe area haute.
     // L'écran et l'`intro` : sans contenu, ce sont eux qui font la hauteur de l'image.
-    for (const element of [block, place, top, trailing.current, main.current, introBlock.current]) if (element) observer.observe(element)
+    // Le nom dans son gabarit : une police qui arrive change sa largeur.
+    for (const element of [block, place, place.firstElementChild, top, trailing.current, main.current, introBlock.current]) if (element) observer.observe(element)
     return () => observer.disconnect()
-  }, [title, back, followTitle])
+  }, [title, premium, official, back, followTitle])
 
   const resetScroll = useCallback(() => {
     const scroller = main.current
@@ -179,7 +177,6 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     // Au rebond, le titre descend avec l'image.
     if ((top < 0 || rebound.current) && mover.current) mover.current.style.translate = top < 0 ? `0 ${-top}px` : ''
     rebound.current = top < 0
-    mover.current?.toggleAttribute('data-docked', top >= travel.current.rise)
     followTitle(top)
     if (supportsScrollTimeline) return
     setStyleVar(heroImage.current, '--jo-parallax-scroll', `${top}px`)
