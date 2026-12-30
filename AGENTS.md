@@ -146,7 +146,7 @@ Routes notables :
   réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, celui d'un joueur suivi qui arrive
   (`ArrivalsRuntime`), le suivi d'un défi accepté
   (`AcceptedChallengeRuntime`), la revanche reçue (`RematchHost`), la feuille Premium et le bandeau « Partie en cours ».
-- **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; pastilles sur Reçus et sur Salons, celle-ci pour les seuls défis acceptés). Accepter =
+- **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; Reçus triés par `CHALLENGE_SORTS` ; pastilles sur Reçus et sur Salons, celle-ci pour les seuls défis acceptés). Accepter =
   `useAcceptChallenge` puis le salon que matchmaking ouvre (`useAcceptedChallengeStore.follow`, salon ouvert par
   `AcceptedChallengeRuntime`). Revanche : `useRematchRequest` (`useIssueChallenge`, puis `useSentChallenge`, échéance du
   serveur ; acceptée, suivie par `AcceptedChallengeRuntime`) ; reçue : `RematchHost` (`incomingRematch` de la coque).

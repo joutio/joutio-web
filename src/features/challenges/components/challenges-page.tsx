@@ -2,12 +2,15 @@ import { type ChallengesTab } from '@joutio/client/account'
 import { contentOfPages } from '@joutio/client/core'
 import type { PlayerCard } from '@joutio/client/player'
 import {
+  CHALLENGE_SORTS,
+  DEFAULT_CHALLENGE_SORT,
   useAcceptChallenge,
   useCancelChallenge,
   useChallengesScreen,
   useDeclineChallenge,
   useRemindChallenge,
   type ChallengeItem,
+  type ChallengeSort,
   type RoomItem,
 } from '@joutio/client/game'
 import { DoorOpenIcon, LightningIcon, PlusIcon, SwordIcon, WarningCircleIcon } from '@phosphor-icons/react'
@@ -25,9 +28,10 @@ import { showDialog } from '@/shared/dialog'
 import { useDuration } from '@/shared/duration'
 import { feedFooterProps } from '@/shared/paging'
 import { CHALLENGES_TABS, ROUTES } from '@/shared/routes'
+import { SortSheet } from '@/shared/sort-sheet'
 import { toast } from '@/shared/toast'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, ChallengeListRow, EmptyState, FeedFooter, FloatingButton, Segmented, TabPanel, ListRow, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, ChallengeListRow, EmptyState, FeedFooter, FloatingButton, Segmented, TabPanel, ListRow, ListSummary, Screen, SectionHeader, Skeleton } from '@/ui'
 import { useAcceptedChallengeStore } from '../accepted-challenge-store'
 import { errorText, toastError } from '@/shared/error'
 
@@ -178,7 +182,9 @@ function RoomRow({ room, last, now }: { room: RoomItem; last: boolean; now: numb
 export function ChallengesPage() {
   const t = useT()
   const navigate = useNavigate()
-  const screen = useChallengesScreen()
+  const [sort, setSort] = useState<ChallengeSort>(DEFAULT_CHALLENGE_SORT)
+  const [sortOpen, setSortOpen] = useState(false)
+  const screen = useChallengesScreen({ sort })
   const actions: ChallengeActions = { accept: useAcceptChallenge(), decline: useDeclineChallenge(), cancel: useCancelChallenge(), remind: useRemindChallenge() }
   const createRoom = useCreatePrivateRoom()
   const [tab, setTab] = useTabParam(CHALLENGES_TABS, 'received')
@@ -251,6 +257,7 @@ export function ChallengesPage() {
       floating={floating}
       overlay={
         <>
+          <SortSheet open={sortOpen} onClose={() => setSortOpen(false)} sorts={CHALLENGE_SORTS} value={sort} onChange={setSort} />
           <TopicPickerSheet
             open={pickerOpen}
             onClose={() => setPickerOpen(false)}
@@ -338,12 +345,17 @@ export function ChallengesPage() {
                   ) : (
                     <section className="grid gap-3">
                       <SectionHeader
-                        title={t(counts.received > 1 ? 'challenges.receivedMany' : 'challenges.receivedOne', { count: counts.received })}
+                        title={t('challenges.received')}
                         action={
                           <Button variant="plain" tone="destructive" size="S" loading={decliningAll} onClick={refuseAll}>
                             {t('challenges.refuseAll')}
                           </Button>
                         }
+                      />
+                      <ListSummary
+                        count={t(counts.received > 1 ? 'challenges.receivedMany' : 'challenges.receivedOne', { count: counts.received })}
+                        sort={t(CHALLENGE_SORTS.find(({ value }) => value === sort)?.label ?? 'challenges.sortExpiry')}
+                        onSort={() => setSortOpen(true)}
                       />
                       <div className={CARD}>{received.map((challenge, index) => row(challenge, 'received', index, received.length))}</div>
                       <FeedFooter {...feedFooterProps(screen)} endLabel={t('challenges.receivedEnd')} />
