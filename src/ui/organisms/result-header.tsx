@@ -39,10 +39,12 @@ function PlayerLabel({ player }: { player: ResultPlayer }) {
 
 export type ResultHeaderProps = {
   outcome: MatchOutcome
-  topic: string
-  category: CategoryCode
+  /** Sujet et univers sous l'issue. Absents sur un écran court ; très court, la barre du haut les porte. */
+  topic?: string
+  category?: CategoryCode
   me: ResultPlayer
   opponent: ResultPlayer
+  /** `contents` : l'écran espace lui-même l'issue et le face-à-face. */
   className?: string
 }
 
@@ -51,10 +53,11 @@ export function ResultHeader({ outcome, topic, category, me, opponent, className
   const { label, className: outcomeClass, me: myScore, opponent: opponentScore } = OUTCOMES[outcome]
   return (
     <div className={cn('grid w-full gap-4', className)}>
-      <div className="grid justify-items-center gap-1 text-center">
+      <div className="grid justify-items-center gap-3 text-center">
         <h1 className={cn('jo-type-hero', outcomeClass)}>{t(label)}</h1>
-        <TopicChip topic={topic} category={category} />
+        {topic && category && <TopicChip topic={topic} category={category} className="max-w-[calc(100%-9.5rem)]" />}
       </div>
+      <div className="grid gap-4">
       <div className="grid grid-cols-[72px_minmax(0,1fr)_72px] items-center gap-3">
         <PlayerLink onOpen={me.onOpen} name={me.name} className="rounded-jo-full">
           <Avatar name={me.name} src={me.src} tier={me.tier} size="xl" />
@@ -74,6 +77,7 @@ export function ResultHeader({ outcome, topic, category, me, opponent, className
         <PlayerLabel player={me} />
         <span className="jo-type-caption pt-1 font-semibold text-jo-muted">vs</span>
         <PlayerLabel player={opponent} />
+      </div>
       </div>
     </div>
   )
