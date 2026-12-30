@@ -9,7 +9,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { errorText } from '@/shared/error'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { Avatar, Button, EmptyState, IconButton, ParallaxScreen, Screen, Skeleton, TopicChip } from '@/ui'
+import { Avatar, Button, EmptyState, BarButton, ParallaxScreen, Screen, Skeleton, TopicChip } from '@/ui'
 
 /** L'image du sujet occupe la moitié haute : elle dit tout de suite sur quoi on joue. */
 const HERO_HEIGHT = 440
@@ -67,7 +67,7 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, erro
   const close = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.home, { replace: true }))
   const header = (
     <div className="flex h-[var(--jo-size-top-bar)] items-center justify-end px-2">
-      <IconButton icon={XIcon} label={t('join.close')} variant="plain" tone="neutral" onClick={close} />
+      <BarButton icon={XIcon} label={t('join.close')} onClick={close} />
     </div>
   )
 
@@ -129,7 +129,7 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, erro
       eyebrow={host ? <Host host={host} /> : <Skeleton shape="circle" width={140} />}
       title={host?.player.pseudonym ?? ''}
       premium={host?.player.premium}
-      actions={<IconButton icon={XIcon} label={t('join.close')} media onClick={close} />}
+      actions={<BarButton icon={XIcon} label={t('join.close')} onClick={close} />}
       intro={
         host &&
         topic && (

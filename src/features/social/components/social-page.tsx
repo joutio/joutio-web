@@ -5,7 +5,6 @@ import { SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/re
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
-import { SettingsButton } from '@/features/settings'
 import { useChallengePlayer } from '@/features/play'
 import { presenceDot } from '@/features/player'
 import { TabNav } from '@/features/shell'
@@ -133,12 +132,7 @@ export function SocialPage() {
   return (
     <Screen
       title={t('nav.social')}
-      actions={
-        <>
-          <NotificationBell />
-          <SettingsButton from="social" />
-        </>
-      }
+      actions={<NotificationBell />}
       bottomNav={<TabNav active="social" />}
       overlay={
         <>

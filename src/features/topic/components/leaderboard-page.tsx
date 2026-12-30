@@ -7,7 +7,7 @@ import { TabNav } from '@/features/shell'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, BarButton, ListRow, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { DEFAULT_BOARD_FILTERS, type BoardFilters } from '../lib/board'
 import { BoardPodium, BoardRow, MyBoardRow } from './topic-tabs'
 import { errorText } from '@/shared/error'
@@ -78,11 +78,9 @@ export function LeaderboardPage() {
       subtitle={first?.topic.name}
       onBack={back}
       actions={
-        <IconButton
+        <BarButton
           icon={SlidersHorizontalIcon}
           label={t('board.filter')}
-          variant="gray"
-          tone="neutral"
           badge={filterActive ? 'dot' : undefined}
           onClick={() => setSheetOpen(true)}
         />

@@ -1,7 +1,7 @@
 import { useSessionScreen } from '@joutio/client/account'
-import { useAvatarScreen, useWearAvatar, type PlayerAvatar } from '@joutio/client/player'
+import { useAvatarScreen, type PlayerAvatar } from '@joutio/client/player'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useOutletContext } from 'react-router-dom'
 import { showPremium } from '@/features/premium'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { useTabParam } from '@/shared/use-tab-param'
@@ -9,9 +9,9 @@ import { avatarImage, loadAvatarStyle } from '@/shared/avatar'
 import { t as avatarLabel } from '@/shared/avatar/i18n'
 import { getAvatarStyle, humanizeVariant, isAvatarStyleLoaded, NONE_LABEL_KEY, type AvatarStyleSection } from '@/shared/avatar/styles'
 import { ROUTES } from '@/shared/routes'
+import { useBack } from '@/shared/use-back'
 import { Avatar, ColorSwatch, Button, Segmented, FormScreen, OptionTile, RadioGroup, RewardCard, SectionHeader, TabPanel, type TabPage } from '@/ui'
-import { avatarStylesOf, BASE_AVATAR, withStyle } from '../lib/avatar-styles'
-import { toastError } from '@/shared/error'
+import { avatarStylesOf, withStyle } from '../lib/avatar-styles'
 
 const STYLES_TO_LOAD = ['micah', 'lorelei', 'notionists'] as const
 
@@ -22,6 +22,8 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </section>
 )
 
+/** Le brouillon d'Éditer le profil : l'avatar en cours, et de quoi le remplacer. */
+export type AvatarDraft = { avatar: PlayerAvatar; onValidate: (avatar: PlayerAvatar) => void }
 
 /** Libellé d'une variante : celui du dictionnaire, sinon « Variante 3 », sinon l'identifiant (comme le mobile). */
 function variantLabel(section: AvatarStyleSection, variant: string) {
@@ -37,19 +39,17 @@ function variantLabel(section: AvatarStyleSection, variant: string) {
  * facultatif) et sa couleur. La barre défile ; seuls l'onglet ouvert et ses voisins sont rendus.
  * Les vignettes suivent une grille adaptative (largeur minimale, 3 colonnes sur un téléphone). L'avatar de base est
  * celui du Profil, les initiales, sans aucun réglage : avec lui, seul l'onglet Style reste (2026-11-12). Aperçu fixe de
- * 140 px, l'avatar seul sans cadre de rang ; Enregistrer (actif au premier changement) porte l'avatar, puis ferme.
+ * 140 px, l'avatar seul sans cadre de rang. Posé sur Éditer le profil : Valider (actif au premier changement) rend le choix à son
+ * brouillon, seul à l'enregistrer.
  */
 export function AvatarEditorPage() {
   const t = useT()
-  const navigate = useNavigate()
   const language = useLanguageStore((state) => state.language)
   const pseudonym = useSessionScreen().data?.player?.pseudonym ?? ''
   const screen = useAvatarScreen().data
-  const save = useWearAvatar()
-  const worn = screen?.locker.avatar ?? BASE_AVATAR
-  // Le choix part de l'avatar porté ; tant que le casier n'est pas lu, il reste vide.
+  const { avatar: initial, onValidate } = useOutletContext<AvatarDraft>()
   const [picked, setPicked] = useState<PlayerAvatar | null>(null)
-  const choice = picked ?? worn
+  const choice = picked ?? initial
   const [tab, setTab] = useTabParam<string>(null, 'style')
   const [ready, setReady] = useState(() => STYLES_TO_LOAD.every((style) => isAvatarStyleLoaded(style)))
   const seed = screen?.locker.playerId ?? ''
@@ -63,14 +63,14 @@ export function AvatarEditorPage() {
     }
   }, [])
 
-  const close = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.editProfile, { replace: true }))
+  const close = useBack(ROUTES.editProfile)
   const preview = (avatar: PlayerAvatar) => avatarImage(avatar, seed)
   const styleId = choice.style.toLowerCase()
   const dicebear = choice.style !== 'BASE' && ready
   const definition = useMemo(() => (dicebear ? getAvatarStyle(styleId) : undefined), [dicebear, styleId])
   const sections = useMemo(() => (definition?.groups ?? []).flatMap((group) => group.sections), [definition])
   const tabs = [{ value: 'style', label: t('avatar.tabStyle') }, ...sections.map((item) => ({ value: item.id, label: avatarLabel(item.labelKey) }))]
-  const changed = picked !== null && JSON.stringify(picked) !== JSON.stringify(worn)
+  const changed = picked !== null && JSON.stringify(picked) !== JSON.stringify(initial)
   const styles = screen ? avatarStylesOf(screen.locker, screen.micah, choice.style, t, language) : []
   const set = (patch: Record<string, string>) => setPicked({ ...choice, traits: { ...choice.traits, ...patch } })
 
@@ -151,11 +151,13 @@ export function AvatarEditorPage() {
         <Button
           full
           size="L"
-          loading={save.isPending || save.isSuccess}
-          disabled={!changed || save.isPending || save.isSuccess}
-          onClick={() => save.mutate({ body: choice }, { onSuccess: close, onError: (error) => toastError(error, t('settings.saveError')) })}
+          disabled={!changed}
+          onClick={() => {
+            onValidate(choice)
+            close()
+          }}
         >
-          {t('settings.save')}
+          {t('account.validate')}
         </Button>
       }
     >

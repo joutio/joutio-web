@@ -1,10 +1,14 @@
 import {
   staffMediaDate,
+  staffMediaDeletion,
   staffMediaFileName,
-  staffMediaOriginLabel,
+  staffMediaPlace,
   staffMediaSize,
+  staffMediaTrace,
+  staffMediaUnused,
   useDeleteStaffMedia,
   useStaffMediaObjectScreen,
+  type StaffMediaPlace,
   type StaffMediaUploader,
 } from '@joutio/client/moderation'
 import { TrashIcon, UserIcon, WarningCircleIcon } from '@phosphor-icons/react'
@@ -34,7 +38,17 @@ function Uploader({ playerId, player, last }: StaffMediaUploader & { last: boole
   )
 }
 
-/** Une image stockée (`moderation.md` § 7) : entière, puis ce qu'on en sait et qui l'a envoyée ; la supprimer en barre basse. */
+/** Un endroit où l'image s'affiche : il ouvre le dossier du joueur, ou le sujet. */
+function Place({ last, ...place }: StaffMediaPlace & { last: boolean }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const { name, detail } = staffMediaPlace(place, t)
+  const { player, topic } = place
+  const to = player ? ROUTES.moderationPlayer(player.playerId) : topic ? ROUTES.myTopic(topic.topicId) : undefined
+  return <ListRow label={name} sub={detail} control={to ? 'chevron' : 'none'} onClick={to ? () => void navigate(to) : undefined} last={last} />
+}
+
+/** Une image stockée (`moderation.md` § 7) : entière, puis où elle est utilisée, qui l'a envoyée et son fichier ; la supprimer en barre basse. */
 export function ModerationMediaObjectPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
@@ -45,32 +59,29 @@ export function ModerationMediaObjectPage() {
   const remove = useDeleteStaffMedia(key)
   const image = read.data
 
-  // La suppression quitte l'écran : le dialogue la porte. Refusée parce que l'image s'affiche, un second accord est demandé.
-  const erase = (force: boolean, shown: number): Promise<void> =>
-    remove({ force }).then(
-      (result) => (result === 'referenced' ? confirmShown(shown) : back()),
-      (error: unknown) => {
-        toastError(error)
-        throw error
-      },
-    )
-  const cancel = { label: t('topic.cancel'), variant: 'plain', tone: 'neutral' } as const
-  const confirmShown = (shown: number) =>
+  // La suppression quitte l'écran : le dialogue la porte. Il dit d'emblée ce qu'elle casse ; le serveur ne redemande un accord que si
+  // l'image a été utilisée entre-temps.
+  const confirm = (used: number) => {
+    const { title, message, confirm: label } = staffMediaDeletion(used, image?.traces ?? [], t)
+    const erase = () =>
+      remove({ force: used > 0 }).then(
+        (result) => (result === 'referenced' ? confirm(1) : back()),
+        (error: unknown) => {
+          toastError(error)
+          throw error
+        },
+      )
     showDialog({
-      title: t('moderation.mediaDeleteShownTitle'),
-      message: shown > 1 ? t('moderation.mediaDeleteShownMany', { count: shown }) : t('moderation.mediaDeleteShownOne'),
-      tone: 'danger',
-      icon: WarningCircleIcon,
-      actions: [{ label: t('moderation.mediaDeleteAnyway'), variant: 'filled', tone: 'destructive', onClick: () => erase(true, shown) }, cancel],
-    })
-  const confirm = (shown: number) =>
-    showDialog({
-      title: t('moderation.mediaDeleteTitle'),
-      message: t('moderation.mediaDeleteText'),
+      title,
+      message,
       tone: 'danger',
       icon: TrashIcon,
-      actions: [{ label: t('moderation.mediaDelete'), variant: 'filled', tone: 'destructive', onClick: () => erase(false, shown) }, cancel],
+      actions: [
+        { label, variant: 'filled', tone: 'destructive', onClick: erase },
+        { label: t('topic.cancel'), variant: 'plain', tone: 'neutral' },
+      ],
     })
+  }
 
   const content = () => {
     // L'image lue reste à l'écran : sa suppression la fait relire avant le retour.
@@ -97,31 +108,44 @@ export function ModerationMediaObjectPage() {
         </div>
       )
     return (
-      <div className="grid gap-8 px-4 pt-2 pb-8">
-        <div className={`${CARD} grid place-items-center`}>
-          <img src={image.url} alt={staffMediaFileName(image)} className="block max-h-96 min-h-40 w-full object-contain" />
-        </div>
-        <section className="grid gap-3">
-          <SectionHeader title={t('moderation.mediaFile')} />
-          <div className={CARD}>
-            <ListRow label={t('moderation.mediaName')} sub={staffMediaFileName(image)} control="none" truncate />
-            <ListRow label={t('moderation.mediaOrigin')} control="value" value={staffMediaOriginLabel(image, t)} />
-            <ListRow label={t('moderation.mediaSize')} control="value" value={staffMediaSize(image.sizeBytes, t, language)} />
-            <ListRow label={t('moderation.mediaAdded')} control="value" value={staffMediaDate(image, language)} />
-            <ListRow label={t('moderation.mediaViews')} control="value" value={String(image.shown)} last />
-          </div>
-        </section>
-        {image.uploaders.length > 0 && (
+      <>
+        {/* L'image entière, d'un bord à l'autre : jamais recadrée, c'est elle qu'on modère. */}
+        <img src={image.url} alt={staffMediaFileName(image)} className="mt-2 block max-h-[300px] min-h-40 w-full flex-none object-contain" />
+        <div className="grid gap-6 px-4 pt-6 pb-8">
           <section className="grid gap-3">
-            <SectionHeader title={t('moderation.mediaSentBy')} />
+            <SectionHeader title={t('moderation.mediaUsedIn')} />
             <div className={CARD}>
-              {image.uploaders.map((uploader, index) => (
-                <Uploader key={uploader.playerId} {...uploader} last={index === image.uploaders.length - 1} />
+              {image.places.map((place, index) => (
+                <Place key={`${place.use}-${place.player?.playerId ?? place.topic?.topicId}`} {...place} last={index === image.places.length + image.traces.length - 1} />
               ))}
+              {image.traces.map((trace, index) => {
+                const { name, detail } = staffMediaTrace(trace, t)
+                return <ListRow key={trace} label={name} sub={detail} control="none" last={index === image.traces.length - 1} />
+              })}
+              {staffMediaUnused(image) && <ListRow label={t('moderation.mediaNotUsed')} control="none" last />}
             </div>
           </section>
-        )}
-      </div>
+          {image.uploaders.length > 0 && (
+            <section className="grid gap-3">
+              <SectionHeader title={t('moderation.mediaSentBy')} />
+              <div className={CARD}>
+                {image.uploaders.map((uploader, index) => (
+                  <Uploader key={uploader.playerId} {...uploader} last={index === image.uploaders.length - 1} />
+                ))}
+              </div>
+            </section>
+          )}
+          <section className="grid gap-3">
+            <SectionHeader title={t('moderation.mediaFile')} />
+            <div className={CARD}>
+              <ListRow label={t('moderation.mediaAdded')} control="value" value={staffMediaDate(image, language)} />
+              <ListRow label={t('moderation.mediaSize')} control="value" value={staffMediaSize(image.sizeBytes, t, language)} />
+              {image.origin === 'SEED' && <ListRow label={t('moderation.mediaAddedBy')} control="value" value={t('moderation.mediaJoutio')} />}
+              <ListRow label={t('moderation.mediaName')} sub={staffMediaFileName(image)} control="none" truncate last />
+            </div>
+          </section>
+        </div>
+      </>
     )
   }
 
@@ -133,7 +157,7 @@ export function ModerationMediaObjectPage() {
       bottomBar={
         image && (
           <div className="px-4 py-2">
-            <Button full size="L" variant="tinted" tone="destructive" icon={TrashIcon} onClick={() => confirm(image.shown)}>
+            <Button full size="L" variant="tinted" tone="destructive" icon={TrashIcon} onClick={() => confirm(image.places.length)}>
               {t('moderation.mediaDelete')}
             </Button>
           </div>

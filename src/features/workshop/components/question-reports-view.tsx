@@ -19,7 +19,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { showDialog } from '@/shared/dialog'
 import { errorText } from '@/shared/error'
 import { ROUTES } from '@/shared/routes'
-import { Button, cn, DetentSheet, EmptyState, IconButton, Menu, Pill, PlayerRow, QuestionBlock, Screen, Segmented, Skeleton, SwipePages, type Detent, type MenuItem, type PillProps } from '@/ui'
+import { Button, cn, DetentSheet, EmptyState, BarButton, Menu, Pill, PlayerRow, QuestionBlock, Screen, Segmented, Skeleton, SwipePages, type Detent, type MenuItem, type PillProps } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { REASON_LABEL, STATUS_LABEL } from '../lib/labels'
 
@@ -283,7 +283,7 @@ export function QuestionReportsView({ back, onBack, current, onSelect, dossier, 
   return (
     <Screen
       {...bar}
-      actions={menu.length > 0 ? <IconButton icon={DotsThreeIcon} label={t('player.more')} variant="plain" tone="neutral" disabled={pending} onClick={() => setMenuOpen(true)} /> : undefined}
+      actions={menu.length > 0 ? <BarButton icon={DotsThreeIcon} label={t('player.more')} disabled={pending} onClick={() => setMenuOpen(true)} /> : undefined}
       overlay={
         <>
           <DetentSheet

@@ -75,12 +75,12 @@ export const router = createBrowserRouter([
               { path: '/me/streak', element: <Navigate to={`${ROUTES.me}?tab=streak`} replace /> },
               { path: '/me/played', element: <PlayedTopicsPage /> },
               { path: '/me/settings', element: <SettingsPage /> },
-              { path: '/me/settings/avatar', element: <AvatarEditorPage /> },
               { path: '/me/settings/delete', element: <DeleteAccountPage /> },
               { path: '/me/settings/privacy/blocked', element: <BlockedPlayersPage /> },
               { path: '/me/settings/:page', element: <SettingsCategoryPage /> },
               { path: '/me/settings/account/birth-date', element: <BirthDatePage /> },
-              { path: '/me/edit', element: <EditProfilePage /> },
+              // L'avatar se pose au-dessus du brouillon, qui reste monté.
+              { path: '/me/edit', element: <EditProfilePage />, children: [{ path: 'avatar', element: <AvatarEditorPage /> }] },
               { path: '/players/:userId', element: <PlayerPage /> },
               { path: '/players/:userId/report', element: <ReportPlayerPage /> },
               {
@@ -139,6 +139,7 @@ export const router = createBrowserRouter([
                   { path: '/moderation/players/:userId/reports/closure', lazy: async () => ({ Component: (await moderation()).CloseReportsPage }) },
                   { path: '/moderation/players/:userId/reports/:threadId/:reportId/closure', lazy: async () => ({ Component: (await moderation()).CloseReportsPage }) },
                   { path: ROUTES.moderationMedia, lazy: async () => ({ Component: (await moderation()).ModerationMediaPage }) },
+                  { path: ROUTES.moderationStorage, lazy: async () => ({ Component: (await moderation()).ModerationStoragePage }) },
                   { path: '/moderation/media/object', lazy: async () => ({ Component: (await moderation()).ModerationMediaObjectPage }) },
                   { path: '/moderation/reports/:reportId', lazy: async () => ({ Component: (await moderation()).PlayerReportLinkPage }) },
                   { path: ROUTES.moderationNotices(), lazy: async () => ({ Component: (await moderation()).ContentNoticesPage }) },

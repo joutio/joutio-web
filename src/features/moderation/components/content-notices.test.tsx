@@ -10,7 +10,7 @@ import { PlayerReportLinkPage } from './player-report-link-page'
 
 const read = vi.hoisted(() => vi.fn())
 const decided = vi.hoisted(() => vi.fn())
-const served = vi.hoisted(() => ({ notice: {} as Partial<ContentNoticeScreen>, empty: false, waiting: { players: 3, notices: 12 }, report: {} as { data?: { account: { userId: string } }; isError?: boolean } }))
+const served = vi.hoisted(() => ({ notice: {} as Partial<ContentNoticeScreen>, empty: false, waiting: { players: 3, notices: 12 }, purgeable: 0, report: {} as { data?: { account: { userId: string } }; isError?: boolean } }))
 
 const topic = { topicId: 't1', name: 'Harry Potter', category: 'MOVIES' as const, bannerUrl: null, pictogramUrl: null, official: false }
 const item: ContentNoticeItem = {
@@ -44,6 +44,7 @@ vi.mock('@joutio/client/moderation', async (original) => ({
     return { data: { pages: [first] }, isPending: false, isError: false, hasNextPage: false }
   },
   useModerationHomeScreen: () => ({ data: served.waiting }),
+  useStaffMediaStats: () => ({ data: { orphanObjectCount: served.purgeable, danglingAssetCount: 0 } }),
   usePlayerReportScreen: () => served.report,
   useContentNoticeScreen: () => ({ data: notice(), isError: false }),
   useDecideContentNotice: () => decided,
@@ -81,11 +82,14 @@ describe('Modération, depuis une alerte', () => {
 
   it('counts what waits on each row, and shows nothing at zero', () => {
     served.waiting = { players: 3, notices: 12 }
+    served.purgeable = 6
     open('/moderation')
+    expect(screen.getByRole('button', { name: /Médias.*6 à traiter/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Joueurs.*3 à traiter/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Contenus.*12 à traiter/ })).toBeTruthy()
     cleanup()
     served.waiting = { players: 0, notices: 0 }
+    served.purgeable = 0
     open('/moderation')
     expect(screen.queryByText(/à traiter/)).toBeNull()
   })

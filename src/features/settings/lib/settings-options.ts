@@ -1,6 +1,5 @@
+import { formatDate } from '@joutio/client/core/i18n'
 import type { Language } from '@joutio/client/core/types'
-import { useLocation } from 'react-router-dom'
-import { TABS, type TabKey } from '@/features/shell'
 import type { MessageKey } from '@/lib/i18n'
 import type { ThemePreference } from '@/lib/theme'
 
@@ -18,10 +17,5 @@ export const LANGUAGES: readonly { value: Language; label: string }[] = [
   { value: 'en', label: 'English' },
 ]
 
-/** Origine des Réglages : onglet dont la roue dentée les a ouverts (Profil par défaut), gardé d'une page à l'autre. */
-export type SettingsOrigin = TabKey
-
-export function useSettingsOrigin(): SettingsOrigin {
-  const state = useLocation().state as { from?: string } | null
-  return TABS.find((tab) => tab.key === state?.from)?.key ?? 'profile'
-}
+/** « 12 mai 1994 » */
+export const shortDate = (iso: string, language: Language) => formatDate(new Date(iso), language, { day: 'numeric', month: 'short', year: 'numeric' })

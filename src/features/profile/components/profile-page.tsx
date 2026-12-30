@@ -1,6 +1,8 @@
+import { useSessionScreen } from '@joutio/client/account'
 import { countryFlag, countryName } from '@joutio/client/core/geo'
+import { useModerationHomeScreen } from '@joutio/client/moderation'
 import { useProfileScreen } from '@joutio/client/player'
-import { GearSixIcon, PencilSimpleIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { GavelIcon, GearSixIcon, PencilSimpleIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
@@ -17,7 +19,7 @@ import {
   Badge,
   Button,
   EmptyState,
-  IconButton,
+  BarButton,
   Segmented,
   MobileSheet,
   ParallaxScreen,
@@ -28,6 +30,7 @@ import {
   TabPanel,
   TitleRibbon,
   tokens,
+  useRegular,
   type TierCode,
 } from '@/ui'
 import { badgesSummary, familiesOf, type BadgeFamilySummary } from '../lib/badges'
@@ -73,6 +76,14 @@ function Ranks({ name, src, tier }: { name: string; src?: string; tier?: TierCod
   )
 }
 
+/** Pour le staff : Modération, et tout ce qui y attend. */
+function ModerationButton() {
+  const t = useT()
+  const navigate = useNavigate()
+  const waiting = useModerationHomeScreen().data
+  return <BarButton icon={GavelIcon} label={t('moderation.title')} reports={waiting && waiting.players + waiting.notices} onClick={() => void navigate(ROUTES.moderation)} />
+}
+
 /**
  * Profil (`design/specs/screens/profil.md`, lab `/screens/profil?view=compact`) : bannière en parallaxe, avatar et
  * pseudonyme centrés, titre porté, rang, pays et compteurs, puis onglets Parties, Statistiques, Série, Badges et Titres.
@@ -83,6 +94,8 @@ export function ProfilePage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
+  const regular = useRegular()
+  const staff = useSessionScreen().data?.staff ?? false
   const screen = useProfileScreen()
   const data = screen.data
   const player = data?.player ?? null
@@ -140,8 +153,10 @@ export function ProfilePage() {
       eyebrow={data ? <Avatar name={name} src={src} tier={tier} size="xxl" /> : undefined}
       actions={
         <>
-          <NotificationBell media />
-          <IconButton icon={GearSixIcon} label={t('profile.settings')} media onClick={() => void navigate(ROUTES.settings)} />
+          <NotificationBell />
+          {/* En largeur « regular », ces deux entrées sont en bas du rail. */}
+          {!regular && staff && <ModerationButton />}
+          {!regular && <BarButton icon={GearSixIcon} label={t('profile.settings')} onClick={() => void navigate(ROUTES.settings)} />}
         </>
       }
       intro={

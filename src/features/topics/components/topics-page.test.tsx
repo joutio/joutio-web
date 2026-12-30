@@ -27,7 +27,6 @@ vi.mock('@joutio/client/topics', async (original) => ({
   },
 }))
 vi.mock('@/features/notifications', () => ({ NotificationBell: () => null }))
-vi.mock('@/features/settings', () => ({ SettingsButton: () => null }))
 vi.mock('@/features/shell', () => ({ TabNav: () => null }))
 
 // jsdom n'a ni mise en page ni défilement.
@@ -45,6 +44,7 @@ function open(path = '/topics') {
       { path: '/topics', element: <TopicsPage /> },
       { path: '/topics/:topicId', element: <p>Fiche</p> },
       { path: '/me/topics/:topicId', element: <p>Mon sujet</p> },
+      { path: '/search', element: <p>Recherche</p> },
     ],
     { initialEntries: [path] },
   )
@@ -67,8 +67,8 @@ describe('TopicsPage', () => {
     expect(lastStaffRead()).not.toHaveProperty('todo')
     expect(read.player.mock.lastCall?.[1]).toEqual({ enabled: false })
 
-    fireEvent.click(screen.getByRole('button', { name: 'À traiter' }))
-    fireEvent.click(screen.getByRole('button', { name: /^Filtres/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Trier et filtrer : / }))
+    fireEvent.click(screen.getByRole('switch', { name: 'À traiter' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Officiels' }))
     expect(lastStaffRead()).toMatchObject({ todo: true, official: true, status: 'PUBLISHED' })
     expect(router.state.location.search).toBe('?todo=1&official=1')
@@ -93,6 +93,16 @@ describe('TopicsPage', () => {
     expect(router.state.location.state).toEqual({ from: 'topics' })
   })
 
+  it('carries the search of the screen to the whole app', async () => {
+    session.staff = false
+    const router = open()
+    fireEvent.click(screen.getByRole('button', { name: 'Chercher un sujet' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'rome' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Chercher « rome » partout' }))
+    expect(await screen.findByText('Recherche')).toBeTruthy()
+    expect(router.state.location.state).toEqual({ from: 'topics', query: 'rome' })
+  })
+
   it('says when nothing awaits', () => {
     served.empty = true
     open('/topics?todo=1')
@@ -107,8 +117,7 @@ describe('TopicsPage', () => {
     expect(read.staff.mock.lastCall?.[1]).toEqual({ enabled: false })
     expect(read.player.mock.lastCall?.[0]).not.toHaveProperty('todo')
     expect(screen.getByRole('button', { name: 'Rome' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'À traiter' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Filtres' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Trier et filtrer : / }))
     expect(screen.queryByText('Staff')).toBeNull()
   })
 })

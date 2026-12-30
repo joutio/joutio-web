@@ -8,7 +8,7 @@ import { returnTo } from './return-to'
 import { resumeSignIn, type WebSignIn } from './sign-in'
 
 /**
- * Moteur de session web : OIDC Authorization Code + PKCE auprès de `joutio-identity` (client public `web`), sans
+ * Moteur de session web : OIDC Authorization Code + PKCE auprès de `joutio-app` (client public `web`), sans
  * bibliothèque. Le renouvellement est piloté (échéance, retour d'onglet, retour réseau, `401`) et single-flight, y
  * compris entre onglets (`navigator.locks`) : la rotation des refresh tokens invaliderait le perdant. Un échec
  * transitoire ne ferme jamais la session ; un échec définitif la ferme avec une raison.

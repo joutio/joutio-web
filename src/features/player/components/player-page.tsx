@@ -22,7 +22,7 @@ import {
   Badge,
   Button,
   EmptyState,
-  IconButton,
+  BarButton,
   Menu,
   OutcomeBar,
   ParallaxScreen,
@@ -105,8 +105,8 @@ export function PlayerPage() {
       actions={
         data ? (
           <>
-            {staff && <IconButton icon={ShieldCheckIcon} label={t('moderation.openFile')} media onClick={() => void navigate(ROUTES.moderationPlayer(playerId), { state: { from: 'player' } })} />}
-            <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} />
+            {staff && <BarButton icon={ShieldCheckIcon} label={t('moderation.openFile')} onClick={() => void navigate(ROUTES.moderationPlayer(playerId), { state: { from: 'player' } })} />}
+            <BarButton icon={DotsThreeIcon} label={t('player.more')} onClick={() => setMenuOpen(true)} />
           </>
         ) : undefined
       }

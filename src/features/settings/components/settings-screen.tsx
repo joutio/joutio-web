@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { TabNav, TABS } from '@/features/shell'
+import { TabNav } from '@/features/shell'
 import { useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
-import { Screen, SectionHeader } from '@/ui'
-import { CARD, useSettingsOrigin } from '../lib/settings-options'
+import { useBack } from '@/shared/use-back'
+import { Screen, SectionHeader, useRegular } from '@/ui'
+import { CARD } from '../lib/settings-options'
 
 /**
- * Cadre d'une page des Réglages : barre avec retour (« Profil » ou « Accueil » à la racine, « Réglages » dans une
- * catégorie, la catégorie `parent` dans une page poussée) et bottom nav sur l'onglet d'origine.
+ * Cadre d'une page des Réglages : retour « Profil » à la racine, « Réglages » dans une catégorie, la catégorie `parent` dans une
+ * page poussée. En largeur « regular », la racine s'ouvre par le rail et n'a pas de retour.
  */
 export function SettingsScreen({
   title,
@@ -25,14 +25,11 @@ export function SettingsScreen({
   children: ReactNode
 }) {
   const t = useT()
-  const navigate = useNavigate()
-  const from = useSettingsOrigin()
-  const origin = TABS.find((tab) => tab.key === from)
-  const target = parent?.path ?? (root ? (origin?.path ?? ROUTES.me) : ROUTES.settings)
-  const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(target, { replace: true, state: { from } }))
-  const label = parent?.label ?? (root ? t(origin?.label ?? 'nav.profile') : t('profile.settings'))
+  const regular = useRegular()
+  const back = useBack(parent?.path ?? (root ? ROUTES.me : ROUTES.settings))
+  const label = parent?.label ?? t(root ? 'nav.profile' : 'profile.settings')
   return (
-    <Screen back={label} title={title} onBack={back} bottomNav={<TabNav active={from} />} overlay={overlay}>
+    <Screen back={root && regular ? undefined : label} title={title} onBack={back} bottomNav={<TabNav active="settings" />} overlay={overlay}>
       <div className="grid gap-6 px-4 pt-2 pb-8">{children}</div>
     </Screen>
   )

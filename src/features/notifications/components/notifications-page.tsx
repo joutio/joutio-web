@@ -8,7 +8,7 @@ import { readServerNow } from '@/lib/realtime'
 import { showDialog } from '@/shared/dialog'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, BarButton, Screen, SectionHeader, Skeleton } from '@/ui'
 import { awaitingAnswer, dayOf, type NotificationDay } from '../lib/inbox'
 import { NotificationItem } from './notification-item'
 import { errorText, toastError } from '@/shared/error'
@@ -80,8 +80,8 @@ export function NotificationsPage() {
       onBack={back}
       actions={
         <>
-          <IconButton icon={ChecksIcon} label={t('notifications.readAll')} variant="plain" tone="accent" disabled={!anyUnread || removeAll.isPending} loading={readAll.isPending} onClick={() => readAll.mutate(undefined, { onError: (error) => toastError(error, t('notifications.readAllError')) })} />
-          <IconButton icon={TrashIcon} label={t('notifications.clear')} variant="plain" tone="destructive" disabled={inbox.isPending || failed || items.length === 0 || readAll.isPending} loading={removeAll.isPending} onClick={confirmClear} />
+          <BarButton icon={ChecksIcon} label={t('notifications.readAll')} tone="accent" disabled={!anyUnread || removeAll.isPending} loading={readAll.isPending} onClick={() => readAll.mutate(undefined, { onError: (error) => toastError(error, t('notifications.readAllError')) })} />
+          <BarButton icon={TrashIcon} label={t('notifications.clear')} tone="destructive" disabled={inbox.isPending || failed || items.length === 0 || readAll.isPending} loading={removeAll.isPending} onClick={confirmClear} />
         </>
       }
       bottomNav={<TabNav active="home" />}

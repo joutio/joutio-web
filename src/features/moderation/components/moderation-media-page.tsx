@@ -1,16 +1,19 @@
 import { contentOfPages } from '@joutio/client/core'
-import { NO_STAFF_MEDIA_FILTER, STAFF_MEDIA_ORIGINS, STAFF_MEDIA_SORTS, staffMediaFilterCount, staffMediaLabel, staffMediaQuery, staffMediaSummary, useStaffMediaScreen } from '@joutio/client/moderation'
-import { ArrowsDownUpIcon, EyeSlashIcon, ImagesIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
+import { STAFF_MEDIA_SORTS, staffMediaDate, staffMediaFilterCount, staffMediaLabel, staffMediaPurge, staffMediaPurgeable, staffMediaQuery, staffMediaSize, staffMediaUnused, usePurgeStaffMedia, useStaffMediaScreen, useStaffMediaStats } from '@joutio/client/moderation'
+import { ImagesIcon, MagnifyingGlassIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
-import { errorText } from '@/shared/error'
+import { showDialog } from '@/shared/dialog'
+import { errorText, toastError } from '@/shared/error'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
+import { pageSizeFor, TILE_GRID, useGridColumns } from '@/shared/tile-grid'
+import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
-import { Button, Chip, EmptyState, FeedFooter, IconButton, ListRow, MobileSheet, Screen, SearchField, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, ListSummary, MediaTile, MobileSheet, Screen, Skeleton } from '@/ui'
 import { useMediaFilters } from '../hooks/use-media-filters'
 import { MediaFiltersForm } from './media-filters-form'
 
@@ -26,21 +29,41 @@ export function ModerationMediaPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const { anchor, toThreshold } = useStickyAnchor()
   useEffect(toThreshold, [q, filter, sort, toThreshold])
-  const list = useStaffMediaScreen({ ...(q && { q }), ...staffMediaQuery(filter), sort })
+  const container = useRef<HTMLDivElement>(null)
+  const columns = useGridColumns(container)
+  const list = useStaffMediaScreen({ ...(q && { q }), ...staffMediaQuery(filter), sort, size: pageSizeFor(columns) })
   // Un échec de chargement ou de rafraîchissement remplace la liste ; seul l'échec de la page suivante la garde.
   const failed = list.isError && !list.isFetchNextPageError
-  // Un envoi entre deux pages décale la suivante : une seule ligne par image.
+  // Un envoi entre deux pages décale la suivante : une seule vignette par image.
   const images = useMemo(() => [...new Map(contentOfPages(list.data?.pages, (page) => page.media).map((image) => [image.key, image])).values()], [list.data])
   const count = failed ? 0 : (list.data?.pages[0]?.media.totalElements ?? 0)
   const countLabel = t(count > 1 ? 'moderation.mediaMany' : 'moderation.mediaOne', { count })
   const active = staffMediaFilterCount(filter)
+  const storage = useStaffMediaStats().data
+  const purgeable = storage ? staffMediaPurgeable(storage) : 0
+  const purge = usePurgeStaffMedia()
+  const purging = staffMediaPurge(purgeable, t)
+  const confirmPurge = () =>
+    showDialog({
+      title: purging.title,
+      message: purging.message,
+      tone: 'danger',
+      icon: TrashIcon,
+      actions: [
+        { label: purging.confirm, variant: 'filled', tone: 'destructive', onClick: () => purge.mutate(undefined, { onSuccess: () => toast.success(purging.done), onError: (error) => toastError(error) }) },
+        { label: t('topic.cancel'), variant: 'plain', tone: 'neutral' },
+      ],
+    })
 
   const content = () => {
     if (list.isPending)
       return (
-        <div className="grid gap-3 px-4 pt-1 pb-8" aria-label={t('common.loading')}>
-          {Array.from({ length: 8 }, (_, index) => (
-            <Skeleton key={index} shape="row" />
+        <div className={`${TILE_GRID} pt-1 pb-8`} aria-label={t('common.loading')}>
+          {Array.from({ length: columns * 4 }, (_, index) => (
+            <div key={index} className="grid gap-2">
+              <Skeleton shape="card" className="aspect-square h-auto w-full rounded-jo-md" />
+              <Skeleton width="70%" />
+            </div>
           ))}
         </div>
       )
@@ -80,21 +103,20 @@ export function ModerationMediaPage() {
         />
       )
     return (
-      <div className="px-4 pt-1 pb-8">
-        <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-          {images.map((image, index) => (
-            <ListRow
-              key={image.key}
-              leading={<img src={image.url} alt="" loading="lazy" className="size-11 rounded-jo-md bg-jo-raised object-cover" />}
-              label={staffMediaLabel(image, t)}
-              truncate
-              sub={staffMediaSummary(image, t, language)}
-              onClick={() => void navigate(ROUTES.moderationMediaObject(image.key))}
-              last={index === images.length - 1}
-            />
-          ))}
+      <div className={`${TILE_GRID} pt-1 pb-8`}>
+        {images.map((image) => (
+          <MediaTile
+            key={image.key}
+            src={image.url}
+            label={staffMediaLabel(image, t)}
+            sub={sort === 'HEAVIEST' ? staffMediaSize(image.sizeBytes, t, language) : staffMediaDate(image, language)}
+            unused={staffMediaUnused(image)}
+            onClick={() => void navigate(ROUTES.moderationMediaObject(image.key))}
+          />
+        ))}
+        <div className="col-span-full">
+          <FeedFooter {...feedFooterProps(list)} endLabel={t('moderation.mediaEnd')} />
         </div>
-        <FeedFooter {...feedFooterProps(list)} endLabel={t('moderation.mediaEnd')} />
       </div>
     )
   }
@@ -105,19 +127,21 @@ export function ModerationMediaPage() {
       title={t('moderation.media')}
       onBack={back}
       intro={<div ref={anchor} />}
-      sticky={
-        <div className="jo-search-row px-4 py-2">
-          <SearchField value={typed} onChange={setTyped} placeholder={t('moderation.mediaSearch')} label={t('moderation.mediaSearchLabel')} onCancel={() => setTyped('')} />
-          <div className="jo-search-aside">
-            <IconButton icon={SlidersHorizontalIcon} label={t('topics.filters')} variant="gray" tone="neutral" badge={active || undefined} onClick={() => setSheetOpen(true)} />
+      search={{ value: typed, onChange: setTyped, placeholder: t('moderation.mediaSearch'), label: t('moderation.mediaSearchLabel'), filter: { label: t('workshop.sortAndFilter'), badge: active, onClick: () => setSheetOpen(true) } }}
+      bottomBar={
+        purgeable > 0 && (
+          <div className="px-4 py-2">
+            <Button full size="L" variant="tinted" tone="destructive" icon={TrashIcon} loading={purge.isPending} onClick={confirmPurge}>
+              {purging.action}
+            </Button>
           </div>
-        </div>
+        )
       }
       overlay={
         <MobileSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title={t('topics.filters')}
+          title={t('workshop.sortAndFilter')}
           footer={
             <Button full onClick={() => setSheetOpen(false)}>
               {t('topics.show', { count: countLabel })}
@@ -133,26 +157,10 @@ export function ModerationMediaPage() {
         </MobileSheet>
       }
     >
-      <div className="jo-no-scrollbar -my-1.5 flex flex-none gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
-        <Chip selected={active === 0} className="flex-none" onClick={() => changeFilter(NO_STAFF_MEDIA_FILTER)}>
-          {t('moderation.mediaAll')}
-        </Chip>
-        {STAFF_MEDIA_ORIGINS.slice(1).map(({ value, label }) => (
-          <Chip key={value} selected={filter.origin === value} className="flex-none" onClick={() => changeFilter({ ...filter, origin: filter.origin === value ? 'all' : value })}>
-            {t(label)}
-          </Chip>
-        ))}
-        <Chip icon={EyeSlashIcon} selected={filter.usage === 'unused'} className="flex-none" onClick={() => changeFilter({ ...filter, usage: filter.usage === 'unused' ? 'all' : 'unused' })}>
-          {t('moderation.mediaNowhere')}
-        </Chip>
+      <ListSummary count={countLabel} sort={t(STAFF_MEDIA_SORTS.find(({ value }) => value === sort)?.label ?? 'moderation.mediaSortRecent')} filters={active} onSort={() => setSheetOpen(true)} className="px-4 pt-2 pb-3" />
+      <div ref={container} className="flex flex-1 flex-col">
+        {content()}
       </div>
-      <div className="flex items-center justify-between gap-2 px-4 pt-2 pb-3">
-        <span className="jo-type-callout text-jo-muted">{countLabel}</span>
-        <Chip icon={ArrowsDownUpIcon} className="flex-none" onClick={() => setSheetOpen(true)}>
-          {t(STAFF_MEDIA_SORTS.find(({ value }) => value === sort)?.label ?? 'moderation.mediaSortRecent')}
-        </Chip>
-      </div>
-      {content()}
     </Screen>
   )
 }

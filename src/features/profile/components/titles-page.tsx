@@ -1,15 +1,17 @@
 import { contentOfPages } from '@joutio/client/core'
 import { useTitlesScreen, type TitlesFilters } from '@joutio/client/player'
 import { MASTERY_TIERS, type MasteryTier } from '@joutio/client/topics'
-import { CrownSimpleIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useMemo, useState } from 'react'
+import { CrownSimpleIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TabNav } from '@/features/shell'
 import { useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton, TitleRow, tokens } from '@/ui'
+import { useDebounced } from '@/shared/use-debounced'
+import { useStickyAnchor } from '@/shared/use-sticky-anchor'
+import { Button, EmptyState, FeedFooter, ListRow, ListSummary, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton, TitleRow, tokens } from '@/ui'
 import { titleLabel } from '../lib/ranks'
 import { errorText } from '@/shared/error'
 
@@ -24,26 +26,30 @@ const sameTitle = (a: { topicId: string; tier: string }, b: { topicId: string; t
 
 /**
  * Tous les titres (`design/specs/screens/titres.md`), comme le mobile : liste à plat des titres débloqués, paginée par le
- * serveur, filtre par rang et tri par date de déblocage. Toucher une ligne porte ou enlève le titre.
+ * serveur, recherche dans la barre du haut, filtre par rang et tri par date de déblocage. Toucher une ligne porte ou enlève le titre.
  */
 export function TitlesPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
+  const [typed, setTyped] = useState('')
+  const q = useDebounced(typed.trim())
   const [tier, setTier] = useState<MasteryTier>()
   const [sort, setSort] = useState<Sort>('RECENT')
   const [sheetOpen, setSheetOpen] = useState(false)
-  const titles = useTitlesScreen({ tier, sort })
+  const { anchor, toThreshold } = useStickyAnchor()
+  useEffect(toThreshold, [q, tier, sort, toThreshold])
+  const titles = useTitlesScreen({ ...(q && { q }), tier, sort })
   const wear = useWearTitle()
   const items = useMemo(() => contentOfPages(titles.data?.pages, (page) => page.titles), [titles.data])
   const first = titles.data?.pages[0]
   const equipped = first?.equipped ?? null
-  const total = first?.titles.totalElements ?? 0
-  const count = t(total > 1 ? 'titles.countMany' : 'titles.countOne', { count: total })
-  const filtered = tier !== undefined || sort !== 'RECENT'
   const failed = titles.isError && !titles.isFetchNextPageError
-  // Le filtre reste offert dès qu'un titre existe, même si le rang choisi n'en a aucun.
-  const hasTitles = filtered || total > 0
+  const total = failed ? 0 : (first?.titles.totalElements ?? 0)
+  const count = t(total > 1 ? 'titles.countMany' : 'titles.countOne', { count: total })
+  const filters = tier === undefined ? 0 : 1
+  // Sans aucun titre débloqué, il n'y a rien à chercher ni à filtrer ; la page d'une recherche effacée ne le dit pas encore.
+  const none = titles.isSuccess && !titles.isPlaceholderData && typed === '' && q === '' && filters === 0 && total === 0
   const sortLabel = t(sort === 'OLDEST' ? 'titles.sortOldest' : 'titles.sortRecent')
   const reset = () => {
     setTier(undefined)
@@ -56,24 +62,18 @@ export function TitlesPage() {
       back={t('nav.profile')}
       title={t('titles.title')}
       onBack={back}
-      actions={
-        hasTitles && !failed ? (
-          <IconButton
-            icon={SlidersHorizontalIcon}
-            label={t('titles.filter')}
-            variant="gray"
-            tone="neutral"
-            badge={filtered ? 'dot' : undefined}
-            onClick={() => setSheetOpen(true)}
-          />
-        ) : undefined
+      intro={<div ref={anchor} />}
+      search={
+        none
+          ? undefined
+          : { value: typed, onChange: setTyped, placeholder: t('titles.search'), label: t('titles.searchLabel'), filter: { label: t('workshop.sortAndFilter'), badge: filters, onClick: () => setSheetOpen(true) } }
       }
       bottomNav={<TabNav active="profile" />}
       overlay={
         <MobileSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title={t('titles.filter')}
+          title={t('workshop.sortAndFilter')}
           action={
             <Button variant="plain" size="S" onClick={reset}>
               {t('topics.reset')}
@@ -113,51 +113,69 @@ export function TitlesPage() {
         </MobileSheet>
       }
     >
-      <div className="grid gap-4 px-4 pt-1 pb-8">
-        {titles.isPending ? (
-          [0, 1, 2, 3].map((index) => <Skeleton key={index} shape="row" className="h-16" />)
-        ) : failed ? (
-          <EmptyState
-            icon={WarningCircleIcon}
-            title={t('profile.titlesError')}
-            description={errorText(titles.error)}
-            action={
-              <Button loading={titles.isRefetching} onClick={() => void titles.refetch()}>
-                {t('common.retry')}
-              </Button>
-            }
-          />
-        ) : !hasTitles ? (
-          <EmptyState icon={CrownSimpleIcon} title={t('profile.noTitlesTitle')} description={t('profile.noTitlesText')} />
-        ) : items.length === 0 ? (
-          <EmptyState icon={CrownSimpleIcon} title={t('titles.noRank')} action={<Button onClick={reset}>{t('topics.reset')}</Button>} />
-        ) : (
-          <>
-            <ListSummary count={count} sort={sortLabel} onSort={() => setSheetOpen(true)} />
-            <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-              {items.map((title, index) => {
-                const worn = sameTitle(title, equipped)
-                return (
-                  <TitleRow
-                    key={`${title.topicId}:${title.tier}`}
-                    tier={title.tier}
-                    title={titleLabel(title, language)}
-                    topic={title.topic?.name}
-                    worn={worn}
-                    wearing={(worn && wear.takingOff) || (wear.wearing !== null && sameTitle(title, wear.wearing))}
-                    disabled={wear.isPending}
-                    onWear={() => {
-                      if (!wear.isPending) wear.mutate(worn ? null : { topicId: title.topicId, tier: title.tier })
-                    }}
-                    last={index === items.length - 1}
-                  />
-                )
-              })}
-            </div>
-            <FeedFooter {...feedFooterProps(titles)} endLabel={t('titles.end')} />
-          </>
-        )}
-      </div>
+      {!none && <ListSummary count={count} sort={sortLabel} filters={filters} onSort={() => setSheetOpen(true)} className="px-4 pt-2 pb-3" />}
+      {titles.isPending ? (
+        <div className="grid gap-2 px-4 pt-1 pb-8" aria-label={t('common.loading')}>
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <Skeleton key={index} shape="row" className="h-20" />
+          ))}
+        </div>
+      ) : failed ? (
+        <EmptyState
+          className="flex-1"
+          icon={WarningCircleIcon}
+          title={t('profile.titlesError')}
+          description={errorText(titles.error)}
+          action={
+            <Button loading={titles.isRefetching} onClick={() => void titles.refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      ) : none ? (
+        <EmptyState className="flex-1" icon={CrownSimpleIcon} title={t('profile.noTitlesTitle')} description={t('profile.noTitlesText')} />
+      ) : items.length === 0 ? (
+        <EmptyState
+          className="flex-1"
+          icon={MagnifyingGlassIcon}
+          title={t('titles.notFound')}
+          description={t('titles.notFoundText')}
+          action={
+            <Button
+              onClick={() => {
+                reset()
+                setTyped('')
+              }}
+            >
+              {t('topics.reset')}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-4 px-4 pt-1 pb-8">
+          <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+            {items.map((title, index) => {
+              const worn = sameTitle(title, equipped)
+              return (
+                <TitleRow
+                  key={`${title.topicId}:${title.tier}`}
+                  tier={title.tier}
+                  title={titleLabel(title, language)}
+                  topic={title.topic?.name}
+                  worn={worn}
+                  wearing={(worn && wear.takingOff) || (wear.wearing !== null && sameTitle(title, wear.wearing))}
+                  disabled={wear.isPending}
+                  onWear={() => {
+                    if (!wear.isPending) wear.mutate(worn ? null : { topicId: title.topicId, tier: title.tier })
+                  }}
+                  last={index === items.length - 1}
+                />
+              )
+            })}
+          </div>
+          <FeedFooter {...feedFooterProps(titles)} endLabel={t('titles.end')} />
+        </div>
+      )}
     </Screen>
   )
 }

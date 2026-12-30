@@ -1,9 +1,11 @@
-import { CaretLeftIcon } from '@phosphor-icons/react'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { MagnifyingGlassIcon } from '@phosphor-icons/react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { cn } from '../lib/cn'
 import { setStyleVar, supportsScrollTimeline } from '../lib/style-var'
 import { fitTitle } from '../lib/title-fit'
-import { IconButton } from '../atoms/icon-button'
+import { BarBackButton, BarButton } from '../atoms/bar-button'
+import { SearchBar, type SearchFilter } from '../molecules/search-bar'
 import { tokens } from '../tokens.generated'
 import { useT } from '@/lib/i18n'
 
@@ -31,7 +33,7 @@ const SUBTITLE_RISE =
   (MORPHING_BAR_HEIGHT + OVER_TITLE_TOP + OVER_TITLE_HEIGHT + SUBTITLE_HEIGHT / 2)
 /** Marge du titre, marges des actions, écart entre elles et entre le retour et le titre. */
 const GUTTER = 16
-const LEFT_EDGE = 8
+const LEFT_EDGE = 12
 const RIGHT_EDGE = 12
 const GAP = 8
 /** Délai avant de rendre sa place au grand titre quand un champ perd le focus : le toucher en cours aboutit d'abord. */
@@ -40,6 +42,17 @@ const EXPAND_DELAY = 200
 const SNAP_OFFSET = 8
 /** Ce qui ouvre le clavier, hors recherche : un champ de recherche reste à sa place. */
 const FIELD = 'input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=file],[type=search]), textarea, [contenteditable="true"]'
+
+/** Recherche de l'écran : une loupe dans la barre, qui s'étend en champ sur toute la barre. */
+export type HeaderSearch = {
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+  /** Nom accessible de la loupe et du champ. */
+  label: string
+  /** Bouton Filtres, dans la barre ouverte seulement : au repos, `ListSummary` ouvre la même feuille. */
+  filter?: SearchFilter
+}
 
 type MorphingHeaderProps = {
   /** Contenu qui défile de l'écran : il pilote le titre et lui fait sa place. */
@@ -53,6 +66,7 @@ type MorphingHeaderProps = {
   back?: string
   onBack?: () => void
   actions?: ReactNode
+  search?: HeaderSearch
   /** Logo dans la barre au repos : il s'efface quand le titre y arrive (Accueil). */
   brand?: ReactNode
   /** Rien ne défile d'un bloc (pages pleine hauteur) : le titre reste dans la barre. */
@@ -67,7 +81,7 @@ type MorphingHeaderProps = {
  * (`animation-timeline`) ; sans ce support, le titre bascule d'un état à l'autre en transition CSS. Aucun calcul par
  * image ni état React pendant le défilement.
  */
-export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack, actions, brand, compact }: MorphingHeaderProps) {
+export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack, actions, search, brand, compact }: MorphingHeaderProps) {
   const t = useT()
   const root = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -75,6 +89,11 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
   const logo = useRef<HTMLDivElement>(null)
   const left = useRef<HTMLDivElement>(null)
   const right = useRef<HTMLDivElement>(null)
+  const loupe = useRef<HTMLButtonElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const [opened, setOpened] = useState(false)
+  // Ouverte tant que le champ a le focus ou qu'une recherche est en cours, aussi au retour sur l'écran.
+  const searching = search !== undefined && (opened || search.value !== '')
   const hasSubtitle = Boolean(subtitle)
 
   useLayoutEffect(() => {
@@ -151,6 +170,15 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
       for (const [element, scale] of [[text, TITLE_SCALE], [second, SUBTITLE_SCALE]] as const) {
         fitTitle(element, width - 2 * GUTTER, room, scale)
       }
+      // La loupe, repérée depuis les bords de la barre : le champ s'étend depuis elle.
+      const origin = loupe.current
+      if (origin) {
+        let x = 0
+        for (let node: HTMLElement | null = origin; node && node !== bar; node = node.offsetParent as HTMLElement | null) x += node.offsetLeft
+        const after = width - x - origin.offsetWidth
+        setStyleVar(bar, '--jo-search-start', `${rtl ? after : x}px`)
+        setStyleVar(bar, '--jo-search-end', `${rtl ? x : after}px`)
+      }
       const shift = (start - GUTTER) * (rtl ? -1 : 1)
       for (const element of [text, second]) setStyleVar(element, '--jo-morph-x', `${shift}px`)
     }
@@ -199,18 +227,40 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
     }
   }, [scroller, title, hasSubtitle, compact])
 
+  // Rendu aussitôt : le focus change dans le toucher même, ce que le clavier d'iOS exige.
+  const openSearch = () => {
+    flushSync(() => setOpened(true))
+    input.current?.focus()
+  }
+  const closeSearch = (keyboard: boolean) => {
+    flushSync(() => {
+      setOpened(false)
+      search?.onChange('')
+    })
+    // Au toucher, aucun anneau de focus ne doit surgir sur la loupe.
+    if (keyboard) loupe.current?.focus()
+    else input.current?.blur()
+  }
+
   const leading =
-    back === undefined ? null : <IconButton icon={CaretLeftIcon} label={t('ds.backTo', { back })} className="rtl:[&>svg]:rotate-180" onClick={onBack} />
+    back === undefined ? null : <BarBackButton label={t('ds.backTo', { back })} onClick={onBack} />
 
   return (
     <header ref={root} className="jo-morph relative flex items-center justify-between" style={{ height: MORPHING_BAR_HEIGHT }}>
-      <div ref={left} className="ml-2 flex flex-none items-center gap-2 empty:ml-0">{leading}</div>
+      <div ref={left} inert={searching} className="ml-3 flex flex-none items-center gap-2 empty:ml-0">{leading}</div>
       {brand && (
         <div ref={logo} className="jo-morph-brand">
           {brand}
         </div>
       )}
-      <div ref={right} className="relative z-[2] mr-3 ml-auto flex flex-none items-center gap-2 empty:mr-0">{actions}</div>
+      <div ref={right} inert={searching} className="relative z-[2] mr-3 ml-auto flex flex-none items-center gap-2 empty:mr-0">
+        {search && (
+          <span className="jo-search-loupe">
+            <BarButton ref={loupe} icon={MagnifyingGlassIcon} label={search.label} onClick={openSearch} />
+          </span>
+        )}
+        {actions}
+      </div>
       {/* Après les actions dans le DOM, mais sans capter leurs clics (`pointer-events: none`). */}
       <h1 ref={heading} className={cn('jo-morph-title', hasSubtitle && 'jo-morph-title-over')}>
         <span className="truncate">{title}</span>
@@ -221,6 +271,7 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
           {subtitle}
         </p>
       )}
+      {search && <SearchBar open={searching} value={search.value} onChange={search.onChange} onClose={closeSearch} onFocusChange={setOpened} filter={search.filter} placeholder={search.placeholder} label={search.label} inputRef={input} />}
     </header>
   )
 }

@@ -4,12 +4,11 @@ import {
   moderationPlayerFilterCount,
   moderationPlayerQuery,
   moderationPlayerSummary,
-  NO_MODERATION_PLAYER_FILTER,
   staffPlayerName,
   useModerationPlayersScreen,
   type AdminUserRow,
 } from '@joutio/client/moderation'
-import { ArrowsDownUpIcon, CheckCircleIcon, CrownSimpleIcon, FlagIcon, MagnifyingGlassIcon, ProhibitIcon, ShieldCheckIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { CheckCircleIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
@@ -20,7 +19,7 @@ import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
-import { Button, Chip, EmptyState, FeedFooter, IconButton, MobileSheet, PlayerRow, Screen, SearchField, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, ListSummary, MobileSheet, PlayerRow, Screen, Skeleton } from '@/ui'
 import { usePlayerFilters } from '../hooks/use-player-filters'
 import { PlayerFiltersForm } from './player-filters-form'
 
@@ -126,19 +125,12 @@ export function ModerationPlayersPage() {
       title={t('search.players')}
       onBack={back}
       intro={<div ref={anchor} />}
-      sticky={
-        <div className="jo-search-row px-4 py-2">
-          <SearchField value={typed} onChange={setTyped} placeholder={t('moderation.playersSearch')} label={t('moderation.playersSearch')} onCancel={() => setTyped('')} />
-          <div className="jo-search-aside">
-            <IconButton icon={SlidersHorizontalIcon} label={t('topics.filters')} variant="gray" tone="neutral" badge={active || undefined} onClick={() => setSheetOpen(true)} />
-          </div>
-        </div>
-      }
+      search={{ value: typed, onChange: setTyped, placeholder: t('moderation.playersSearch'), label: t('moderation.playersSearch'), filter: { label: t('workshop.sortAndFilter'), badge: active, onClick: () => setSheetOpen(true) } }}
       overlay={
         <MobileSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title={t('topics.filters')}
+          title={t('workshop.sortAndFilter')}
           footer={
             <Button full onClick={() => setSheetOpen(false)}>
               {t('topics.show', { count: countLabel })}
@@ -154,29 +146,7 @@ export function ModerationPlayersPage() {
         </MobileSheet>
       }
     >
-      <div className="jo-no-scrollbar -my-1.5 flex flex-none gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
-        <Chip selected={active === 0} className="flex-none" onClick={() => changeFilter(NO_MODERATION_PLAYER_FILTER)}>
-          {t('home.all')}
-        </Chip>
-        <Chip icon={FlagIcon} selected={filter.reports === 'open'} className="flex-none" onClick={() => changeFilter({ ...filter, reports: filter.reports === 'open' ? 'all' : 'open' })}>
-          {t('workshop.todo')}
-        </Chip>
-        <Chip icon={ProhibitIcon} selected={filter.state === 'suspended'} className="flex-none" onClick={() => changeFilter({ ...filter, state: filter.state === 'suspended' ? 'all' : 'suspended' })}>
-          {t('moderation.playersSuspended')}
-        </Chip>
-        <Chip icon={CrownSimpleIcon} selected={filter.premium} className="flex-none" onClick={() => changeFilter({ ...filter, premium: !filter.premium })}>
-          {t('premium.title')}
-        </Chip>
-        <Chip icon={ShieldCheckIcon} selected={filter.staff} className="flex-none" onClick={() => changeFilter({ ...filter, staff: !filter.staff })}>
-          {t('moderation.staff')}
-        </Chip>
-      </div>
-      <div className="flex items-center justify-between gap-2 px-4 pt-2 pb-3">
-        <span className="jo-type-callout text-jo-muted">{countLabel}</span>
-        <Chip icon={ArrowsDownUpIcon} className="flex-none" onClick={() => setSheetOpen(true)}>
-          {t(MODERATION_PLAYER_SORTS.find(({ value }) => value === sort)?.label ?? 'moderation.sortRecent')}
-        </Chip>
-      </div>
+      <ListSummary count={countLabel} sort={t(MODERATION_PLAYER_SORTS.find(({ value }) => value === sort)?.label ?? 'moderation.sortRecent')} filters={active} onSort={() => setSheetOpen(true)} className="px-4 pt-2 pb-3" />
       {content()}
     </Screen>
   )

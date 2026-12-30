@@ -134,6 +134,8 @@
   --jo-motion-base-easing: cubic-bezier(0.32, 0.72, 0, 1);
   --jo-motion-micro-duration: 200ms;
   --jo-motion-micro-easing: cubic-bezier(0.32, 0.72, 0, 1);
+  --jo-motion-expand-duration: 300ms;
+  --jo-motion-expand-easing: cubic-bezier(0.32, 0.72, 0, 1);
   --jo-motion-exit-duration: 300ms;
   --jo-motion-exit-easing: cubic-bezier(0.55, 0, 0.85, 0.2);
   --jo-motion-sheet-duration: 500ms;

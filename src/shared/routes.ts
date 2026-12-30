@@ -9,7 +9,7 @@ export const CHALLENGES_TABS: readonly ChallengesTab[] = ['received', 'sent', 'r
  * s'adresse par son identifiant (`/topics/{topicId}`) jusqu'à ce qu'il en expose un.
  */
 /** Catégories des Réglages, une page chacune. */
-export type SettingsPage = 'account' | 'privacy' | 'notifications' | 'game' | 'display' | 'help'
+export type SettingsPage = 'account' | 'privacy' | 'notifications' | 'game' | 'help'
 
 /** Le passé d'un joueur lu par le staff, une page chacun (`moderation.md` § 4). */
 export type PlayerPast = 'suspensions' | 'premium'
@@ -34,8 +34,9 @@ export const ROUTES = {
   blockedPlayers: '/me/settings/privacy/blocked',
   /** Éditer le profil (`editer-profil.md`). */
   editProfile: '/me/edit',
-  /** Éditeur d'avatar et suppression du compte : poussés depuis les Réglages (`web.md` § 2 : « Réglages (avatar, suppression) »). */
-  avatar: '/me/settings/avatar',
+  /** Mon avatar, posé sur Éditer le profil : son choix part avec le reste du brouillon. */
+  avatar: '/me/edit/avatar',
+  /** Suppression du compte, poussée depuis Compte. */
   deleteAccount: '/me/settings/delete',
   /** Création : Mes sujets = onglet Création de l'Accueil (2026-11-13) ; l'atelier reste sous `/me/topics/{id}`. */
   myTopics: '/?tab=creation',
@@ -92,6 +93,7 @@ export const ROUTES = {
   moderation: '/moderation',
   moderationPlayers: '/moderation/players',
   moderationMedia: '/moderation/media',
+  moderationStorage: '/moderation/storage',
   moderationMediaObject: (key: string) => `/moderation/media/object?key=${encodeURIComponent(key)}`,
   moderationPlayer: (userId: string) => `/moderation/players/${encodeURIComponent(userId)}`,
   /** Ses signalements : à traiter par défaut, absent de l'adresse. */

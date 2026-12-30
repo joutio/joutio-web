@@ -16,7 +16,6 @@ import { useNavigate } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
 import { NotificationBell } from '@/features/notifications'
 import { ContactPickerSheet, useChallengePlayer, useCreatePrivateRoom } from '@/features/play'
-import { SettingsButton } from '@/features/settings'
 import { TabNav } from '@/features/shell'
 import { TopicPickerSheet } from '@/features/topics'
 import { useT, type MessageKey } from '@/lib/i18n'
@@ -199,8 +198,9 @@ export function ChallengesPage() {
   const loading = screen.isPending
   const failed = screen.isError
   const empty = !loading && !failed && counts.received + counts.sent + counts.rooms === 0
-  // Le nombre suit le libellé (« Reçus · 5 ») ; sans élément, le libellé seul.
-  const tabs = CHALLENGES_TABS.map((value) => ({ value, label: t(TAB_LABELS[value]), badge: value === 'received' ? counts.received : undefined }))
+  // Le nom seul ; la pastille compte ce qui attend le joueur : les défis reçus, et les salons d'un défi accepté.
+  const badges: Partial<Record<ChallengesTab, number>> = { received: counts.received, rooms: first?.challengeRooms.length }
+  const tabs = CHALLENGES_TABS.map((value) => ({ value, label: t(TAB_LABELS[value]), badge: badges[value] }))
 
   // Tout refuser : un refus par défi reçu chargé, envoyés ensemble ; l'écran se relit sur `CHALLENGES`.
   const [decliningAll, setDecliningAll] = useState(false)
@@ -246,12 +246,7 @@ export function ChallengesPage() {
   return (
     <Screen
       title={t('nav.challenges')}
-      actions={
-        <>
-          <NotificationBell />
-          <SettingsButton from="challenges" />
-        </>
-      }
+      actions={<NotificationBell />}
       bottomNav={<TabNav active="challenges" />}
       floating={floating}
       overlay={

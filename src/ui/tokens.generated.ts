@@ -528,6 +528,11 @@ export const tokens = {
       "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
       "use": "Couleur, opacité, appui"
     },
+    "expand": {
+      "duration": 300,
+      "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+      "use": "Loupe qui s'étend en champ dans la barre du haut"
+    },
     "exit": {
       "duration": 300,
       "easing": "cubic-bezier(0.55, 0, 0.85, 0.2)",

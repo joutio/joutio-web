@@ -25,7 +25,7 @@ export const config = {
   apiUrl: env.VITE_API_URL.replace(/\/$/, ''),
   /** Origine STOMP, dérivée du BFF (`http` → `ws`). */
   wsUrl: `${env.VITE_API_URL.replace(/\/$/, '').replace(/^http/, 'ws')}/ws`,
-  /** Issuer OIDC (`joutio-identity`) : connexion, échange et renouvellement des jetons. */
+  /** Issuer OIDC (`joutio-app`) : connexion, échange et renouvellement des jetons. */
   oidcAuthority: env.VITE_OIDC_AUTHORITY.replace(/\/$/, ''),
   oidcClientId: env.VITE_OIDC_CLIENT_ID,
   /** Site public : `/privacy`, `/terms`, `/data-deletion`. */

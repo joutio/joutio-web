@@ -1,11 +1,10 @@
-import { CaretLeftIcon } from '@phosphor-icons/react'
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { useBannerPresence, useGlobalBanner } from '../molecules/banner'
-import { IconButton } from '../atoms/icon-button'
+import { BarBackButton } from '../atoms/bar-button'
 import { useT } from '@/lib/i18n'
 import { FLOATING_WITHOUT_NAV, FloatingSlot } from '../atoms/floating-slot'
-import { MorphingHeader } from '../organisms/morphing-header'
+import { MorphingHeader, type HeaderSearch } from '../organisms/morphing-header'
 import { BottomBar, ScreenFrame } from './screen-frame'
 
 export type ScreenProps = {
@@ -20,6 +19,8 @@ export type ScreenProps = {
   onBack?: () => void
   /** Boutons à droite de la barre. */
   actions?: ReactNode
+  /** Loupe et Filtres avant `actions` ; la loupe s'étend en champ sur toute la barre. Demande un `title`. */
+  search?: HeaderSearch
   /** Logo dans la barre au repos : il s'efface quand le titre y arrive (Accueil). */
   brand?: ReactNode
   /** Rien ne défile d'un bloc (pages pleine hauteur) : le titre reste dans la barre. */
@@ -28,7 +29,7 @@ export type ScreenProps = {
   header?: ReactNode
   /** En tête du contenu : défile et disparaît au-dessus de `sticky`. */
   intro?: ReactNode
-  /** Reste collé sous la barre : onglets, recherche. Sur mobile, `stickyHeaderIndices`. */
+  /** Reste collé sous la barre : onglets. Sur mobile, `stickyHeaderIndices`. */
   sticky?: ReactNode
   /**
    * `Banner` (connexion, partie en cours, ouvrir dans l'app) : tout en haut, au-dessus de la barre qu'elle pousse vers le
@@ -49,7 +50,7 @@ export type ScreenProps = {
 /**
  * Structure d'un écran mobile : barre du haut, contenu scrollable, barre basse facultative, bottom nav. Les safe areas viennent de `--jo-safe-top` et `--jo-safe-bottom`, à 0 par défaut.
  */
-export function Screen({ title, subtitle, badge, back, onBack, actions, brand, compact = false, header, intro, sticky, banner: own, bottomBar, bottomNav, floating, overlay, className, children }: ScreenProps) {
+export function Screen({ title, subtitle, badge, back, onBack, actions, search, brand, compact = false, header, intro, sticky, banner: own, bottomBar, bottomNav, floating, overlay, className, children }: ScreenProps) {
   const t = useT()
   const global = useGlobalBanner()
   const banner = useBannerPresence(global ?? own)
@@ -62,10 +63,10 @@ export function Screen({ title, subtitle, badge, back, onBack, actions, brand, c
   const bar =
     header ??
     (title !== undefined ? (
-      <MorphingHeader scroller={scroller} title={title} subtitle={subtitle} badge={badge} back={back} onBack={onBack} actions={actions} brand={brand} compact={compact} />
+      <MorphingHeader scroller={scroller} title={title} subtitle={subtitle} badge={badge} back={back} onBack={onBack} actions={actions} search={search} brand={brand} compact={compact} />
     ) : back !== undefined ? (
-      <header className="flex h-[var(--jo-size-top-bar)] items-center px-2">
-        <IconButton icon={CaretLeftIcon} label={t('ds.backTo', { back })} className="rtl:[&>svg]:rotate-180" onClick={onBack} />
+      <header className="flex h-[var(--jo-size-top-bar)] items-center px-3">
+        <BarBackButton label={t('ds.backTo', { back })} onClick={onBack} />
       </header>
     ) : null)
 

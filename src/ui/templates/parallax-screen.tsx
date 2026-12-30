@@ -1,4 +1,3 @@
-import { CaretLeftIcon } from '@phosphor-icons/react'
 import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { ParallaxScrollContext } from '../lib/parallax-scroll'
@@ -7,7 +6,7 @@ import { fitTitle } from '../lib/title-fit'
 import { OfficialBadge, PremiumBadge } from '../atoms/premium-badge'
 import { useBannerPresence, useGlobalBanner } from '../molecules/banner'
 import { FLOATING_WITHOUT_NAV, FloatingSlot } from '../atoms/floating-slot'
-import { IconButton } from '../atoms/icon-button'
+import { BarBackButton } from '../atoms/bar-button'
 import { tokens } from '../tokens.generated'
 import { useT } from '@/lib/i18n'
 import { BottomBar, ScreenFrame } from './screen-frame'
@@ -232,7 +231,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
         <div aria-hidden className="jo-parallax-scrim absolute inset-x-0 top-0 h-28 bg-linear-to-b from-jo-bg/80 to-transparent" />
         <div className="jo-parallax-bar absolute inset-0 bg-jo-bg" />
         <div className="jo-parallax-buttons absolute inset-x-0 bottom-0 flex h-[var(--jo-size-top-bar)] items-center justify-between gap-2 px-3">
-          <span ref={leading} className="pointer-events-auto flex">{back !== undefined && <IconButton icon={CaretLeftIcon} label={t('ds.backTo', { back })} media className="rtl:[&>svg]:rotate-180" onClick={onBack} />}</span>
+          <span ref={leading} className="pointer-events-auto flex">{back !== undefined && <BarBackButton label={t('ds.backTo', { back })} onClick={onBack} />}</span>
           <span ref={trailing} className="pointer-events-auto flex gap-2">{actions}</span>
         </div>
         <div ref={mover} className="jo-hero-name" data-centered={centered || undefined}>

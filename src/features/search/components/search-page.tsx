@@ -2,14 +2,15 @@ import { useConnectionStatus } from '@joutio/client/core'
 import { MIN_SEARCH_LENGTH, useSearchScreen, type PlayerRowItem } from '@joutio/client/player'
 import type { TopicItem } from '@joutio/client/topics'
 import { ClockCounterClockwiseIcon, MagnifyingGlassIcon, WarningCircleIcon, WifiSlashIcon } from '@phosphor-icons/react'
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { TabNav } from '@/features/shell'
 import { useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, EmptyState, ListRow, PlayerRow, Screen, SearchField, SectionHeader, Skeleton, TopicRow } from '@/ui'
+import { Button, EmptyState, ListRow, PlayerRow, Screen, SearchBar, SectionHeader, Skeleton, TopicRow } from '@/ui'
 import { errorText } from '@/shared/error'
 
 const MAX_RECENTS = 5
@@ -39,17 +40,21 @@ function PlayerResult({ item, last, onOpen }: { item: PlayerRowItem; last: boole
 }
 
 /**
- * Recherche globale (`design/specs/screens/recherche.md`, lab `/screens/recherche?view=compact`) : un champ focalisé à
- * l'ouverture, les récentes (5, sur l'appareil) tant qu'il est vide, puis Sujets et Joueurs dès 2 lettres (250 ms).
- * Toucher un résultat l'ajoute aux récentes et ouvre sa fiche ; Annuler revient à l'écran précédent champ vide.
+ * Recherche globale (`design/specs/screens/recherche.md`, lab `/screens/recherche?view=compact`) : la barre de recherche
+ * ouverte, focalisée à l'ouverture, les récentes (5, sur l'appareil) tant qu'elle est vide, puis Sujets et Joueurs dès 2 lettres
+ * (250 ms). Ouverte par la loupe de l'Accueil, ou depuis la recherche de Sujets, dont elle reprend le texte sans ouvrir le
+ * clavier. Toucher un résultat l'ajoute aux récentes et ouvre sa fiche.
  */
 export function SearchPage() {
   const t = useT()
   const navigate = useNavigate()
-  const back = useBack(ROUTES.home)
+  const { state } = useLocation()
+  const { from, query: start = '' } = (state ?? {}) as { from?: string; query?: string }
+  const tab = from === 'topics' ? 'topics' : 'home'
+  const back = useBack(tab === 'topics' ? ROUTES.topics : ROUTES.home)
   const offline = useConnectionStatus() === 'offline'
-  const field = useRef<HTMLDivElement>(null)
-  const [query, setQuery] = useState('')
+  const field = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState(start)
   const [recents, setRecents] = useState(readRecents)
   const term = useDebounced(query.trim(), 250)
   const searching = term.length >= MIN_SEARCH_LENGTH
@@ -58,7 +63,9 @@ export function SearchPage() {
   const topics: TopicItem[] = results.data?.topics ?? []
   const players: PlayerRowItem[] = results.data?.players ?? []
 
-  useEffect(() => field.current?.querySelector('input')?.focus(), [])
+  useLayoutEffect(() => {
+    if (start === '') field.current?.focus()
+  }, [start])
 
   const remember = (label: string) => {
     const next = [label, ...recents.filter((item) => item !== label)].slice(0, MAX_RECENTS)
@@ -73,10 +80,11 @@ export function SearchPage() {
   return (
     <Screen
       header={
-        <div ref={field} className="px-4 py-2">
-          <SearchField value={query} onChange={setQuery} placeholder={t('search.placeholder')} label={t('search.label')} onCancel={() => (query ? setQuery('') : back())} active />
-        </div>
+        <header className="relative h-[var(--jo-size-top-bar)]">
+          <SearchBar open value={query} onChange={setQuery} onClose={back} closeLabel={t('ds.backTo', { back: t(tab === 'topics' ? 'nav.topics' : 'nav.home') })} placeholder={t('search.placeholder')} label={t('search.label')} inputRef={field} />
+        </header>
       }
+      bottomNav={<TabNav active={tab} />}
     >
       <div className="grid gap-6 px-4 pt-2 pb-8">
         {offline ? (

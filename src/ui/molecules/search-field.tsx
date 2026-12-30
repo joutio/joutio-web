@@ -1,7 +1,6 @@
 import { MagnifyingGlassIcon, XCircleIcon } from '@phosphor-icons/react'
-import { useRef, useState } from 'react'
+import { useRef, type RefObject } from 'react'
 import { cn } from '../lib/cn'
-import { Button } from '../atoms/button'
 import { useT } from '@/lib/i18n'
 
 export type SearchFieldProps = {
@@ -10,10 +9,9 @@ export type SearchFieldProps = {
   placeholder?: string
   /** Nom accessible. */
   label?: string
-  /** Affiche « Annuler » pendant la saisie. */
-  onCancel?: () => void
   /** Force l'état actif pour la documentation. */
   active?: boolean
+  inputRef?: RefObject<HTMLInputElement | null>
   className?: string
 }
 
@@ -22,14 +20,13 @@ export function SearchField({
   onChange,
   placeholder,
   label,
-  onCancel,
   active = false,
+  inputRef,
   className,
 }: SearchFieldProps) {
   const t = useT()
-  const [focused, setFocused] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
-  const engaged = active || focused || value !== ''
+  const own = useRef<HTMLInputElement>(null)
+  const input = inputRef ?? own
 
   return (
     <div className={cn('flex w-full items-center gap-2', className)}>
@@ -47,13 +44,6 @@ export function SearchField({
           value={value}
           placeholder={placeholder ?? t('home.search')}
           onChange={(event) => onChange(event.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape' || !onCancel) return
-            onCancel()
-            event.currentTarget.blur()
-          }}
           className="jo-type-body min-w-0 flex-1 bg-transparent text-jo-text outline-none placeholder:text-jo-muted [&::-webkit-search-cancel-button]:hidden"
         />
         {value !== '' && (
@@ -65,24 +55,6 @@ export function SearchField({
           </button>
         )}
       </div>
-      {onCancel && engaged && (
-        <Button
-          variant="plain"
-          size="S"
-          // Sans marge propre : « Annuler » s'aligne sur la marge de l'écran et laisse sa largeur au champ. La zone de
-          // toucher déborde sur les côtés.
-          className="px-0 after:-inset-x-2"
-          data-jo-search-cancel=""
-          // Le champ garde le focus jusqu'au toucher : sinon « Annuler » disparaît avant d'être pressé.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            onCancel()
-            input.current?.blur()
-          }}
-        >
-          {t('topic.cancel')}
-        </Button>
-      )}
     </div>
   )
 }

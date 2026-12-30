@@ -309,10 +309,10 @@
   --jo-parallax-progress: 0;
 }
 
-/* Sur l'image, pastille et icône claire. Sur la barre, sans pastille et à la couleur du thème. */
+/* Sur l'image, pastille sombre et icône claire. Sur la barre repliée, le fond et la couleur de tout bouton de barre. */
 .jo-parallax-buttons button {
   --jo-parallax-bar-amount: min(1, calc(var(--jo-parallax-progress) * 1.3));
-  background-color: color-mix(in oklab, var(--jo-media-scrim) calc((1 - var(--jo-parallax-bar-amount)) * 100%), transparent);
+  background-color: color-mix(in oklab, var(--jo-media-scrim) calc((1 - var(--jo-parallax-bar-amount)) * 100%), var(--jo-raised));
   color: color-mix(in oklab, var(--jo-text) calc(var(--jo-parallax-bar-amount) * 100%), var(--jo-on-media));
 }
 
@@ -397,46 +397,130 @@
 }
 
 /*
- * Ligne recherche + bouton (filtres). En recherche (« Annuler » présent), le bouton sort du flux et laisse sa largeur au
- * champ ; « Annuler » entre ensuite. Au retour, « Annuler » parti, le bouton revient en fondu : jamais l'un sur l'autre.
+ * Recherche dans la barre (`SearchBar`) : la loupe glisse vers le début de la barre pendant que sa pastille s'élargit autour
+ * d'elle (`--jo-search-start`, `--jo-search-end` : sa place, depuis les bords). Le champ change vraiment de largeur : son
+ * filet et son contenu restent justes à chaque image. Le titre replié et les boutons s'effacent sous le fond, puis la flèche
+ * et le texte arrivent. La fermeture refait le chemin inverse.
  */
-.jo-search-row {
-  position: relative;
+.jo-search-bar {
+  /* Le champ ouvert : après la flèche (12 + 44 + 8), jusqu'à la marge, ou jusqu'à Filtres. */
+  --jo-search-field-start: 64px;
+  --jo-search-field-end: 12px;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
-}
-
-.jo-search-aside {
-  flex: none;
-  margin-inline-start: 8px;
-  transition:
-    opacity calc(var(--jo-motion-base-duration) / 2) var(--jo-motion-base-easing) calc(var(--jo-motion-base-duration) / 2),
-    translate calc(var(--jo-motion-base-duration) / 2) var(--jo-motion-base-easing) calc(var(--jo-motion-base-duration) / 2);
-}
-
-.jo-search-row:has([data-jo-search-cancel]) > .jo-search-aside {
-  position: absolute;
-  inset-inline-end: 16px;
+  gap: 8px;
+  padding-inline: 12px;
   visibility: hidden;
-  opacity: 0;
-  translate: 8px;
+  transition: visibility 0s var(--jo-motion-expand-duration);
+}
+
+/* Repliée sur une loupe seule dans la barre, la marge devient négative : le champ passe sous Filtres, alors transparent. */
+.jo-search-bar[data-filter] {
+  --jo-search-field-end: 64px;
+}
+
+.jo-search-bar[data-open] {
+  visibility: visible;
   transition: none;
 }
 
-[data-jo-search-cancel] {
-  animation: jo-search-cancel-in calc(var(--jo-motion-base-duration) / 2) var(--jo-motion-base-easing) calc(var(--jo-motion-base-duration) / 2) backwards;
+.jo-search-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--jo-bg);
+  /* Couvre le pixel que la réduction du téléphone laisse visible au bord de la barre, dans le lab. */
+  box-shadow: 0 1px 0 var(--jo-bg);
 }
 
-@keyframes jo-search-cancel-in {
-  from {
-    opacity: 0;
-    translate: 8px;
-  }
+.jo-search-bar > button {
+  position: relative;
+}
+
+.jo-search-bar-field {
+  position: relative;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  margin-inline: max(0px, var(--jo-search-start, 0px) - var(--jo-search-field-start)) calc(var(--jo-search-end, 0px) - var(--jo-search-field-end));
+  transition: margin var(--jo-motion-expand-duration) var(--jo-motion-expand-easing);
+}
+
+.jo-search-bar[data-open] .jo-search-bar-field {
+  margin-inline: 0;
+}
+
+/* La pastille garde le fond du bouton d'un bout à l'autre ; seul le filet du focus va et vient. */
+.jo-search-bar-field > div {
+  transition: box-shadow calc(var(--jo-motion-expand-duration) / 4) linear;
+}
+
+/*
+ * Une seule loupe à l'œil : fermée, celle du champ a la place, la taille (20 → 22) et la couleur de celle de la barre, qui
+ * reste cachée jusqu'à la fin du repli. L'échange ne se voit pas.
+ */
+.jo-search-bar-field > div > svg {
+  margin-inline-start: -4px;
+  color: var(--jo-text);
+  transform: scale(1.1);
+  transition:
+    margin var(--jo-motion-expand-duration) var(--jo-motion-expand-easing),
+    color var(--jo-motion-expand-duration) linear,
+    transform var(--jo-motion-expand-duration) var(--jo-motion-expand-easing);
+}
+
+.jo-search-bar[data-open] .jo-search-bar-field > div > svg {
+  margin-inline-start: 0;
+  color: var(--jo-muted);
+  transform: none;
+}
+
+.jo-search-loupe {
+  display: flex;
+  transition: opacity 0s var(--jo-motion-expand-duration);
+}
+
+/* Transparente, pas masquée : au clavier, elle reçoit le focus dès la fermeture. */
+.jo-morph:has(.jo-search-bar[data-open]) .jo-search-loupe {
+  opacity: 0;
+  transition: none;
+}
+
+/* Fermeture : flèche, texte et Filtres partent d'abord, le fond rend la barre pendant que le champ rejoint la loupe. */
+.jo-search-bar:not([data-open]) .jo-search-bar-field input,
+.jo-search-bar:not([data-open]) > button,
+.jo-search-bar:not([data-open])::before {
+  opacity: 0;
+}
+
+.jo-search-bar > button,
+.jo-search-bar-field input {
+  transition: opacity calc(var(--jo-motion-expand-duration) / 4) linear;
+}
+
+.jo-search-bar::before {
+  transition: opacity calc(var(--jo-motion-expand-duration) / 2) linear calc(var(--jo-motion-expand-duration) / 3);
+}
+
+.jo-search-bar[data-open]::before {
+  transition: opacity calc(var(--jo-motion-expand-duration) / 3) linear;
+}
+
+.jo-search-bar[data-open] > button,
+.jo-search-bar[data-open] .jo-search-bar-field input {
+  transition: opacity calc(var(--jo-motion-expand-duration) / 2) linear calc(var(--jo-motion-expand-duration) / 3);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jo-search-aside { transition: none; }
-  [data-jo-search-cancel] { animation: none; }
+  .jo-search-bar,
+  .jo-search-bar::before,
+  .jo-search-bar > button,
+  .jo-search-bar-field,
+  .jo-search-bar-field :is(div, input, svg),
+  .jo-search-loupe { transition: none !important; }
 }
 
 /* Sans chronologie de défilement : une bascule, pas de suivi image par image. */
@@ -777,7 +861,7 @@ main[data-jo-morph]::after {
   }
 }
 
-/* Pastille claire sur l'image, puis sans fond et à la couleur du thème sur la barre. */
+/* Du voile de l'image au fond des boutons de barre : la pastille ne disparaît jamais. */
 @keyframes jo-parallax-button {
   from {
     background-color: var(--jo-media-scrim);
@@ -786,7 +870,7 @@ main[data-jo-morph]::after {
 
   77%,
   to {
-    background-color: transparent;
+    background-color: var(--jo-raised);
     color: var(--jo-text);
   }
 }

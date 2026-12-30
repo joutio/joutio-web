@@ -1,6 +1,6 @@
 import { CircleNotchIcon, type Icon } from '@phosphor-icons/react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cn } from '../lib/cn'
 import { CountBadge } from './count-badge'
 import { buttonCompoundVariants, buttonVariantAxes } from './button-styles'
@@ -20,10 +20,13 @@ const iconButtonStyles = cva(
 
 export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> &
   VariantProps<typeof iconButtonStyles> & {
+    ref?: Ref<HTMLButtonElement>
     icon: Icon
     /** Nom accessible, obligatoire : le bouton n'a pas de texte visible. */
     label: string
     badge?: number | 'dot'
+    /** Signalements qui attendent, en rouge : pour le staff seulement. */
+    reports?: number
     /** Sur une image : pastille `mediaScrim` et icône blanche (`onMedia`), dans les deux thèmes. */
     media?: boolean
     /** Action en cours : spinner à la place de l'icône, bouton désactivé. */
@@ -36,6 +39,7 @@ export function IconButton({
   icon: IconComponent,
   label,
   badge,
+  reports = 0,
   media = false,
   loading = false,
   disabled,
@@ -64,6 +68,7 @@ export function IconButton({
         <span className="absolute top-2.5 right-2.5 size-2 rounded-jo-full bg-jo-wrong ring-2 ring-jo-bg" />
       )}
       {typeof badge === 'number' && <CountBadge count={badge} outlined className="absolute -top-0.5 -right-0.5" />}
+      <CountBadge count={reports} tone="wrong" outlined className="absolute -top-0.5 -right-0.5" />
     </button>
   )
 }

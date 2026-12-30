@@ -1,4 +1,4 @@
-import { NO_STAFF_MEDIA_FILTER, STAFF_MEDIA_ORIGINS, STAFF_MEDIA_SORTS, STAFF_MEDIA_USAGES, type StaffMediaFilter, type StaffMediaSort } from '@joutio/client/moderation'
+import { STAFF_MEDIA_SORTS, STAFF_MEDIA_SOURCES, STAFF_MEDIA_USES, type StaffMediaFilter, type StaffMediaSort } from '@joutio/client/moderation'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -8,28 +8,20 @@ const DEFAULT_SORT: StaffMediaSort = 'RECENT'
 export function useMediaFilters() {
   const [params, setParams] = useSearchParams()
   const { filter, sort } = useMemo(() => {
+    const uses = params.getAll('use')
     const filter: StaffMediaFilter = {
-      origin: STAFF_MEDIA_ORIGINS.find(({ value }) => value === params.get('origin'))?.value ?? NO_STAFF_MEDIA_FILTER.origin,
-      usage: STAFF_MEDIA_USAGES.find(({ value }) => value === params.get('usage'))?.value ?? NO_STAFF_MEDIA_FILTER.usage,
-      deletedUploader: params.has('deleted'),
+      uses: STAFF_MEDIA_USES.flatMap(({ value }) => (uses.includes(value) ? [value] : [])),
+      source: STAFF_MEDIA_SOURCES.find(({ value }) => value === params.get('source'))?.value ?? 'all',
     }
     return { filter, sort: STAFF_MEDIA_SORTS.find(({ value }) => value === params.get('sort'))?.value ?? DEFAULT_SORT }
   }, [params])
-  const write = (next: StaffMediaFilter, nextSort: StaffMediaSort) =>
-    setParams(
-      {
-        ...(next.origin !== NO_STAFF_MEDIA_FILTER.origin && { origin: next.origin }),
-        ...(next.usage !== NO_STAFF_MEDIA_FILTER.usage && { usage: next.usage }),
-        ...(next.deletedUploader && { deleted: '1' }),
-        ...(nextSort !== DEFAULT_SORT && { sort: nextSort }),
-      },
-      { replace: true },
-    )
+  const write = ({ uses, source }: StaffMediaFilter, nextSort: StaffMediaSort) =>
+    setParams({ use: [...uses], ...(source !== 'all' && { source }), ...(nextSort !== DEFAULT_SORT && { sort: nextSort }) }, { replace: true })
   return {
     filter,
     sort,
     changeFilter: (next: StaffMediaFilter) => write(next, sort),
     changeSort: (next: StaffMediaSort) => write(filter, next),
-    reset: () => write(NO_STAFF_MEDIA_FILTER, DEFAULT_SORT),
+    reset: () => write({ uses: [], source: 'all' }, DEFAULT_SORT),
   }
 }

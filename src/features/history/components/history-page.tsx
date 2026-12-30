@@ -8,7 +8,7 @@ import { useT, type MessageKey } from '@/lib/i18n'
 import { finishedMatches } from '@/shared/match'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, IconButton, ListRow, ListSummary, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, BarButton, ListRow, ListSummary, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { GameGroups } from './game-groups'
 import { errorText } from '@/shared/error'
 
@@ -96,11 +96,9 @@ export function HistoryPage() {
       subtitle={first?.topic ? first.topic.name : first?.opponent ? t('history.against', { name: first.opponent.pseudonym }) : undefined}
       onBack={back}
       actions={
-        <IconButton
+        <BarButton
           icon={SlidersHorizontalIcon}
           label={t('history.filter')}
-          variant="gray"
-          tone="neutral"
           badge={filterActive ? 'dot' : undefined}
           onClick={() => setSheetOpen(true)}
         />

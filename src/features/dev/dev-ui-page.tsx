@@ -5,6 +5,7 @@ import {
   Avatar,
   Badge,
   Banner,
+  BarButton,
   BottomNav,
   Button,
   Chip,
@@ -57,7 +58,7 @@ export function DevUiPage() {
   return (
     <Screen
       title="Socle"
-      actions={<IconButton icon={BellIcon} label="Notifications" badge={3} />}
+      actions={<BarButton icon={BellIcon} label="Notifications" badge={3} />}
       bottomNav={<BottomNav items={TABS.map((item) => ({ key: item.key, label: item.key, icon: item.icon, badge: item.key === 'challenges' ? 2 : undefined }))} active={tab} onChange={setTab} />}
       overlay={
         <>

@@ -1,6 +1,6 @@
 import { contentOfPages } from '@joutio/client/core'
 import { useWorkshopQuestionsScreen, useWorkshopTopicScreen, type QuestionStatus, type WorkshopQuestionFilters, type WorkshopQuestionRow, workshopTopicName } from '@joutio/client/workshop'
-import { ArrowsDownUpIcon, ListChecksIcon, MagnifyingGlassIcon, PlusIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ListChecksIcon, MagnifyingGlassIcon, PlusIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguageStore, useT, type MessageKey, type Translator } from '@/lib/i18n'
@@ -8,7 +8,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, Chip, EmptyState, FeedFooter, FloatingButton, IconButton, ListRow, MobileSheet, Notice, ProgressBar, RadioGroup, Screen, SearchField, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, FeedFooter, FloatingButton, ListRow, ListSummary, MobileSheet, Notice, ProgressBar, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { useCreationQuota } from '../hooks/use-workshop'
 import { questionsLabel, reportsLabel, STATUS_LABEL } from '../lib/labels'
 import { FrozenNotice } from './frozen-notice'
@@ -59,8 +59,8 @@ function Options<T extends string>({ label, options, value, onChange }: { label:
 
 /**
  * Questions (`creation.md` § 1, `WorkshopQuestionsScreen`), comme le mobile : même page en brouillon et publié.
- * Recherche et « Trier et filtrer » dans l'en-tête fixe, jugés par le serveur ; repère du plafond une fois publié ;
- * total et puce de tri ; 10 par page, retour à la première à chaque recherche ou filtre.
+ * Recherche dans la barre et « Trier et filtrer », jugés par le serveur ; repère du plafond une fois publié ;
+ * total et tri ; 10 par page, retour à la première à chaque recherche ou filtre.
  */
 export function QuestionsPage() {
   const t = useT()
@@ -93,8 +93,8 @@ export function QuestionsPage() {
   // Au plafond de Premium, l'ajout se désactive ; sans Premium, le refus du serveur ouvre la feuille Premium.
   const atCeiling = quota?.premium === true && ceiling.max > 0 && ceiling.count >= ceiling.max
   const canAdd = first?.actions.includes('ADD_QUESTION') === true && !atCeiling
-  const filterActive = status !== 'ALL' || translation !== 'ALL'
-  const searching = q !== '' || filterActive
+  const activeFilters = Number(status !== 'ALL') + Number(translation !== 'ALL')
+  const searching = q !== '' || activeFilters > 0
   const shown = questionsLabel(t, total)
   const name = topic ? workshopTopicName(topic.names, language, t) : undefined
   const reset = () => {
@@ -140,15 +140,11 @@ export function QuestionsPage() {
           </div>
         </MobileSheet>
       }
-      sticky={
-        (total > 0 || searching) && (
-          <div className="jo-search-row px-4 pt-1 pb-2">
-            <SearchField value={query} onChange={setQuery} placeholder={t('workshop.searchQuestion')} label={t('workshop.searchQuestion')} onCancel={() => setQuery('')} />
-            <div className="jo-search-aside">
-              <IconButton icon={SlidersHorizontalIcon} label={t('workshop.filterQuestions')} variant="gray" tone="neutral" badge={filterActive ? 'dot' : undefined} onClick={() => setFilterOpen(true)} />
-            </div>
-          </div>
-        )
+      search={
+        // Une recherche en cours garde sa barre, même le temps d'une lecture.
+        total > 0 || searching || query !== ''
+          ? { value: query, onChange: setQuery, placeholder: t('workshop.searchQuestion'), label: t('workshop.searchQuestion'), filter: { label: t('workshop.sortAndFilter'), badge: activeFilters, onClick: () => setFilterOpen(true) } }
+          : undefined
       }
     >
       <div className="grid gap-3 px-4 pt-1 pb-8">
@@ -171,6 +167,10 @@ export function QuestionsPage() {
             {!draft && ceiling.max > 0 && <ProgressBar label={t('workshop.ceiling', { count: ceiling.count, max: ceiling.max })} value={(ceiling.count * 100) / ceiling.max} />}
             {topic?.frozen && quota && <FrozenNotice quota={quota} />}
             {atCeiling && <Notice tone="info" title={t('workshop.fullTitle')} message={t('workshop.fullText', { max: ceiling.max })} />}
+            {/* Toujours visible, même sans résultat : un filtre actif ne se cache jamais. */}
+            {(total > 0 || searching) && (
+              <ListSummary count={shown} sort={t(SORTS.find((option) => option.value === sort)?.label ?? 'workshop.sortRecent')} filters={activeFilters} onSort={() => setFilterOpen(true)} />
+            )}
             {questions.length === 0 ? (
               searching ? (
                 <EmptyState
@@ -198,12 +198,6 @@ export function QuestionsPage() {
               )
             ) : (
               <>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="jo-type-callout text-jo-muted">{shown}</span>
-                  <Chip icon={ArrowsDownUpIcon} className="flex-none" onClick={() => setFilterOpen(true)}>
-                    {t(SORTS.find((option) => option.value === sort)?.label ?? 'workshop.sortRecent')}
-                  </Chip>
-                </div>
                 <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
                   {questions.map((question, index) => (
                     <ListRow

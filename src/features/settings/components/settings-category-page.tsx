@@ -6,12 +6,11 @@ import {
   DatabaseIcon,
   EnvelopeSimpleIcon,
   FileTextIcon,
-  GlobeHemisphereWestIcon,
   InfoIcon,
   LifebuoyIcon,
   FlagIcon,
   LightningIcon,
-  PaletteIcon,
+  LinkSimpleIcon,
   ProhibitIcon,
   RobotIcon,
   ShieldCheckIcon,
@@ -20,29 +19,27 @@ import {
   UserPlusIcon,
 } from '@phosphor-icons/react'
 import {
+  linkedAccountNames,
   useDisableNotificationCategory,
   useEnableNotificationCategory,
   useRequestDeletionCode,
   useSettingsScreen,
-  useUpdateLanguage,
   type NotificationCategory,
 } from '@joutio/client/account'
-import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAutoTrain } from '@/features/play'
 import { showPremium } from '@/features/premium'
 import { config } from '@/lib/config'
-import { useT } from '@/lib/i18n'
-import { useThemeStore } from '@/lib/theme'
+import { useLanguageStore, useT } from '@/lib/i18n'
 import { useDeviceSettings } from '@/shared/device-settings'
 import { ROUTES, type SettingsPage } from '@/shared/routes'
 import { showDialog } from '@/shared/dialog'
-import { ListRow, MobileSheet, RadioGroup } from '@/ui'
-import { APPEARANCE, LANGUAGES, useSettingsOrigin } from '../lib/settings-options'
+import { ListRow } from '@/ui'
+import { shortDate } from '../lib/settings-options'
 import { Group, SettingsScreen } from './settings-screen'
 import { toastError } from '@/shared/error'
 
-const PAGES: readonly SettingsPage[] = ['account', 'privacy', 'notifications', 'game', 'display', 'help']
+const PAGES: readonly SettingsPage[] = ['account', 'privacy', 'notifications', 'game', 'help']
 const SUPPORT = 'mailto:contacts@joutio.com'
 
 const openSite = (path: string) => () => window.open(`${config.siteUrl}${path}`, '_blank', 'noopener')
@@ -60,8 +57,6 @@ export function SettingsCategoryPage() {
       return <NotificationsPage />
     case 'game':
       return <GamePage />
-    case 'display':
-      return <DisplayPage />
     case 'help':
       return <HelpPage />
   }
@@ -70,8 +65,9 @@ export function SettingsCategoryPage() {
 function AccountPage() {
   const t = useT()
   const navigate = useNavigate()
-  const from = useSettingsOrigin()
+  const language = useLanguageStore((state) => state.language)
   const settings = useSettingsScreen().data
+  const linked = linkedAccountNames(settings?.linkedSocialAccounts ?? [])
   const requestCode = useRequestDeletionCode()
 
   // Le code part à la confirmation, puis l'écran de suppression s'ouvre (`reglages.md` § 3).
@@ -86,7 +82,7 @@ function AccountPage() {
           label: t('deletion.sendCode'),
           variant: 'filled',
           tone: 'destructive',
-          onClick: () => requestCode.mutateAsync(undefined, { onError: (error) => toastError(error) }).then(() => navigate(ROUTES.deleteAccount, { state: { from } })),
+          onClick: () => requestCode.mutateAsync(undefined, { onError: (error) => toastError(error) }).then(() => navigate(ROUTES.deleteAccount)),
         },
         { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
       ],
@@ -94,14 +90,28 @@ function AccountPage() {
 
   return (
     <SettingsScreen title={t('settings.account')}>
-      <Group title={t('account.connection')}>
-        <ListRow icon={EnvelopeSimpleIcon} label={t('account.email')} value={settings?.email} control="value" last />
-      </Group>
       <Group>
-        <ListRow icon={CakeIcon} label={t('account.birthDate')} control="chevron" onClick={() => void navigate(ROUTES.birthDate)} last />
-      </Group>
-      <Group>
-        <ListRow icon={CrownSimpleIcon} label="Premium" control="chevron" onClick={() => showPremium()} last />
+        <ListRow icon={EnvelopeSimpleIcon} label={t('account.email')} value={settings?.email} control="value" />
+        {linked && <ListRow icon={LinkSimpleIcon} label={t('settings.linkedAccounts')} value={linked} control="value" />}
+        <ListRow
+          icon={CakeIcon}
+          label={t('account.birthDate')}
+          value={settings && (settings.birthDate ? shortDate(`${settings.birthDate}T12:00:00`, language) : t('account.birthDateEmpty'))}
+          control="chevron"
+          onClick={() => void navigate(ROUTES.birthDate)}
+          last={!settings?.premium}
+        />
+        {/* Abonné, Premium se gère ici ; sinon, l'encart de la racine le fait découvrir. */}
+        {settings?.premium && (
+          <ListRow
+            icon={CrownSimpleIcon}
+            label={t('premium.title')}
+            value={settings.premium.until ? t('settings.premiumUntil', { date: shortDate(settings.premium.until, language) }) : undefined}
+            control="chevron"
+            onClick={() => showPremium()}
+            last
+          />
+        )}
       </Group>
       <Group>
         <ListRow icon={TrashIcon} label={t('settings.deleteAccount')} control="none" destructive onClick={confirmDeletion} last />
@@ -113,11 +123,10 @@ function AccountPage() {
 function PrivacyPage() {
   const t = useT()
   const navigate = useNavigate()
-  const from = useSettingsOrigin()
   return (
     <SettingsScreen title={t('settings.privacyCategory')}>
       <Group title={t('privacy.players')}>
-        <ListRow icon={ProhibitIcon} label={t('privacy.blocked')} control="chevron" onClick={() => void navigate(ROUTES.blockedPlayers, { state: { from } })} last />
+        <ListRow icon={ProhibitIcon} label={t('privacy.blocked')} control="chevron" onClick={() => void navigate(ROUTES.blockedPlayers)} last />
       </Group>
       <Group title={t('privacy.data')}>
         <ListRow icon={ShieldCheckIcon} label={t('privacy.policy')} control="chevron" onClick={openSite('/privacy')} />
@@ -164,67 +173,6 @@ function GamePage() {
       </Group>
       <Group title={t('game.matchmaking')}>
         <ListRow icon={RobotIcon} label={t('settings.autoTrain')} control="toggle" loading={autoTrain.pending} on={autoTrain.enabled} onToggle={autoTrain.set} last />
-      </Group>
-    </SettingsScreen>
-  )
-}
-
-function DisplayPage() {
-  const t = useT()
-  const language = useSettingsScreen().data?.language
-  const theme = useThemeStore()
-  const saveLanguage = useUpdateLanguage()
-  const [sheet, setSheet] = useState<'language' | 'appearance'>()
-  return (
-    <SettingsScreen
-      title={t('settings.display')}
-      overlay={
-        <>
-          <MobileSheet open={sheet === 'language'} onClose={() => setSheet(undefined)} title={t('settings.language')}>
-            <RadioGroup label={t('settings.language')} className="overflow-hidden rounded-jo-lg bg-jo-raised">
-              {LANGUAGES.map((option, index) => (
-                <ListRow
-                  key={option.value}
-                  label={option.label}
-                  control="radio"
-                  on={language === option.value}
-                  loading={saveLanguage.isPending && saveLanguage.variables?.body.language === option.value}
-                  disabled={saveLanguage.isPending}
-                  onToggle={() => {
-                    if (option.value === language) return setSheet(undefined)
-                    saveLanguage.mutate(
-                      { body: { language: option.value } },
-                      { onSuccess: () => setSheet(undefined), onError: (error) => toastError(error, t('settings.saveError')) },
-                    )
-                  }}
-                  last={index === LANGUAGES.length - 1}
-                />
-              ))}
-            </RadioGroup>
-          </MobileSheet>
-          <MobileSheet open={sheet === 'appearance'} onClose={() => setSheet(undefined)} title={t('settings.appearance')}>
-            <RadioGroup label={t('settings.appearance')} className="overflow-hidden rounded-jo-lg bg-jo-raised">
-              {APPEARANCE.map((option, index) => (
-                <ListRow
-                  key={option.value}
-                  label={t(option.label)}
-                  control="radio"
-                  on={theme.preference === option.value}
-                  onToggle={() => {
-                    theme.setPreference(option.value)
-                    setSheet(undefined)
-                  }}
-                  last={index === APPEARANCE.length - 1}
-                />
-              ))}
-            </RadioGroup>
-          </MobileSheet>
-        </>
-      }
-    >
-      <Group>
-        <ListRow icon={GlobeHemisphereWestIcon} label={t('settings.language')} control="chevron" onClick={() => setSheet('language')} />
-        <ListRow icon={PaletteIcon} label={t('settings.appearance')} control="chevron" onClick={() => setSheet('appearance')} last />
       </Group>
     </SettingsScreen>
   )

@@ -8,7 +8,7 @@ import { TabNav } from '@/features/shell'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, Dialog, EmptyState, IconButton, Segmented, Menu, ParallaxScreen, Pill, ProgressBar, Screen, Skeleton, Stat, TabPanel, tokens } from '@/ui'
+import { Button, Dialog, EmptyState, BarButton, Segmented, Menu, ParallaxScreen, Pill, ProgressBar, Screen, Skeleton, Stat, TabPanel, tokens } from '@/ui'
 import { useFollowTopic } from '../hooks/use-topic'
 import { formatNumber } from '../lib/format'
 import { BOARD_TOP, BoardTab, GamesTab, MyBoardRow, ProgressTab } from './topic-tabs'
@@ -126,10 +126,10 @@ export function TopicPage() {
       actions={
         <>
           {data && data.actions.length > 0 && (
-            <IconButton icon={PencilSimpleIcon} label={t('topic.edit')} media onClick={() => void navigate(ROUTES.myTopic(topicId), { state: { from: 'topic' } })} />
+            <BarButton icon={PencilSimpleIcon} label={t('topic.edit')} onClick={() => void navigate(ROUTES.myTopic(topicId), { state: { from: 'topic' } })} />
           )}
-          <IconButton icon={ShareNetworkIcon} label={t('profile.share')} media onClick={shareTopic} />
-          {data && <IconButton icon={DotsThreeIcon} label={t('player.more')} media onClick={() => setMenuOpen(true)} />}
+          <BarButton icon={ShareNetworkIcon} label={t('profile.share')} onClick={shareTopic} />
+          {data && <BarButton icon={DotsThreeIcon} label={t('player.more')} onClick={() => setMenuOpen(true)} />}
         </>
       }
       intro={

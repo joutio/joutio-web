@@ -22,14 +22,17 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
 - **Enregistrer en barre basse** (pied de `FormScreen`), jamais dans la barre du haut ; contenu par langue : `FormScreen`
   `tabs`, libellés nommant la langue.
 - **La barre du haut appartient à l'écran** (`design/specs/components/navigation.md`) : un écran ne compose jamais son
-  en-tête. `Screen` : `title`, `back`, `actions`, `intro`, `sticky` (onglets, recherche), `header` pour un parcours
-  plein écran ; `ParallaxScreen` reprend les mêmes noms. Aucun filet sous la barre ni sous un bloc collé : la barre et le
+  en-tête. `Screen` : `title`, `back`, `actions`, `intro`, `search`, `sticky` (onglets), `header` pour un parcours
+  plein écran ; `ParallaxScreen` reprend les mêmes noms. `actions` et `header` n'admettent que `BarButton` (trois au plus ;
+  `scripts/check-layers.mjs`). `search` pose la loupe, qui s'étend sur toute la barre ; le bouton « Trier et filtrer » n'apparaît
+  que là, le tri et le total restant en tête de liste (`ListSummary`). Aucun filet sous la barre ni sous un bloc collé : la barre et le
   bloc collé ont le fond de l'écran, opaque : aucun flou ni voile.
 - **Onglets** (`Segmented`) : le nom seul, jamais un total ; `badge` dit qu'une action y attend le joueur. Le total se lit
   en tête de page (`ListSummary`), avec le tri à droite, choisi dans `SortSheet` (`shared/sort-sheet`).
 - **Actions du bas en barre basse** (`bottomBar`, `footer` de `FormScreen`), jamais une barre faite à la main ni
   `bottomNav`. Elle agit : ce qui ouvre un écran est une ligne de liste à chevron. Exceptions du lab : Connexion, « Aucun adversaire trouvé », page 1 du Résultat.
-- **Réglages** : ni description ni valeur en cours sur les lignes, hors E-mail et Version.
+- **Réglages** : aucune description sur les lignes ; la valeur en cours seulement là où elle se lit d'un mot (langue, apparence,
+  Compte, version). En « regular », Réglages et Modération sont des racines du rail, sans retour.
 - **Domaine, données et textes** : `@joutio/client` (pin exact) : écrans
   assemblés par le BFF, actions et temps réel, brouillons et schémas de l'atelier, et
   `@joutio/client/core/i18n`. Aucune règle métier dupliquée ici : le serveur juge (droits, plafonds, gel, `actions` des
@@ -78,8 +81,9 @@ src/
 Routes notables :
 - `/welcome` : parcours d'entrée (connexion, code, puis date de naissance et CGU si le compte les demande) ;
 - `/login` (alias qui relance la connexion) et `/callback` ;
-- `/me/edit` ;
-- `/me/settings[/{account,privacy,notifications,game,display,help}]`, `/me/settings/privacy/blocked` ;
+- `/me/edit`, et `/me/edit/avatar` posé au-dessus (le brouillon reste monté, l'avatar s'enregistre avec le reste) ;
+- `/search` : recherche globale, ouverte par l'Accueil ou par la recherche de Sujets (`state: { from, query }`) ;
+- `/me/settings[/{account,privacy,notifications,game,help}]`, `/me/settings/privacy/blocked` ;
 - `/join/:roomId` ;
 - formulaires : `/me/topics/:topicId/{name,description,titles,closure}`,
   `/me/topics/:topicId/moderation/reject/:questionId`, `/me/settings/account/birth-date`, `/topics/:topicId/report`,
@@ -88,6 +92,7 @@ Routes notables :
 - `/me/reports/:reportId` : signalement ouvert depuis une notification, remplacé par les Signalements de sa question ;
 - `/moderation`, `/moderation/players[/:userId[/{reports,suspensions,premium}]]`, et une décision par écran sous `/moderation/players/:userId/` (`suspension`, `reinstatement`, `premium/grant`, `premium/revocation` (Premium se donne et se retire ici, jamais sur mobile), `reports/closure`, `reports/:threadId/:reportId/closure`, ouvertes selon les `actions` du dossier) : staff seul, chargées à la demande ; un autre compte revient à l'Accueil ;
 - `/moderation/media` (filtres et tri dans l'adresse) et `/moderation/media/object?key=` : les images stockées, staff seul ;
+- `/moderation/storage` : la place qu'elles prennent, par origine puis par joueur, staff seul ;
 - `/moderation/reports/:reportId` : joueur signalé ouvert depuis une notification, remplacé par son dossier ;
 - `/moderation/notices[/:noticeId[/decision]]` : contenus signalés comme illicites, staff seul ; `?topic=` : ceux d'un sujet, depuis Mon sujet ;
 - `/dev/ui` : vitrine du socle, en dev seulement.
@@ -138,7 +143,7 @@ Routes notables :
   l'arène relit la partie (`refresh`) quand une transition serveur ou l'écho d'une
   réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, le suivi d'un défi accepté
   (`AcceptedChallengeRuntime`), la revanche reçue (`RematchHost`), la feuille Premium et le bandeau « Partie en cours ».
-- **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; pastille sur Reçus). Accepter =
+- **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; pastilles sur Reçus et sur Salons, celle-ci pour les seuls défis acceptés). Accepter =
   `useAcceptChallenge` puis le salon que matchmaking ouvre (`useAcceptedChallengeStore.follow`, salon ouvert par
   `AcceptedChallengeRuntime`). Revanche : `useRematchRequest` (`useIssueChallenge`, puis `useSentChallenge`, échéance du
   serveur ; acceptée, suivie par `AcceptedChallengeRuntime`) ; reçue : `RematchHost` (`incomingRematch` de la coque).

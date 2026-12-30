@@ -1,7 +1,7 @@
 import { contentOfPages } from '@joutio/client/core'
 import { useFollowedTopicsScreen, useHomeScreen, useShellScreen } from '@joutio/client/home'
 import type { TopicCategory, TopicItem } from '@joutio/client/topics'
-import { CompassIcon, FireIcon, GearSixIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { CompassIcon, FireIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
@@ -19,7 +19,7 @@ import {
   Chip,
   EmptyState,
   FeedFooter,
-  IconButton,
+  BarButton,
   Segmented,
   TabPanel,
   Logo,
@@ -247,9 +247,8 @@ export function HomePage() {
       brand={<Logo variant="lockup" size={28} />}
       actions={
         <>
-          <IconButton icon={MagnifyingGlassIcon} label={t('home.search')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.search)} />
+          <BarButton icon={MagnifyingGlassIcon} label={t('home.search')} onClick={() => void navigate(ROUTES.search)} />
           <NotificationBell />
-          <IconButton icon={GearSixIcon} label={t('profile.settings')} variant="plain" tone="neutral" onClick={() => void navigate(ROUTES.settings, { state: { from: 'home' } })} />
         </>
       }
       bottomNav={<TabNav active="home" onReselect={toTop} />}

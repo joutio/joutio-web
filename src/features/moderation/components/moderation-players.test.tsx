@@ -140,18 +140,20 @@ describe('Modération › Joueurs', () => {
     expect(screen.getByText('sofia@exemple.fr')).toBeTruthy()
     expect(screen.getByText('1 signalement à traiter')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'À traiter' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Suspendus' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Trier et filtrer : / }))
+    fireEvent.click(screen.getByRole('radio', { name: 'À traiter' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Suspendus' }))
     expect(read.players).toHaveBeenLastCalledWith({ reports: 'OPEN', status: 'SUSPENDED', sort: 'RECENT' })
     expect(router.state.location.search).toBe('?reports=open&state=suspended')
-    fireEvent.click(screen.getByRole('button', { name: /Sofia/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Afficher/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Sofia/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players/u1'))
   })
 
   it('finds its filters back from the address, and searches without writing there', async () => {
     const router = open('/moderation/players?reasons=SPAM,CHEATING&premium=1&sort=MOST_REPORTS')
     expect(read.players).toHaveBeenLastCalledWith({ reasons: ['CHEATING', 'SPAM'], premium: true, sort: 'MOST_REPORTS' })
-    fireEvent.change(screen.getByLabelText('Pseudonyme ou e-mail'), { target: { value: 'theo@exemple.fr' } })
+    fireEvent.change(screen.getByRole('searchbox', { hidden: true }), { target: { value: 'theo@exemple.fr' } })
     await waitFor(() => expect(read.players).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'theo@exemple.fr', premium: true })))
     expect(router.state.location.search).not.toContain('theo')
   })
@@ -160,7 +162,8 @@ describe('Modération › Joueurs', () => {
     served.empty = true
     open('/moderation/players?reports=open')
     expect(screen.getByText('Rien à traiter')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Premium' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Trier et filtrer : / }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Premium' }))
     expect(screen.getByText('Aucun joueur trouvé')).toBeTruthy()
   })
 
@@ -272,7 +275,8 @@ describe('Modération › Joueurs', () => {
 
   it('filters the staff, and the file tells the role', async () => {
     const router = open('/moderation/players')
-    fireEvent.click(screen.getByRole('button', { name: 'Staff' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Trier et filtrer : / }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Staff' }))
     await waitFor(() => expect(router.state.location.search).toBe('?staff=1'))
     expect(read.players).toHaveBeenLastCalledWith({ sort: 'RECENT', staff: true })
     cleanup()

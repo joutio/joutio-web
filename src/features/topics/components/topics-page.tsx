@@ -1,5 +1,6 @@
 import { contentOfPages } from '@joutio/client/core'
 import { useSessionScreen } from '@joutio/client/account'
+import { MIN_SEARCH_LENGTH } from '@joutio/client/player'
 import {
   NO_STAFF_TOPIC_FILTER,
   STAFF_TOPIC_STATES,
@@ -14,35 +15,33 @@ import {
   type TopicScope,
   type TopicSort,
 } from '@joutio/client/topics'
-import { ArrowsDownUpIcon, FlagIcon, HeartIcon, MagnifyingGlassIcon, PencilSimpleIcon, SealCheckIcon, ShieldCheckIcon, SlidersHorizontalIcon, SquaresFourIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { FlagIcon, HeartIcon, MagnifyingGlassIcon, PencilSimpleIcon, SealCheckIcon, ShieldCheckIcon, SquaresFourIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
-import { SettingsButton } from '@/features/settings'
 import { TabNav } from '@/features/shell'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useDebounced } from '@/shared/use-debounced'
+import { pageSizeFor, TILE_GRID, useGridColumns } from '@/shared/tile-grid'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
 import {
   Button,
   Chip,
   EmptyState,
   FeedFooter,
-  IconButton,
   ListRow,
+  ListSummary,
   MobileSheet,
   RadioGroup,
   Screen,
-  SearchField,
   SectionHeader,
   Skeleton,
   TopicTile,
   tokens,
 } from '@/ui'
 import { useStaffFilter } from '../hooks/use-staff-filter'
-import { pageSizeFor } from '../lib/catalogue'
 import { errorText } from '@/shared/error'
 
 const UNIVERSES = Object.keys(tokens.category) as TopicCategory[]
@@ -141,33 +140,10 @@ function TopicFiltersForm({ selected, onSelected, sort, onSort, scope, onScope, 
   )
 }
 
-/**
- * Grille adaptative de `TopicTile` (`sujets.md`, 2026-11-12) : colonnes d'au moins 96 px, autant que la largeur en
- * permet — 3 sur téléphone, 5 dans la colonne de 626 px de `WebFrame` —, la place restante répartie entre elles.
- */
-const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-x-[var(--jo-space-4)] gap-y-[var(--jo-space-5)] px-4'
-/** Mêmes valeurs que `GRID` : gouttières 16 px, écart 12 px, colonne de 96 px au moins. */
-const columnsFor = (width: number) => Math.max(1, Math.floor((width - 32 + 12) / (96 + 12)))
-
-/** Colonnes que la grille posera, déduites de la largeur du conteneur avant le premier affichage puis à chaque redimensionnement. */
-function useGridColumns(container: RefObject<HTMLElement | null>, fallback = 3) {
-  const [columns, setColumns] = useState(fallback)
-  useLayoutEffect(() => {
-    const element = container.current
-    if (!element) return
-    const measure = () => setColumns(columnsFor(element.clientWidth))
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [container])
-  return columns
-}
-
 function Loading({ columns }: { columns: number }) {
   const t = useT()
   return (
-    <div className={`${GRID} pb-6`} aria-label={t('home.loading')}>
+    <div className={`${TILE_GRID} pb-6`} aria-label={t('home.loading')}>
       {Array.from({ length: columns * 3 }, (_, index) => (
         <div key={index} className="grid justify-items-center gap-[var(--jo-space-3)]">
           <Skeleton shape="card" className="size-[var(--jo-space-11)] rounded-jo-md" />
@@ -184,8 +160,8 @@ function Loading({ columns }: { columns: number }) {
 type ListedTopic = TopicItem & Partial<Pick<StaffTopicItem, 'status' | 'todo' | 'notices'>>
 
 /**
- * Sujets (`design/specs/screens/sujets.md`, lab `/screens/sujets?view=compact`) : barre fixe avec recherche et
- * Filtres, puces d'univers, compteur et tri, grille adaptative de `TopicTile` paginée en rangées pleines (environ 20
+ * Sujets (`design/specs/screens/sujets.md`, lab `/screens/sujets?view=compact`) : recherche dans la barre du
+ * haut avec Trier et filtrer, compteur et tri, grille adaptative de `TopicTile` paginée en rangées pleines (environ 20
  * sujets, `size` multiple du nombre de colonnes). Un changement de largeur qui change les colonnes repart de la
  * première page : la pagination du BFF est indexée par page. Le staff y gère tous les sujets : ses filtres en plus, et ce
  * qui attend sur chaque vignette.
@@ -221,12 +197,12 @@ export function TopicsPage() {
       : contentOfPages(catalog.data?.pages, (page) => page.topics)
     return [...new Map(found.map((topic) => [topic.topicId, topic])).values()]
   }, [staff, every.data, catalog.data, failed])
-  // Compteur et univers : portés par l'écran, dans la portée « Mes thèmes » (les univers sans le filtre d'univers).
+  // Compteur : porté par l'écran, dans la portée « Mes thèmes ».
   const first = list.data?.pages[0]
   const count = first?.topics.totalElements ?? 0
-  const quick = (first?.universes ?? []).filter((universe) => universe.count > 0).map((universe) => universe.category)
   const countLabel = (value: number) => t(value > 1 ? 'topics.countMany' : 'topics.countOne', { count: value })
   const sortLabel = t(SORTS.find((option) => option.value === sort)?.label ?? 'topics.sortPopular')
+  const activeFilters = selected.length + Number(scope !== 'ALL') + (staff ? staffTopicFilterCount(filter) : 0)
   const empty = list.isSuccess && topics.length === 0
   const reset = () => {
     setSelected([])
@@ -239,23 +215,24 @@ export function TopicsPage() {
   /** Un brouillon ou un sujet fermé n'a pas de fiche publique : le staff l'ouvre dans Mon sujet. */
   const open = ({ topicId, status = 'PUBLISHED' }: ListedTopic) =>
     status === 'PUBLISHED' ? void navigate(ROUTES.topic(topicId)) : void navigate(ROUTES.myTopic(topicId), { state: { from: 'topics' } })
+  // La recherche de l'écran s'arrête aux sujets : le pont vers la recherche globale, une fois tout parcouru.
+  const bridge = search.length >= MIN_SEARCH_LENGTH && (
+    <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+      <ListRow icon={MagnifyingGlassIcon} label={t('search.everywhere', { query: search })} control="chevron" onClick={() => void navigate(ROUTES.search, { state: { from: 'topics', query: search } })} last />
+    </div>
+  )
 
   return (
     <Screen
       title={t('nav.topics')}
-      actions={
-        <>
-          <NotificationBell />
-          <SettingsButton from="topics" />
-        </>
-      }
+      actions={<NotificationBell />}
       bottomNav={<TabNav active="topics" onReselect={toTop} />}
       intro={<div ref={anchor} />}
       overlay={
         <MobileSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title={t('topics.filters')}
+          title={t('workshop.sortAndFilter')}
           footer={
             <Button full onClick={() => setSheetOpen(false)}>
               {t('topics.show', { count: countLabel(count) })}
@@ -270,49 +247,10 @@ export function TopicsPage() {
           <TopicFiltersForm selected={selected} onSelected={setSelected} sort={sort} onSort={setSort} scope={scope} onScope={setScope} staff={staff ? { filter, onChange: change } : undefined} />
         </MobileSheet>
       }
-      sticky={
-        <div className="jo-search-row px-4 py-2">
-          <SearchField value={query} onChange={setQuery} placeholder={t('topics.search')} label={t('topics.search')} onCancel={() => setQuery('')} />
-          <div className="jo-search-aside">
-            <IconButton
-              icon={SlidersHorizontalIcon}
-              label={t('topics.filters')}
-              variant="gray"
-              tone="neutral"
-              badge={selected.length + (scope === 'ALL' ? 0 : 1) + (staff ? staffTopicFilterCount(filter) : 0) || undefined}
-              onClick={() => setSheetOpen(true)}
-            />
-          </div>
-        </div>
-      }
+      search={{ value: query, onChange: setQuery, placeholder: t('topics.search'), label: t('topics.search'), filter: { label: t('workshop.sortAndFilter'), badge: activeFilters, onClick: () => setSheetOpen(true) } }}
     >
       <div ref={container} className="flex flex-1 flex-col">
-        <div className="jo-no-scrollbar -my-1.5 flex flex-none gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5">
-          {staff && (
-            <Chip icon={ShieldCheckIcon} selected={filter.todo} className="flex-none" onClick={() => change({ ...filter, todo: !filter.todo })}>
-              {t('workshop.todo')}
-            </Chip>
-          )}
-          {staff && (
-            <Chip icon={FlagIcon} selected={filter.reported} className="flex-none" onClick={() => change({ ...filter, reported: !filter.reported })}>
-              {t('topics.reported')}
-            </Chip>
-          )}
-          <Chip selected={selected.length === 0} className="flex-none" onClick={() => setSelected([])}>
-            {t('home.all')}
-          </Chip>
-          {quick.map((category) => (
-            <Chip key={category} selected={selected.includes(category)} className="flex-none" onClick={() => setSelected(toggle(selected, category))}>
-              {tokens.category[category].label}
-            </Chip>
-          ))}
-        </div>
-        <div className="flex items-center justify-between gap-2 px-4 pt-2 pb-3">
-          <span className="jo-type-callout text-jo-muted">{countLabel(failed || empty ? 0 : count)}</span>
-          <Chip icon={ArrowsDownUpIcon} className="flex-none" onClick={() => setSheetOpen(true)}>
-            {sortLabel}
-          </Chip>
-        </div>
+        <ListSummary count={countLabel(failed || empty ? 0 : count)} sort={sortLabel} filters={activeFilters} onSort={() => setSheetOpen(true)} className="px-4 pt-2 pb-3" />
         {list.isPending && <Loading columns={columns} />}
         {failed && (
           <EmptyState
@@ -345,8 +283,9 @@ export function TopicsPage() {
             }
           />
         )}
+        {empty && bridge && <div className="px-4 pb-8">{bridge}</div>}
         {topics.length > 0 && (
-          <div className={`${GRID} pt-1 pb-8`}>
+          <div className={`${TILE_GRID} pt-1 pb-8`}>
             {topics.map((topic) => (
               <TopicTile
                 key={topic.topicId}
@@ -360,7 +299,8 @@ export function TopicsPage() {
                 onClick={() => open(topic)}
               />
             ))}
-            <div className="col-span-full">
+            <div className="col-span-full grid gap-3">
+              {!list.hasNextPage && bridge}
               <FeedFooter {...feedFooterProps(list)} endLabel={t('topics.end')} />
             </div>
           </div>

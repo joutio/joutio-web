@@ -1,7 +1,6 @@
-import { STAFF_MEDIA_ORIGINS, STAFF_MEDIA_SORTS, STAFF_MEDIA_USAGES, type StaffMediaFilter, type StaffMediaSort } from '@joutio/client/moderation'
-import { UserMinusIcon } from '@phosphor-icons/react'
+import { STAFF_MEDIA_SORTS, STAFF_MEDIA_SOURCES, STAFF_MEDIA_USES, type StaffMediaFilter, type StaffMediaSort, type StaffMediaUse } from '@joutio/client/moderation'
 import { useT, type MessageKey } from '@/lib/i18n'
-import { ListRow, RadioGroup, SectionHeader } from '@/ui'
+import { Chip, ListRow, RadioGroup, SectionHeader } from '@/ui'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-raised'
 
@@ -28,19 +27,23 @@ export type MediaFiltersFormProps = {
   onSort: (sort: StaffMediaSort) => void
 }
 
-/** Origine, utilisation, envoyeur et tri : contenu de la feuille Filtres de Modération › Médias. */
+/** Utilisation (plusieurs, qui s'ajoutent), qui l'a ajoutée et tri : contenu du sheet « Trier et filtrer » de Modération › Médias. */
 export function MediaFiltersForm({ filter, onFilter, sort, onSort }: MediaFiltersFormProps) {
   const t = useT()
+  const toggle = (use: StaffMediaUse) => onFilter({ ...filter, uses: filter.uses.includes(use) ? filter.uses.filter((value) => value !== use) : [...filter.uses, use] })
   return (
     <div className="grid gap-6">
-      <Choice title={t('moderation.mediaOrigin')} options={STAFF_MEDIA_ORIGINS} value={filter.origin} onChange={(origin) => onFilter({ ...filter, origin })} />
-      <Choice title={t('moderation.mediaUsage')} options={STAFF_MEDIA_USAGES} value={filter.usage} onChange={(usage) => onFilter({ ...filter, usage })} />
       <section className="grid gap-3">
-        <SectionHeader title={t('moderation.mediaUploader')} />
-        <div className={CARD}>
-          <ListRow icon={UserMinusIcon} label={t('moderation.reporterDeleted')} control="toggle" on={filter.deletedUploader} onToggle={() => onFilter({ ...filter, deletedUploader: !filter.deletedUploader })} last />
+        <SectionHeader title={t('moderation.mediaUse')} />
+        <div className="flex flex-wrap gap-2">
+          {STAFF_MEDIA_USES.map(({ value, label }) => (
+            <Chip key={value} selected={filter.uses.includes(value)} onClick={() => toggle(value)}>
+              {t(label)}
+            </Chip>
+          ))}
         </div>
       </section>
+      <Choice title={t('moderation.mediaAddedBy')} options={STAFF_MEDIA_SOURCES} value={filter.source} onChange={(source) => onFilter({ ...filter, source })} />
       <Choice title={t('topics.sortBy')} options={STAFF_MEDIA_SORTS} value={sort} onChange={onSort} />
     </div>
   )

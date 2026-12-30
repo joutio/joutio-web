@@ -4,9 +4,6 @@ import {
   isInitiator,
   opponentPlaceOf,
   placeOf,
-  PREPARATION_STEPS,
-  preparationComplete,
-  preparationStep,
   reminderState,
   roomFailureKind,
   roomRefusalOf,
@@ -15,7 +12,6 @@ import {
   useRemindRoom,
   useRoomPresence,
   useRoomScreen,
-  waitingDetail,
   type DuelPlayerCard,
   type RoomFailureKind,
   type RoomRefusal,
@@ -32,7 +28,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { useVersusTransition } from '@/features/duel'
 import { ROUTES } from '@/shared/routes'
 import { botTier, tierOf } from '@/shared/tier'
-import { Button, EmptyState, PreparationSteps, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
+import { Button, EmptyState, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
 import { toastError } from '@/shared/error'
 import { errorText } from '@/shared/error'
 
@@ -133,7 +129,7 @@ function useSeat(card: DuelPlayerCard | undefined): RoomPlayer {
   return { name: card.player.pseudonym, src, tier: card.rating === null ? undefined : tierOf(card.rating), premium: card.player.premium }
 }
 
-/** Le salon ouvert : face-à-face, étapes de préparation, puis l'arène dès que la partie existe. */
+/** Le salon ouvert : face-à-face, puis l'arène dès que la partie existe. */
 function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: RoomRefusal | null; onRetry: () => void; cancel: ReturnType<typeof useCancelRoom> }) {
   const t = useT()
   const back = useBack()
@@ -230,13 +226,6 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
           )}
         </div>
         <RoomPlayers me={meSeat} opponent={opponentSeat} />
-        <PreparationSteps
-          steps={PREPARATION_STEPS.map((key) => ({ id: key, label: t(key) }))}
-          current={preparationStep(state.status)}
-          detail={waiting ? waitingDetail(state, playerId, opponentName, t) : undefined}
-          engaged={!waiting}
-          complete={preparationComplete(state.status)}
-        />
       </div>
     </Page>
   )
