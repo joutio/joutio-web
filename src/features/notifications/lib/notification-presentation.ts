@@ -2,7 +2,7 @@ import { CheckIcon, FlagIcon, LightningIcon, ShieldWarningIcon, SwordIcon, UserP
 import type { MessageKey } from '@/lib/i18n'
 import type { NotificationItem, NotificationType } from '@joutio/client/account'
 
-/** Pictogramme des notifications sans joueur (système, ou signalement : le BFF n'en donne jamais l'auteur). */
+/** Pictogramme des notifications sans joueur (système, ou signalement : le serveur n'en donne jamais l'auteur). */
 export const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
   FOLLOW: UserPlusIcon,
   CHALLENGE_RECEIVED: SwordIcon,

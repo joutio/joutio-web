@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useT, type Translator } from '@/lib/i18n'
 import { toastError } from '@/shared/error'
 
-/** État de saisie du pseudonyme : règles locales immédiates, unicité vérifiée par le BFF après une courte pause. */
+/** État de saisie du pseudonyme : règles locales immédiates, unicité vérifiée par le serveur après une courte pause. */
 export type PseudonymCheck =
   | { state: 'unchanged' | 'checking' | 'available' | 'taken' }
   | { state: 'invalid'; issue: PseudonymIssue }

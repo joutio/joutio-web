@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
 import { useChallengePlayer } from '@/features/play'
-import { presenceDot } from '@/features/player'
+import { presenceDot, presenceSub } from '@/features/player'
 import { TabNav } from '@/features/shell'
 import { TopicPickerSheet } from '@/features/topics'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -44,14 +44,13 @@ function ContactRow({ item, last, onChallenge }: { item: PlayerRowItem; last: bo
   const navigate = useNavigate()
   const { player, presence } = item
   const src = usePlayerAvatar(player)
-  const dot = presenceDot(presence)
   return (
     <PlayerRow
       name={player.pseudonym}
       premium={player.premium}
       src={src}
-      presence={dot}
-      sub={dot === 'online' ? t('presence.online') : dot === 'ingame' ? t('presence.inGame') : undefined}
+      presence={presenceDot(presence)}
+      sub={presenceSub(presence, t)}
       ctaIcon={{ icon: SwordIcon, label: t('social.challengeName', { name: player.pseudonym }), onClick: () => onChallenge(player) }}
       onClick={() => void navigate(ROUTES.player(player.playerId))}
       last={last}

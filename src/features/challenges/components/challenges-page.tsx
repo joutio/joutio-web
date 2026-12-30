@@ -173,7 +173,7 @@ function RoomRow({ room, last, now }: { room: RoomItem; last: boolean; now: numb
  * Défis (`design/specs/screens/defis.md`, lab `/screens/defis?view=compact`) : barre « Défis » (cloche, Réglages), puis
  * onglets Reçus / Envoyés / Salons comme l'Accueil (2026-11-14), leur nombre dans le libellé. Reçus (par défaut) :
  * liste paginée et « Tout refuser » confirmé. L'onglet est dans l'URL (`?tab=sent`) : les notifications y mènent.
- * L'écran vient du BFF (`useChallengesScreen`), relu sur ses signaux.
+ * L'écran vient du serveur (`useChallengesScreen`), relu sur ses signaux.
  */
 export function ChallengesPage() {
   const t = useT()

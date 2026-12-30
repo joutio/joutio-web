@@ -6,7 +6,7 @@ export const PROBLEM = {
   unknownUser: 'urn:joutio:authentification:unknownUser',
 } as const
 
-/** Erreur HTTP typée : porte le ProblemDetail du BFF (`ApiError` de `@joutio/client`). */
+/** Erreur HTTP typée : porte le ProblemDetail du serveur (`ApiError` de `@joutio/client`). */
 export class ApiRequestError extends Error implements ApiError {
   readonly statusCode?: number
   readonly network?: boolean

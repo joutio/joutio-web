@@ -163,7 +163,7 @@ type ListedTopic = TopicItem & Partial<Pick<StaffTopicItem, 'status' | 'todo' | 
  * Sujets (`design/specs/screens/sujets.md`, lab `/screens/sujets?view=compact`) : recherche dans la barre du
  * haut avec Trier et filtrer, compteur et tri, grille adaptative de `TopicTile` paginée en rangées pleines (environ 20
  * sujets, `size` multiple du nombre de colonnes). Un changement de largeur qui change les colonnes repart de la
- * première page : la pagination du BFF est indexée par page. Le staff y gère tous les sujets : ses filtres en plus, et ce
+ * première page : la pagination du serveur est indexée par page. Le staff y gère tous les sujets : ses filtres en plus, et ce
  * qui attend sur chaque vignette.
  */
 export function TopicsPage() {

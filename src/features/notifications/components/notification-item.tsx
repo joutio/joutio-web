@@ -26,9 +26,9 @@ function useRelativeTime() {
 }
 
 /**
- * Une notification (`NotificationItem` du BFF) : joueur à l'origine ou pictogramme, titre et contexte (sujet, échéance
+ * Une notification (`NotificationItem` du serveur) : joueur à l'origine ou pictogramme, titre et contexte (sujet, échéance
  * d'un défi reçu). Toucher marque comme lue puis ouvre l'écran de l'action ; balayer supprime. Un signalement reste
- * anonyme : le BFF n'en donne jamais l'auteur.
+ * anonyme : le serveur n'en donne jamais l'auteur.
  */
 export function NotificationItem({ notification, last }: { notification: Notification; last: boolean }) {
   const t = useT()

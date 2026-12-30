@@ -79,7 +79,7 @@ export function ResultPage() {
     celebrated.add(gameId)
     void navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...passed, celebrate: false } })
   }, [gameId, location.pathname, location.search, navigate, passed])
-  // L'écran vient du BFF, relu à chaque part comptée de la récompense.
+  // L'écran vient du serveur, relu à chaque part comptée de la récompense.
   const result = useResultScreen(gameId)
 
   // Une partie pas encore close côté lecture (`IN_PROGRESS`) se relit sur le signal de la partie.

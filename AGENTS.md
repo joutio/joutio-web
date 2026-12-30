@@ -35,7 +35,7 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
 - **Réglages** : aucune description sur les lignes ; la valeur en cours seulement là où elle se lit d'un mot (langue, apparence,
   Compte, version). En « regular », Réglages et Modération sont des racines du rail, sans retour.
 - **Domaine, données et textes** : `@joutio/client` (pin exact) : écrans
-  assemblés par le BFF, actions et temps réel, brouillons et schémas de l'atelier, et
+  assemblés par le serveur, actions et temps réel, brouillons et schémas de l'atelier, et
   `@joutio/client/core/i18n`. Aucune règle métier dupliquée ici : le serveur juge (droits, plafonds, gel, `actions` des
   écrans).
 - **Cadre** (D16, `design/specs/platforms/desktop.md`) : plein écran sur téléphone ; `WebFrame` en iPhone Duo
@@ -133,7 +133,7 @@ Routes notables :
     sortie d'écran (supprimer, archiver, annuler un salon) attend la réponse, spinner jusqu'au départ (`leave` de
     l'atelier).
   - Exceptions tenues ici : envoi d'images (`shared/media`, progression d'envoi) ; rafale `/api/clock` de l'horloge
-    serveur (`lib/realtime/server-clock`) ; connexion identity (`useCommand` de la lib, hors BFF).
+    serveur (`lib/realtime/server-clock`) ; connexion identity (`useCommand` de la lib, hors du contrat typé).
   - La coque (`useShellScreen`) porte la pastille des notifications, celle des défis reçus, la revanche reçue et les
     parties en cours. Les toasts de notification lisent `/user/queue/notifications` (`useNotificationToasts`,
     `NotificationsRuntime`).
@@ -142,7 +142,8 @@ Routes notables :
 - **Temps réel** : Une connexion (`lib/realtime`), fermée quand l'onglet
   est caché, reconnexion à délais croissants ; bannière `connection` (`useConnectionStatus`). Aucun écran ne s'abonne ;
   l'arène relit la partie (`refresh`) quand une transition serveur ou l'écho d'une
-  réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, le suivi d'un défi accepté
+  réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, celui d'un joueur suivi qui arrive
+  (`ArrivalsRuntime`), le suivi d'un défi accepté
   (`AcceptedChallengeRuntime`), la revanche reçue (`RematchHost`), la feuille Premium et le bandeau « Partie en cours ».
 - **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; pastilles sur Reçus et sur Salons, celle-ci pour les seuls défis acceptés). Accepter =
   `useAcceptChallenge` puis le salon que matchmaking ouvre (`useAcceptedChallengeStore.follow`, salon ouvert par
@@ -171,7 +172,7 @@ Routes notables :
 
 ## Configuration
 
-`VITE_API_URL` (BFF ; le WebSocket en dérive : `ws(s)://…/ws`),
+`VITE_API_URL` (le serveur ; le WebSocket en dérive : `ws(s)://…/ws`),
 `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID` (`web`), `VITE_OIDC_REDIRECT_URI` (défaut
 `origin/callback`). Elles sont inlinées au build de l'image.
 

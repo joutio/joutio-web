@@ -23,7 +23,7 @@ function useSignInCommand<Variables>(signIn: (variables: Variables) => Promise<W
   })
 }
 
-/** Envoi du code de connexion par e-mail (identity, hors BFF). */
+/** Envoi du code de connexion par e-mail (identity, hors du contrat de la lib). */
 export const useRequestLoginCode = () => useCommand<string, void>(requestLoginCode)
 
 /** Connexion sociale : la page quitte l'app après la durée minimale. Le retour par le navigateur repart à neuf. */

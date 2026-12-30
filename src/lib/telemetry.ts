@@ -4,7 +4,7 @@ import { ENDPOINTS } from './endpoints'
 import { getAccessToken } from './session/session-store'
 
 /**
- * Télémétrie interne, best-effort : erreurs navigateur. Jamais de SaaS ni de contenu saisi ; le BFF connaît le joueur
+ * Télémétrie interne, best-effort : erreurs navigateur. Jamais de SaaS ni de contenu saisi ; le serveur connaît le joueur
  * par le JWT. Sans session, rien ne part (l'endpoint est authentifié).
  */
 

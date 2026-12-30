@@ -1,7 +1,7 @@
 import { config } from './config'
 
 /**
- * Endpoints utilisés par la plomberie. Les données passent par le BFF (`/api/**`, chemins relatifs) ; seuls
+ * Endpoints utilisés par la plomberie. Les données passent par le serveur (`/api/**`, chemins relatifs) ; seuls
  * l'authentification (`/api/auth/web/**`) et le protocole OIDC (`/oauth2/**`) visent `identity.joutio.com` (absolus).
  * Les endpoints métier s'ajoutent dans le `lib/` de chaque feature, écran par écran.
  */

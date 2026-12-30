@@ -41,7 +41,7 @@ export const useSessionStore = create<SessionState>(() => ({
   pendingSignIn: null,
 }))
 
-/** Charge utile d'un JWT, sans vérification de signature (le BFF vérifie ; le client ne fait que lire). */
+/** Charge utile d'un JWT, sans vérification de signature (le serveur vérifie ; le client ne fait que lire). */
 export function decodeJwt(token: string): Record<string, unknown> | null {
   try {
     const part = token.split('.')[1]

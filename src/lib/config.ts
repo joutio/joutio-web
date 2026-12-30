@@ -21,11 +21,11 @@ if (!parsed.success) {
 const env = parsed.data
 
 export const config = {
-  /** Origine du BFF : seule surface REST + WebSocket. */
+  /** Origine du serveur : seule surface REST + WebSocket. */
   apiUrl: env.VITE_API_URL.replace(/\/$/, ''),
-  /** Origine STOMP, dérivée du BFF (`http` → `ws`). */
+  /** Origine STOMP, dérivée du serveur (`http` → `ws`). */
   wsUrl: `${env.VITE_API_URL.replace(/\/$/, '').replace(/^http/, 'ws')}/ws`,
-  /** Issuer OIDC (`joutio-app`) : connexion, échange et renouvellement des jetons. */
+  /** Issuer OIDC (`joutio-server`) : connexion, échange et renouvellement des jetons. */
   oidcAuthority: env.VITE_OIDC_AUTHORITY.replace(/\/$/, ''),
   oidcClientId: env.VITE_OIDC_CLIENT_ID,
   /** Site public : `/privacy`, `/terms`, `/data-deletion`. */

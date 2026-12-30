@@ -25,7 +25,7 @@ const players = (loaded: boolean): MapPlayer[] =>
   })
 
 /**
- * Joueurs décoratifs de la carte pendant la recherche (le BFF n'expose pas la file d'attente). `loaded` : leurs avatars
+ * Joueurs décoratifs de la carte pendant la recherche (le serveur n'expose pas la file d'attente). `loaded` : leurs avatars
  * sont là, ou ne viendront pas (initiales).
  */
 export function useSearchPlayers(): { pins: MapPlayer[]; loaded: boolean } {

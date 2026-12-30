@@ -5,7 +5,7 @@ import { toast } from '@/shared/toast'
 import { toastError } from '@/shared/error'
 
 /**
- * Choix d'image envoyé au BFF (`POST /api/media`), pour la vignette, le pictogramme et les questions. `png` : PNG seul,
+ * Choix d'image envoyé au serveur (`POST /api/media`), pour la vignette, le pictogramme et les questions. `png` : PNG seul,
  * sans recadrage, pour garder la transparence du pictogramme.
  */
 export function useImageUpload(onUploaded: (url: string) => void, png = false) {

@@ -5,7 +5,7 @@ export type { ChallengesTab }
 export const CHALLENGES_TABS: readonly ChallengesTab[] = ['received', 'sent', 'rooms']
 
 /**
- * URLs de `design/specs/platforms/web.md` § 2. Le BFF n'expose pas encore de slug de sujet : la fiche sujet
+ * URLs de `design/specs/platforms/web.md` § 2. Le serveur n'expose pas encore de slug de sujet : la fiche sujet
  * s'adresse par son identifiant (`/topics/{topicId}`) jusqu'à ce qu'il en expose un.
  */
 /** Catégories des Réglages, une page chacune. */
@@ -74,7 +74,7 @@ export const ROUTES = {
   questionReport: (reportId: string) => `/me/reports/${encodeURIComponent(reportId)}`,
   /** Série et Sujets joués : écrans poussés du Profil, absents de `web.md` § 2. */
   myPlayedTopics: '/me/played',
-  /** Le BFF n'expose pas de slug de joueur : la fiche s'adresse par son identifiant. */
+  /** Le serveur n'expose pas de slug de joueur : la fiche s'adresse par son identifiant. */
   player: (userId: string) => `/players/${encodeURIComponent(userId)}`,
   result: (gameId: string) => `/games/${encodeURIComponent(gameId)}/result`,
   game: (gameId: string) => `/games/${encodeURIComponent(gameId)}`,
