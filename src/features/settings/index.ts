@@ -1,6 +1,7 @@
 export { AvatarEditorPage, type AvatarDraft } from './components/avatar-editor-page'
 export { BlockedPlayersPage } from './components/blocked-players-page'
 export { DeleteAccountPage } from './components/delete-account-page'
+export { ReportBugPage } from './components/report-bug-page'
 export { SettingsCategoryPage } from './components/settings-category-page'
 export { SettingsPage } from './components/settings-page'
 export { pseudonymError, pseudonymHint, useProfileSaveError, usePseudonymCheck, type PseudonymCheck } from './hooks/use-settings'

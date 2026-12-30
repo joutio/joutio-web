@@ -30,6 +30,8 @@ export const ROUTES = {
   settings: '/me/settings',
   /** Page d'une catégorie des Réglages (`reglages.md` § 1). */
   settingsPage: (page: SettingsPage) => `/me/settings/${page}`,
+  /** Signaler un bug, poussé depuis Aide et à propos (`reglages.md` § 6). */
+  reportBug: '/me/settings/help/bug',
   /** Joueurs bloqués, poussé depuis Confidentialité (`reglages.md` § 1). */
   blockedPlayers: '/me/settings/privacy/blocked',
   /** Éditer le profil (`editer-profil.md`). */
@@ -115,6 +117,8 @@ export const ROUTES = {
   moderationNotices: (topicId?: string) => `/moderation/notices${ofTopic(topicId)}`,
   moderationNotice: (noticeId: string, topicId?: string) => `/moderation/notices/${encodeURIComponent(noticeId)}${ofTopic(topicId)}`,
   moderationNoticeDecision: (noticeId: string, topicId?: string) => `/moderation/notices/${encodeURIComponent(noticeId)}/decision${ofTopic(topicId)}`,
+  moderationBugs: '/moderation/bugs',
+  moderationBug: (bugId: string) => `/moderation/bugs/${encodeURIComponent(bugId)}`,
   premium: '/premium',
   notifications: '/notifications',
   search: '/search',

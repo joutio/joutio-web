@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import drawn from '../../../public/brand/world-map.svg?raw'
 import { MAP_LAND } from './map-land'
-import { PIN_LATITUDES, PIN_SLOTS, pickSpot, pickSpots } from './map-spots'
+import { foundLatitude, PIN_LATITUDES, PIN_SLOTS, pickSpot, pickSpots } from './map-spots'
 
 /** Les anneaux du tracé dessiné, en coordonnées 1000 × 500. */
 const rings = drawn
@@ -40,6 +40,10 @@ describe('places des épingles de la carte', () => {
       }
       expect(new Set(spots.map((spot) => `${spot.lon},${spot.lat}`)).size).toBe(PIN_SLOTS)
     }
+  })
+
+  it("ramène un pays trop au nord ou trop au sud entre la barre du haut et la carte de l'adversaire", () => {
+    expect([46.6, 64.5, -34.6].map(foundLatitude)).toEqual([46.6, 52, -15])
   })
 
   it('suit le hasard fourni', () => {

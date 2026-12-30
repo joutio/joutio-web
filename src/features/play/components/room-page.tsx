@@ -28,7 +28,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { useVersusTransition } from '@/features/duel'
 import { ROUTES } from '@/shared/routes'
 import { botTier, tierOf } from '@/shared/tier'
-import { Button, EmptyState, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
+import { BottomActions, Button, EmptyState, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
 import { toastError } from '@/shared/error'
 import { errorText } from '@/shared/error'
 
@@ -181,7 +181,7 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
   return (
     <Page
       bottomBar={
-        <div className="grid gap-2 p-4">
+        <BottomActions>
           {refusal && (
             <div className="grid gap-2">
               <p className="jo-type-caption m-0 text-center text-jo-muted">{roomRefusalText(refusal, t)}</p>
@@ -211,7 +211,7 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
               {cancelLabel}
             </Button>
           )}
-        </div>
+        </BottomActions>
       }
     >
       <div className="grid gap-6 px-4 pt-2 pb-6">

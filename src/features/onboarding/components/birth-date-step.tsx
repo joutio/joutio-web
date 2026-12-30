@@ -4,7 +4,7 @@ import { CakeIcon, ProhibitIcon } from '@phosphor-icons/react'
 import { Controller, useForm } from 'react-hook-form'
 import { isApiError } from '@/lib/api'
 import { useT } from '@/lib/i18n'
-import { Button, Field, Notice, Screen } from '@/ui'
+import { BottomActions, Button, Field, Notice, Screen } from '@/ui'
 import { useCompleteBirthDate } from '../hooks/use-onboarding'
 import { toastError } from '@/shared/error'
 
@@ -34,11 +34,11 @@ export function BirthDateStep({ signInId }: { signInId: string }) {
   return (
     <Screen
       bottomBar={
-        <div className="px-4 py-2">
+        <BottomActions>
           <Button full disabled={!form.formState.isValid} loading={save.isPending || save.isSuccess} onClick={() => void submit()}>
             {t('birth.continue')}
           </Button>
-        </div>
+        </BottomActions>
       }
     >
       <div className="grid gap-6 px-4 pt-8 pb-4">

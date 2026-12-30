@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { Button, ListRow, ParallaxScreen, Pill, SectionHeader, tokens } from '@/ui'
+import { BottomActions, Button, ListRow, ParallaxScreen, Pill, SectionHeader, tokens } from '@/ui'
 import { useWorkshopCommand } from '../hooks/use-workshop'
 import { TopicRows } from './topic-rows'
 import { TopicImageSheet, UniverseSheet } from './workshop-sheets'
@@ -54,11 +54,11 @@ export function NewTopicPage() {
         </div>
       }
       bottomBar={
-        <div className="px-4 py-2">
+        <BottomActions>
           <Button full size="L" loading={save.pending} onClick={submit}>
             {t('workshop.saveDraft')}
           </Button>
-        </div>
+        </BottomActions>
       }
       overlay={
         <>

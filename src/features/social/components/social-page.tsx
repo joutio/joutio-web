@@ -1,19 +1,18 @@
 import { contentOfPages } from '@joutio/client/core'
 import { formatNumber } from '@joutio/client/core/i18n'
-import { MIN_SEARCH_LENGTH, useSocialScreen, type PlayerCard, type PlayerRowItem, type SocialSort } from '@joutio/client/player'
+import { presenceDot, presenceSub, DEFAULT_SOCIAL_SORT, MIN_SEARCH_LENGTH, SOCIAL_SORTS, useSocialScreen, type PlayerCard, type PlayerRowItem, type SocialSort } from '@joutio/client/player'
 import { MagnifyingGlassIcon, SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
 import { useChallengePlayer } from '@/features/play'
-import { presenceDot, presenceSub } from '@/features/player'
 import { TabNav } from '@/features/shell'
 import { TopicPickerSheet } from '@/features/topics'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { SortSheet, type SortOption } from '@/shared/sort-sheet'
+import { SortSheet } from '@/shared/sort-sheet'
 import { useSearchQuery } from '@/shared/use-search-query'
 import { useTabParam } from '@/shared/use-tab-param'
 import { Button, EmptyState, FeedFooter, ListRow, ListSummary, Segmented, PlayerRow, Screen, Skeleton, TabPanel } from '@/ui'
@@ -21,11 +20,6 @@ import { errorText } from '@/shared/error'
 
 type Tab = 'following' | 'followers'
 type SocialList = ReturnType<typeof useSocialScreen>
-
-const SORTS: readonly SortOption<SocialSort>[] = [
-  { value: 'RECENT', label: 'social.sortRecent' },
-  { value: 'OLDEST', label: 'social.sortOldest' },
-]
 
 function Loading() {
   const t = useT()
@@ -50,7 +44,7 @@ function ContactRow({ item, last, onChallenge }: { item: PlayerRowItem; last: bo
       premium={player.premium}
       src={src}
       presence={presenceDot(presence)}
-      sub={presenceSub(presence, t)}
+      sub={presenceSub(item, t)}
       ctaIcon={{ icon: SwordIcon, label: t('social.challengeName', { name: player.pseudonym }), onClick: () => onChallenge(player) }}
       onClick={() => void navigate(ROUTES.player(player.playerId))}
       last={last}
@@ -115,14 +109,14 @@ function Players({ tab, list, search, sort, onSort, onChallenge }: { tab: Tab; l
 }
 
 /**
- * Social (`design/specs/screens/social.md`, lab `/screens/social?view=compact`) : abonnements et abonnés, les plus
- * récemment suivis d'abord ou l'inverse, recherche par pseudonyme dans les deux, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la
+ * Social (`design/specs/screens/social.md`, lab `/screens/social?view=compact`) : abonnements et abonnés, en ligne
+ * d'abord ou par date d'abonnement, recherche par pseudonyme dans les deux, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la
  * fiche. Le serveur trie et pagine par 20 ; le total est en tête de liste, jamais dans l'onglet.
  */
 export function SocialPage() {
   const t = useT()
   const [tab, setTab] = useTabParam<Tab>(['following', 'followers'], 'following')
-  const [sort, setSort] = useState<SocialSort>('RECENT')
+  const [sort, setSort] = useState<SocialSort>(DEFAULT_SOCIAL_SORT)
   const [sortOpen, setSortOpen] = useState(false)
   const [query, setQuery, search] = useSearchQuery()
   const following = useSocialScreen('FOLLOWING', { q: search, sort })
@@ -137,7 +131,7 @@ export function SocialPage() {
     setChallengeKey((key) => key + 1)
     setChallengeOpen(true)
   }
-  const sortLabel = t(sort === 'OLDEST' ? 'social.sortOldest' : 'social.sortRecent')
+  const sortLabel = t(SOCIAL_SORTS.find(({ value }) => value === sort)?.label ?? 'social.sortPresence')
   const pages = (['following', 'followers'] as const).map((value) => ({
     value,
     content: <Players tab={value} list={value === 'following' ? following : followers} search={search} sort={sortLabel} onSort={() => setSortOpen(true)} onChallenge={openChallenge} />,
@@ -151,7 +145,7 @@ export function SocialPage() {
       bottomNav={<TabNav active="social" />}
       overlay={
         <>
-          <SortSheet open={sortOpen} onClose={() => setSortOpen(false)} sorts={SORTS} value={sort} onChange={setSort} />
+          <SortSheet open={sortOpen} onClose={() => setSortOpen(false)} sorts={SOCIAL_SORTS} value={sort} onChange={setSort} />
           <TopicPickerSheet
             key={challengeKey}
             title={t('player.challengeTitle', { name: challenged?.pseudonym ?? '' })}

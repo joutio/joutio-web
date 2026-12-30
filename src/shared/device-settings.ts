@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 /**
- * Réglages locaux à l'appareil (`reglages.md` § 6) : sons du duel, icônes et points des réponses. Les notifications
+ * Réglages locaux à l'appareil (`reglages.md` § 7) : sons du duel, icônes et points des réponses. Les notifications
  * sont des préférences serveur (lecture `notification-preferences`).
  */
 export type DeviceSettings = {

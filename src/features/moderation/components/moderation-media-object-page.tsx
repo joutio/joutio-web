@@ -19,7 +19,7 @@ import { showDialog } from '@/shared/dialog'
 import { errorText, toastError } from '@/shared/error'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { Avatar, Button, EmptyState, ListRow, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Avatar, BottomActions, Button, EmptyState, ListRow, Screen, SectionHeader, Skeleton } from '@/ui'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
@@ -156,11 +156,11 @@ export function ModerationMediaObjectPage() {
       onBack={back}
       bottomBar={
         image && (
-          <div className="px-4 py-2">
+          <BottomActions>
             <Button full size="L" variant="tinted" tone="destructive" icon={TrashIcon} onClick={() => confirm(image.places.length)}>
               {t('moderation.mediaDelete')}
             </Button>
-          </div>
+          </BottomActions>
         )
       }
     >

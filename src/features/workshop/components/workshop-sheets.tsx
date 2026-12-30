@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useT } from '@/lib/i18n'
 import { ImagePicker, ListRow, MobileSheet, RadioGroup, tokens, type CategoryCode } from '@/ui'
-import { useImageUpload } from '../hooks/use-image-upload'
+import { useImageUpload } from '@/shared/use-image-upload'
 
 const UNIVERSES = Object.keys(tokens.category) as CategoryCode[]
 

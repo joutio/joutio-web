@@ -13,7 +13,7 @@ import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { useSearchQuery } from '@/shared/use-search-query'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
-import { Button, EmptyState, FeedFooter, ListSummary, MediaTile, MobileSheet, Screen, Skeleton } from '@/ui'
+import { BottomActions, Button, EmptyState, FeedFooter, ListSummary, MediaTile, MobileSheet, Screen, Skeleton } from '@/ui'
 import { useMediaFilters } from '../hooks/use-media-filters'
 import { MediaFiltersForm } from './media-filters-form'
 
@@ -129,11 +129,11 @@ export function ModerationMediaPage() {
       search={{ value: typed, onChange: setTyped, placeholder: t('moderation.mediaSearch'), label: t('moderation.mediaSearchLabel'), filter: { label: t('workshop.sortAndFilter'), badge: active, onClick: () => setSheetOpen(true) } }}
       bottomBar={
         purgeable > 0 && (
-          <div className="px-4 py-2">
+          <BottomActions>
             <Button full size="L" variant="tinted" tone="destructive" icon={TrashIcon} loading={purge.isPending} onClick={confirmPurge}>
               {purging.action}
             </Button>
-          </div>
+          </BottomActions>
         )
       }
       overlay={

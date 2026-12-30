@@ -1,5 +1,5 @@
 import { staffMediaPurgeable, useModerationHomeScreen, useStaffMediaStats } from '@joutio/client/moderation'
-import { FlagIcon, HardDrivesIcon, ImagesIcon, UsersIcon } from '@phosphor-icons/react'
+import { BugIcon, FlagIcon, HardDrivesIcon, ImagesIcon, UsersIcon } from '@phosphor-icons/react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { TabNav } from '@/features/shell'
 import { useT } from '@/lib/i18n'
@@ -22,6 +22,7 @@ export function ModerationHomePage() {
         <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
           <ListRow icon={UsersIcon} label={t('search.players')} control="chevron" reports={waiting?.players} onClick={() => void navigate(ROUTES.moderationPlayers)} />
           <ListRow icon={FlagIcon} label={t('moderation.notices')} control="chevron" reports={waiting?.notices} onClick={() => void navigate(ROUTES.moderationNotices())} />
+          <ListRow icon={BugIcon} label={t('moderation.bugs')} control="chevron" reports={waiting?.bugs} onClick={() => void navigate(ROUTES.moderationBugs)} />
           <ListRow icon={ImagesIcon} label={t('moderation.media')} control="chevron" reports={storage && staffMediaPurgeable(storage)} onClick={() => void navigate(ROUTES.moderationMedia)} />
           <ListRow icon={HardDrivesIcon} label={t('moderation.storage')} control="chevron" onClick={() => void navigate(ROUTES.moderationStorage)} last />
         </div>

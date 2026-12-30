@@ -9,7 +9,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { errorText } from '@/shared/error'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { Avatar, Button, EmptyState, BarButton, ParallaxScreen, Screen, Skeleton, TopicChip } from '@/ui'
+import { Avatar, BottomActions, Button, EmptyState, BarButton, ParallaxScreen, Screen, Skeleton, TopicChip } from '@/ui'
 
 /** L'image du sujet occupe la moitié haute : elle dit tout de suite sur quoi on joue. */
 const HERO_HEIGHT = 440
@@ -99,18 +99,20 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, erro
   }
 
   const actions = (
-    // 370 px de bouton : la colonne plus la gouttière de 16 px de chaque côté.
-    <div className="mx-auto grid w-full max-w-[402px] gap-2 px-4 pt-3 pb-2">
-      <Button full icon={LightningIcon} disabled={loading} onClick={join}>
-        {t(authenticated ? 'join.join' : 'join.signIn')}
-      </Button>
-      {!authenticated && <p className="jo-type-caption m-0 text-center text-pretty text-jo-muted">{t('join.noAccount')}</p>}
-      {countdown && (
-        <p className="jo-type-caption m-0 text-center text-jo-muted">
-          {t('join.expiresIn')} <span className="font-mono">{countdown}</span>
-        </p>
-      )}
-    </div>
+    // 370 px au plus : sur grand écran, une taille de téléphone.
+    <BottomActions>
+      <div className="mx-auto grid w-full max-w-[370px] gap-2">
+        <Button full icon={LightningIcon} disabled={loading} onClick={join}>
+          {t(authenticated ? 'join.join' : 'join.signIn')}
+        </Button>
+        {!authenticated && <p className="jo-type-caption m-0 text-center text-pretty text-jo-muted">{t('join.noAccount')}</p>}
+        {countdown && (
+          <p className="jo-type-caption m-0 text-center text-jo-muted">
+            {t('join.expiresIn')} <span className="font-mono">{countdown}</span>
+          </p>
+        )}
+      </div>
+    </BottomActions>
   )
 
   if (!authenticated) {

@@ -63,7 +63,7 @@ describe('TopicsPage', () => {
 
   it('starts the staff on the catalog of the players, then adds up its filters', () => {
     const router = open()
-    expect(lastStaffRead()).toMatchObject({ categories: [], sort: 'POPULAR', scope: 'ALL', status: 'PUBLISHED' })
+    expect(lastStaffRead()).toMatchObject({ categories: [], sort: 'MOST_PLAYED', scope: 'ALL', status: 'PUBLISHED' })
     expect(lastStaffRead()).not.toHaveProperty('todo')
     expect(read.player.mock.lastCall?.[1]).toEqual({ enabled: false })
 

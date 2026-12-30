@@ -13,7 +13,7 @@ import { PremiumRoute } from '@/features/premium'
 import { PlayedTopicsPage, ProfilePage, TitlesPage } from '@/features/profile'
 import { ResultPage, ResultReportPlayerPage, ResultReportQuestionPage, ResultRewardsPage } from '@/features/result'
 import { EditProfilePage } from '@/features/profile-edit'
-import { AvatarEditorPage, BirthDatePage, BlockedPlayersPage, DeleteAccountPage, SettingsCategoryPage, SettingsPage } from '@/features/settings'
+import { AvatarEditorPage, BirthDatePage, BlockedPlayersPage, DeleteAccountPage, ReportBugPage, SettingsCategoryPage, SettingsPage } from '@/features/settings'
 import { SearchPage } from '@/features/search'
 import { SocialPage } from '@/features/social'
 import { LeaderboardPage, ReportTopicPage, TopicPage } from '@/features/topic'
@@ -77,6 +77,7 @@ export const router = createBrowserRouter([
               { path: '/me/settings', element: <SettingsPage /> },
               { path: '/me/settings/delete', element: <DeleteAccountPage /> },
               { path: '/me/settings/privacy/blocked', element: <BlockedPlayersPage /> },
+              { path: ROUTES.reportBug, element: <ReportBugPage /> },
               { path: '/me/settings/:page', element: <SettingsCategoryPage /> },
               { path: '/me/settings/account/birth-date', element: <BirthDatePage /> },
               // L'avatar se pose au-dessus du brouillon, qui reste monté.
@@ -142,6 +143,8 @@ export const router = createBrowserRouter([
                   { path: ROUTES.moderationStorage, lazy: async () => ({ Component: (await moderation()).ModerationStoragePage }) },
                   { path: '/moderation/media/object', lazy: async () => ({ Component: (await moderation()).ModerationMediaObjectPage }) },
                   { path: '/moderation/reports/:reportId', lazy: async () => ({ Component: (await moderation()).PlayerReportLinkPage }) },
+                  { path: ROUTES.moderationBugs, lazy: async () => ({ Component: (await moderation()).BugReportsPage }) },
+                  { path: '/moderation/bugs/:bugId', lazy: async () => ({ Component: (await moderation()).BugReportPage }) },
                   { path: ROUTES.moderationNotices(), lazy: async () => ({ Component: (await moderation()).ContentNoticesPage }) },
                   { path: '/moderation/notices/:noticeId', lazy: async () => ({ Component: (await moderation()).ContentNoticePage }) },
                   { path: '/moderation/notices/:noticeId/decision', lazy: async () => ({ Component: (await moderation()).DecideNoticePage }) },

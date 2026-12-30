@@ -1,7 +1,7 @@
 import { ScrollIcon } from '@phosphor-icons/react'
 import { config } from '@/lib/config'
 import { useT } from '@/lib/i18n'
-import { Button, Screen } from '@/ui'
+import { BottomActions, Button, Screen } from '@/ui'
 import { useAcceptTerms } from '../hooks/use-onboarding'
 import { toastError } from '@/shared/error'
 
@@ -16,7 +16,7 @@ export function TermsStep({ signInId, version }: { signInId: string; version: st
   return (
     <Screen
       bottomBar={
-        <div className="px-4 py-2">
+        <BottomActions>
           <Button
             full
             loading={accept.isPending || accept.isSuccess}
@@ -24,7 +24,7 @@ export function TermsStep({ signInId, version }: { signInId: string; version: st
           >
             {t('terms.accept')}
           </Button>
-        </div>
+        </BottomActions>
       }
     >
       <div className="grid gap-6 px-4 pt-8 pb-4">

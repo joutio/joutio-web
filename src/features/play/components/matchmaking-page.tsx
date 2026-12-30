@@ -1,4 +1,4 @@
-import { countryName } from '@joutio/client/core/geo'
+import { countryName, countryPosition } from '@joutio/client/core/geo'
 import { duelAbortOf, duelSidesOf, searchSecondsLeftOf, searchSecondsOf, useCancelRoom, useCreateMatchmaking, useCreateRoom, useMatchmakingScreen, useDuelScreen, useRoomScreen, useSearchStart } from '@joutio/client/game'
 import { CheckCircleIcon, RobotIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -18,8 +18,6 @@ import { toastError } from '@/shared/error'
 import { useRevealSearch, useSearchTransition } from '../lib/search-transition'
 import { useVersusTransition } from '@/features/duel'
 
-/** La salle n'expose pas de coordonnées : l'adversaire trouvé est posé sur l'Europe. */
-const FOUND_AT = { lon: 2.35, lat: 46.6 }
 /** Carte de l'adversaire trouvé avant le face-à-face : le temps de la lire, et d'annuler la partie. */
 const FOUND_MS = 3000
 /** Annonce de l'entraînement automatique avant son lancement : le temps de la lire, et de l'annuler. */
@@ -364,7 +362,7 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
       <MatchmakingMap
         state={found ? 'found' : 'search'}
         pins={players.pins}
-        opponent={found ? { name: opponentName, src: opponentAvatar, ...FOUND_AT, label: opponent?.player.pseudonym } : undefined}
+        opponent={found ? { name: opponentName, src: opponentAvatar, ...countryPosition(opponent?.country), label: opponent?.player.pseudonym } : undefined}
         onArrive={() => setArrivedFor(matchmakingId)}
         onPinned={() => setPinnedFor(matchmakingId)}
       />

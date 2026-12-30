@@ -4,7 +4,7 @@ import { CheckIcon, DotsThreeIcon, FlagIcon, LightningIcon, ProhibitIcon, Shield
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
-import { useFollowPlayer, usePlayerScreen, useUnfollowPlayer } from '@joutio/client/player'
+import { presenceLine, useFollowPlayer, usePlayerScreen, useUnfollowPlayer } from '@joutio/client/player'
 import { GameGroups } from '@/features/history'
 import { usePlayerIdentity } from '@/features/me'
 import { useChallengePlayer } from '@/features/play'
@@ -34,7 +34,6 @@ import {
   tokens,
 } from '@/ui'
 import { useConfirmUnfollow } from '../hooks/use-confirm-unfollow'
-import { presenceLine } from '../lib/presence'
 import { errorText, toastError } from '@/shared/error'
 
 /** Bannière de 336 px, comme le Profil (`fiche-joueur.md`). */
@@ -128,7 +127,7 @@ export function PlayerPage() {
                 {suspended && <Pill tone="suspended">{t('player.suspended')}</Pill>}
                 {blocked && <Pill tone="wrong">{t('player.blockedBadge')}</Pill>}
               </div>
-              {!suspended && !blocked && <span className="jo-type-caption text-jo-muted">{presenceLine(data.presence, data.lastSeenAt, t)}</span>}
+              {!suspended && !blocked && <span className="jo-type-caption text-jo-muted">{presenceLine(data, t)}</span>}
             </div>
             {blocked && (
               <Button full variant="gray" tone="neutral" loading={block.isPending} onClick={() => void block.block(false)}>

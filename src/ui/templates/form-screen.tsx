@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Segmented } from '../atoms/segmented'
+import { BottomActions } from './screen-frame'
 import { Screen } from './screen'
 
 export type FormTabsProps<T extends string> = {
@@ -57,7 +58,7 @@ export function FormScreen<T extends string>({ title, subtitle, back, onBack, fo
           </div>
         )
       }
-      bottomBar={<div className="grid gap-2 px-4 py-2">{footer}</div>}
+      bottomBar={<BottomActions>{footer}</BottomActions>}
       overlay={overlay}
     >
       {tabs ? (

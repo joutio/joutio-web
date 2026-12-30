@@ -1,3 +1,4 @@
+import { version as clientVersion } from '@joutio/client/package.json'
 import { z } from 'zod'
 
 /**
@@ -33,5 +34,7 @@ export const config = {
   oidcRedirectUri: env.VITE_OIDC_REDIRECT_URI ?? `${window.location.origin}/callback`,
   oidcScope: 'openid profile email',
   version: __APP_VERSION__,
+  /** `@joutio/client` embarqué par cette version de l'app. */
+  clientVersion,
   buildId: __APP_BUILD_ID__,
 } as const

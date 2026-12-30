@@ -30,7 +30,7 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
   bloc collé ont le fond de l'écran, opaque : aucun flou ni voile.
 - **Onglets** (`Segmented`) : le nom seul, jamais un total ; `badge` dit qu'une action y attend le joueur. Le total se lit
   en tête de page (`ListSummary`), avec le tri à droite, choisi dans `SortSheet` (`shared/sort-sheet`).
-- **Actions du bas en barre basse** (`bottomBar`, `footer` de `FormScreen`), jamais une barre faite à la main ni
+- **Actions du bas en barre basse** (`bottomBar`, `footer` de `FormScreen`), les boutons dans `BottomActions`, jamais une barre faite à la main ni
   `bottomNav`. Elle agit : ce qui ouvre un écran est une ligne de liste à chevron. Exceptions du lab : Connexion, « Aucun adversaire trouvé », page 1 du Résultat.
 - **Réglages** : aucune description sur les lignes ; la valeur en cours seulement là où elle se lit d'un mot (langue, apparence,
   Compte, version). En « regular », Réglages et Modération sont des racines du rail, sans retour.
@@ -84,7 +84,7 @@ Routes notables :
 - `/login` (alias qui relance la connexion) et `/callback` ;
 - `/me/edit`, et `/me/edit/avatar` posé au-dessus (le brouillon reste monté, l'avatar s'enregistre avec le reste) ;
 - `/search` : recherche globale, ouverte par l'Accueil ou par la recherche de Sujets ou de Social (`?q=`, `state: { from }`) ;
-- `/me/settings[/{account,privacy,notifications,game,help}]`, `/me/settings/privacy/blocked` ;
+- `/me/settings[/{account,privacy,notifications,game,help}]`, `/me/settings/privacy/blocked`, `/me/settings/help/bug` (signaler un bug) ;
 - `/join/:roomId` ;
 - formulaires : `/me/topics/:topicId/{name,description,titles,closure}`,
   `/me/topics/:topicId/moderation/reject/:questionId`, `/me/settings/account/birth-date`, `/topics/:topicId/report`,
@@ -96,6 +96,7 @@ Routes notables :
 - `/moderation/storage` : la place qu'elles prennent, par origine puis par joueur, staff seul ;
 - `/moderation/reports/:reportId` : joueur signalé ouvert depuis une notification, remplacé par son dossier ;
 - `/moderation/notices[/:noticeId[/decision]]` : contenus signalés comme illicites, staff seul ; `?topic=` : ceux d'un sujet, depuis Mon sujet ;
+- `/moderation/bugs[/:bugId]` : bugs signalés, staff seul ;
 - `/dev/ui` : vitrine du socle, en dev seulement.
 
 ## Règles propres

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { cn } from '../lib/cn'
-import { PIN_SLOTS, PIN_STAGGER_MS, pickSpot, pickSpots, type MapSpot } from '../lib/map-spots'
+import { foundLatitude, PIN_SLOTS, PIN_STAGGER_MS, pickSpot, pickSpots, type MapSpot } from '../lib/map-spots'
 import { tierColor } from '../lib/tokens'
 import type { TierCode } from '../tokens.generated'
 import { Avatar } from '../atoms/avatar'
@@ -79,6 +79,8 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
   const move = (index: number) => setSpots((current) => current.map((spot, at) => (at === index ? pickSpot(current) : spot)))
   const found = state === 'found' && opponent
   const position = found ? longitude(opponent.lon) : null
+  // Part de la hauteur dont la carte descend (ou monte) pour montrer un pays trop au nord ou trop au sud.
+  const rise = found ? latitude(foundLatitude(opponent.lat)) - latitude(opponent.lat) : 0
   const strip = useRef<HTMLDivElement>(null)
   const [arrived, setArrived] = useState(false)
   const notify = useRef(onArrive)
@@ -97,8 +99,9 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
     const to = travelTarget(from, element.parentElement!.clientWidth / 2, position, lap)
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     element.style.animationName = 'none'
-    element.style.transform = `translateX(${to}px)`
-    const travel = element.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], {
+    const arrival = `translate(${to}px, ${rise * element.offsetHeight}px)`
+    element.style.transform = arrival
+    const travel = element.animate([{ transform: `translate(${from}px, 0px)` }, { transform: arrival }], {
       duration: still ? 0 : parseFloat(style.getPropertyValue('--jo-motion-travel-duration')),
       easing: style.getPropertyValue('--jo-motion-travel-easing').trim(),
     })
@@ -115,7 +118,7 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
       element.style.transform = ''
       setArrived(false)
     }
-  }, [position])
+  }, [position, rise])
   return (
     <div role="img" aria-label={found ? t('ds.opponentFound', { name: opponent.name }) : t('ds.playersMap')} className={cn('relative size-full overflow-hidden bg-jo-bg [container-type:size]', className)}>
       <div
@@ -148,7 +151,7 @@ export function MatchmakingMap({ state = 'search', pins = [], opponent, speed = 
         </div>
       </div>
       {found && arrived && opponent.label && (
-        <span className="jo-map-label jo-type-caption absolute left-1/2 mt-2 -translate-x-1/2 rounded-jo-sm bg-jo-text px-2 py-0.5 font-semibold whitespace-nowrap text-jo-bg" style={{ top: `${latitude(opponent.lat) * 100}%` }}>
+        <span className="jo-map-label jo-type-caption absolute left-1/2 mt-2 -translate-x-1/2 rounded-jo-sm bg-jo-text px-2 py-0.5 font-semibold whitespace-nowrap text-jo-bg" style={{ top: `${latitude(foundLatitude(opponent.lat)) * 100}%` }}>
           {opponent.label}
         </span>
       )}

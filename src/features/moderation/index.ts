@@ -1,3 +1,5 @@
+export { BugReportPage } from './components/bug-report-page'
+export { BugReportsPage } from './components/bug-reports-page'
 export { ContentNoticePage } from './components/content-notice-page'
 export { ContentNoticesPage } from './components/content-notices-page'
 export { DecideNoticePage } from './components/decide-notice-page'

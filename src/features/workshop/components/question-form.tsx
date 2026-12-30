@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { useForm, useFormState, useWatch } from 'react-hook-form'
 import { useT } from '@/lib/i18n'
 import { AnswerEditorRow, cn, Field, ImagePicker, RadioGroup, SectionHeader } from '@/ui'
-import { useImageUpload } from '../hooks/use-image-upload'
+import { useImageUpload } from '@/shared/use-image-upload'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 

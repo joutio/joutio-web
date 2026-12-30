@@ -4,8 +4,10 @@ import { MIN_SEARCH_LENGTH } from '@joutio/client/player'
 import {
   NO_STAFF_TOPIC_FILTER,
   STAFF_TOPIC_STATES,
+  DEFAULT_TOPIC_SORT,
   staffTopicFilterCount,
   staffTopicQuery,
+  TOPIC_SORTS,
   useStaffTopicsScreen,
   useTopicsScreen,
   type StaffTopicFilter,
@@ -45,16 +47,6 @@ import { useStaffFilter } from '../hooks/use-staff-filter'
 import { errorText } from '@/shared/error'
 
 const UNIVERSES = Object.keys(tokens.category) as TopicCategory[]
-
-/** Tri par défaut du catalogue (`sujets.md` § 5). */
-const DEFAULT_SORT: TopicSort = 'POPULAR'
-
-/** « Les plus suivis » = `POPULAR`, « Les plus joués » = `MOST_PLAYED`, « Nouveautés » = `RECENT` (`sujets.md` § 5). */
-const SORTS: readonly { value: TopicSort; label: MessageKey }[] = [
-  { value: 'POPULAR', label: 'topics.sortPopular' },
-  { value: 'MOST_PLAYED', label: 'topics.sortPlayed' },
-  { value: 'RECENT', label: 'topics.sortRecent' },
-]
 
 /** « Mes thèmes » (`sujets.md` § 2, 2026-11-13) : remplace « Masquer les sujets suivis ». */
 const SCOPES: readonly { value: TopicScope; label: MessageKey; icon: Icon }[] = [
@@ -115,8 +107,8 @@ function TopicFiltersForm({ selected, onSelected, sort, onSort, scope, onScope, 
       <section className="grid gap-3">
         <SectionHeader title={t('topics.sortBy')} />
         <RadioGroup label={t('topics.sortBy')} className="overflow-hidden rounded-jo-lg bg-jo-raised">
-          {SORTS.map((option, index) => (
-            <ListRow key={option.value} label={t(option.label)} control="radio" on={sort === option.value} onToggle={() => onSort(option.value)} last={index === SORTS.length - 1} />
+          {TOPIC_SORTS.map((option, index) => (
+            <ListRow key={option.value} label={t(option.label)} control="radio" on={sort === option.value} onToggle={() => onSort(option.value)} last={index === TOPIC_SORTS.length - 1} />
           ))}
         </RadioGroup>
       </section>
@@ -171,7 +163,7 @@ export function TopicsPage() {
   const navigate = useNavigate()
   const [query, setQuery, search] = useSearchQuery()
   const [selected, setSelected] = useState<TopicCategory[]>([])
-  const [sort, setSort] = useState<TopicSort>(DEFAULT_SORT)
+  const [sort, setSort] = useState<TopicSort>(DEFAULT_TOPIC_SORT)
   const [scope, setScope] = useState<TopicScope>('ALL')
   const staff = useSessionScreen().data?.staff ?? false
   const { filter, change } = useStaffFilter()
@@ -200,12 +192,12 @@ export function TopicsPage() {
   const first = list.data?.pages[0]
   const count = first?.topics.totalElements ?? 0
   const countLabel = (value: number) => t(value > 1 ? 'topics.countMany' : 'topics.countOne', { count: value })
-  const sortLabel = t(SORTS.find((option) => option.value === sort)?.label ?? 'topics.sortPopular')
+  const sortLabel = t(TOPIC_SORTS.find((option) => option.value === sort)?.label ?? 'topics.sortPlayed')
   const activeFilters = selected.length + Number(scope !== 'ALL') + (staff ? staffTopicFilterCount(filter) : 0)
   const empty = list.isSuccess && topics.length === 0
   const reset = () => {
     setSelected([])
-    setSort(DEFAULT_SORT)
+    setSort(DEFAULT_TOPIC_SORT)
     setScope('ALL')
     change(NO_STAFF_TOPIC_FILTER)
   }

@@ -27,7 +27,8 @@ export function ScreenFrame({ bottomNav, overlay, className, style, children }: 
 
 /**
  * Barre fixe sous le contenu, filet haut permanent (2026-11-19). Sans bottom nav, elle porte la safe area et 16 px de
- * plus : le dernier bouton reste à 24 px au-dessus d'elle, à portée de pouce. Le contenu donne ses marges.
+ * plus : le dernier bouton reste à 24 px au-dessus d'elle, à portée de pouce. Le contenu donne ses marges
+ * (`BottomActions` pour des actions).
  */
 export function BottomBar({ safeArea, children }: { safeArea: boolean; children: ReactNode }) {
   return (
@@ -36,4 +37,9 @@ export function BottomBar({ safeArea, children }: { safeArea: boolean; children:
       {children}
     </div>
   )
+}
+
+/** Actions d'une `BottomBar` : gouttière de l'écran, 8 px au-dessus, au-dessous et entre elles. */
+export function BottomActions({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-1 gap-2 px-4 py-2">{children}</div>
 }

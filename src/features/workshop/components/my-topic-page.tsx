@@ -19,7 +19,7 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { Button, EmptyState, ListRow, Notice, ParallaxScreen, Pill, ProgressBar, SectionHeader, Skeleton, tokens } from '@/ui'
+import { BottomActions, Button, EmptyState, ListRow, Notice, ParallaxScreen, Pill, ProgressBar, SectionHeader, Skeleton, tokens } from '@/ui'
 import { useCreationQuota, useWorkshopCommand } from '../hooks/use-workshop'
 import { FrozenNotice } from './frozen-notice'
 import { LeaveTopicButton } from './leave-topic-button'
@@ -202,7 +202,7 @@ export function MyTopicPage() {
           {data.role && data.role !== 'CREATOR' && <Pill tone="neutral">{t(data.role === 'ADMIN' ? 'workshop.roleAdmin' : 'workshop.roleWriter')}</Pill>}
         </div>
       }
-      bottomBar={actions && <div className="px-4 py-2">{actions}</div>}
+      bottomBar={actions && <BottomActions>{actions}</BottomActions>}
       overlay={
         manager ? (
           <>

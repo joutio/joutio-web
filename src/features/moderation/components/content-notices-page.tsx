@@ -1,6 +1,6 @@
 import { contentOfPages } from '@joutio/client/core'
 import { formatNumber } from '@joutio/client/core/i18n'
-import { CONTENT_NOTICE_SORTS, noticeCategoryLabel, noticeSummary, useContentNoticesScreen, type ContentNoticeItem, type ContentNoticeSort } from '@joutio/client/moderation'
+import { MODERATION_QUEUE_SORTS, noticeCategoryLabel, noticeSummary, useContentNoticesScreen, type ContentNoticeItem, type ModerationQueueSort } from '@joutio/client/moderation'
 import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -41,7 +41,7 @@ export function ContentNoticesPage() {
   const topicId = useSearchParams()[0].get('topic') ?? undefined
   const back = useBack(topicId ? ROUTES.myTopic(topicId) : ROUTES.moderation)
   const [tab, setTab] = useTabParam<Tab>(['open', 'decided'], 'open')
-  const [sort, setSort] = useState<ContentNoticeSort>('RECENT')
+  const [sort, setSort] = useState<ModerationQueueSort>('RECENT')
   const [sortOpen, setSortOpen] = useState(false)
   const list = useContentNoticesScreen({ ...(topicId && { topicId }), decided: tab === 'decided', sort })
   const failed = list.isError && !list.isFetchNextPageError
@@ -81,7 +81,7 @@ export function ContentNoticesPage() {
       <div className="grid gap-4 px-4 pt-1 pb-8">
         <ListSummary
           count={t(total > 1 ? 'moderation.noticesMany' : 'moderation.noticesOne', { count: formatNumber(total, language) })}
-          sort={t(CONTENT_NOTICE_SORTS.find(({ value }) => value === sort)?.label ?? 'social.sortRecent')}
+          sort={t(MODERATION_QUEUE_SORTS.find(({ value }) => value === sort)?.label ?? 'social.sortRecent')}
           onSort={() => setSortOpen(true)}
         />
         <div>
@@ -102,7 +102,7 @@ export function ContentNoticesPage() {
       title={title}
       subtitle={first?.topic?.name}
       onBack={back}
-      overlay={<SortSheet open={sortOpen} onClose={() => setSortOpen(false)} sorts={CONTENT_NOTICE_SORTS} value={sort} onChange={setSort} />}
+      overlay={<SortSheet open={sortOpen} onClose={() => setSortOpen(false)} sorts={MODERATION_QUEUE_SORTS} value={sort} onChange={setSort} />}
       sticky={
         <div className="px-4 py-2">
           <Segmented

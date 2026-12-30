@@ -25,7 +25,7 @@ function ContactSkeletons() {
 /** Mes abonnements ou abonnés (écran Social), montés seulement quand l'étape est ouverte. */
 function PlayerList({ tab, sendingTo, onChallenge }: { tab: SocialTab; sendingTo?: string; onChallenge: (row: PlayerRowItem) => void }) {
   const t = useT()
-  const list = useSocialScreen(tab)
+  const list = useSocialScreen(tab, { sort: 'RECENT' })
   const rows = contentOfPages(list.data?.pages, (page) => page.players)
   if (list.isPending) return <ContactSkeletons />
   if (rows.length === 0) return <EmptyState icon={UsersThreeIcon} title={t('play.noPlayerTitle')} description={t('play.noPlayerText')} />

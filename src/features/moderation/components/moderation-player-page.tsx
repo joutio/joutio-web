@@ -18,7 +18,7 @@ import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
 import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
-import { Avatar, Button, EmptyState, ListRow, Pill, PremiumBadge, Screen, SectionHeader, Skeleton } from '@/ui'
+import { Avatar, BottomActions, Button, EmptyState, ListRow, Pill, PremiumBadge, Screen, SectionHeader, Skeleton } from '@/ui'
 import { PlayerReports } from './player-reports'
 
 function PlayerFile({ file }: { file: StaffPlayerScreen }) {
@@ -200,11 +200,11 @@ export function ModerationPlayerPage() {
       onBack={back}
       bottomBar={
         known?.actions.includes('DELETE') && (
-          <div className="px-4 py-2">
+          <BottomActions>
             <Button full size="L" variant="tinted" tone="destructive" icon={TrashIcon} onClick={confirmDeletion}>
               {t('moderation.deletePlayer')}
             </Button>
-          </div>
+          </BottomActions>
         )
       }
     >

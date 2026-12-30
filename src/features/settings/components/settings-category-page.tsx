@@ -1,16 +1,19 @@
 import {
   ArrowCounterClockwiseIcon,
+  BugIcon,
   CakeIcon,
   CheckCircleIcon,
   CrownSimpleIcon,
   DatabaseIcon,
   EnvelopeSimpleIcon,
   FileTextIcon,
+  HardDrivesIcon,
   InfoIcon,
   LifebuoyIcon,
   FlagIcon,
   LightningIcon,
   LinkSimpleIcon,
+  PackageIcon,
   ProhibitIcon,
   RobotIcon,
   ShieldCheckIcon,
@@ -180,15 +183,20 @@ function GamePage() {
 
 function HelpPage() {
   const t = useT()
+  const navigate = useNavigate()
+  const server = useSettingsScreen().data?.serverVersion
   return (
     <SettingsScreen title={t('settings.help')}>
       <Group>
+        <ListRow icon={BugIcon} label={t('help.reportBug')} control="chevron" onClick={() => void navigate(ROUTES.reportBug)} />
         <ListRow icon={LifebuoyIcon} label={t('help.support')} control="chevron" onClick={() => window.open(SUPPORT, '_self')} />
         <ListRow icon={FileTextIcon} label={t('settings.terms')} control="chevron" onClick={openSite('/terms')} />
         <ListRow icon={ShieldCheckIcon} label={t('privacy.policy')} control="chevron" onClick={openSite('/privacy')} last />
       </Group>
-      <Group>
-        <ListRow icon={InfoIcon} label={t('help.version')} value={config.version} control="value" last />
+      <Group title={t('help.versions')}>
+        <ListRow icon={InfoIcon} label={t('help.appVersion')} value={config.version} control="value" />
+        <ListRow icon={PackageIcon} label={t('help.clientVersion')} value={config.clientVersion} control="value" />
+        <ListRow icon={HardDrivesIcon} label={t('help.serverVersion')} value={server} control="value" last />
       </Group>
     </SettingsScreen>
   )
