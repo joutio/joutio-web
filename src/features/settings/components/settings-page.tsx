@@ -11,7 +11,7 @@ import {
   UserCircleIcon,
 } from '@phosphor-icons/react'
 import { useSessionScreen, useUpdateLanguage } from '@joutio/client/account'
-import { useModerationHomeScreen } from '@joutio/client/moderation'
+import { moderationWaiting, useModerationHomeScreen } from '@joutio/client/moderation'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { showPremium } from '@/features/premium'
@@ -31,7 +31,7 @@ function ModerationRow() {
   const t = useT()
   const navigate = useNavigate()
   const waiting = useModerationHomeScreen().data
-  return <ListRow icon={GavelIcon} label={t('moderation.title')} control="chevron" reports={waiting && waiting.players + waiting.notices} onClick={() => void navigate(ROUTES.moderation, { state: { from: 'settings' } })} last />
+  return <ListRow icon={GavelIcon} label={t('moderation.title')} control="chevron" reports={waiting && moderationWaiting(waiting)} onClick={() => void navigate(ROUTES.moderation, { state: { from: 'settings' } })} last />
 }
 
 /**

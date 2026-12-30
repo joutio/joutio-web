@@ -1,6 +1,6 @@
 import { useSessionScreen } from '@joutio/client/account'
 import { countryFlag, countryName } from '@joutio/client/core/geo'
-import { useModerationHomeScreen } from '@joutio/client/moderation'
+import { moderationWaiting, useModerationHomeScreen } from '@joutio/client/moderation'
 import { useProfileScreen } from '@joutio/client/player'
 import { GavelIcon, GearSixIcon, PencilSimpleIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
@@ -81,7 +81,7 @@ function ModerationButton() {
   const t = useT()
   const navigate = useNavigate()
   const waiting = useModerationHomeScreen().data
-  return <BarButton icon={GavelIcon} label={t('moderation.title')} reports={waiting && waiting.players + waiting.notices} onClick={() => void navigate(ROUTES.moderation)} />
+  return <BarButton icon={GavelIcon} label={t('moderation.title')} reports={waiting && moderationWaiting(waiting)} onClick={() => void navigate(ROUTES.moderation)} />
 }
 
 /**

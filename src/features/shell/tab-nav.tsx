@@ -1,6 +1,6 @@
 import { useSessionScreen } from '@joutio/client/account'
 import { useShellScreen } from '@joutio/client/home'
-import { useModerationHomeScreen } from '@joutio/client/moderation'
+import { moderationWaiting, useModerationHomeScreen } from '@joutio/client/moderation'
 import { GavelIcon, GearSixIcon } from '@phosphor-icons/react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
@@ -16,7 +16,7 @@ type TabNavProps = { active: NavKey; onReselect?: () => void }
 /** Rail du staff, et ce qui attend dans Modération ; lu pour lui seul. */
 function StaffNav(props: TabNavProps) {
   const waiting = useModerationHomeScreen().data
-  return <Nav {...props} staff reports={waiting && waiting.players + waiting.notices} />
+  return <Nav {...props} staff reports={waiting && moderationWaiting(waiting)} />
 }
 
 /**
