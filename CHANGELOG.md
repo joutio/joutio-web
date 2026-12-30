@@ -1,3 +1,9 @@
+## [0.41.0](https://github.com/joutio/joutio-web/compare/v0.40.0...v0.41.0) (2026-12-30)
+
+### Features
+
+* report a bug, show the versions and the last seen time, and place the found opponent in its country ([642d5bc](https://github.com/joutio/joutio-web/commit/642d5bc667d381024bab0bdaf86d97d73d3e9e52))
+
 ## [0.40.0](https://github.com/joutio/joutio-web/compare/v0.39.0...v0.40.0) (2026-12-30)
 
 ### Features
