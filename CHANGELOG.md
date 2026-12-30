@@ -1,3 +1,9 @@
+## [0.41.1](https://github.com/joutio/joutio-web/compare/v0.41.0...v0.41.1) (2026-12-30)
+
+### Bug Fixes
+
+* count the reported bugs in the moderation badges ([d64f172](https://github.com/joutio/joutio-web/commit/d64f17248ba18ad7ca5d63a85a43052ebb46f1c7))
+
 ## [0.41.0](https://github.com/joutio/joutio-web/compare/v0.40.0...v0.41.0) (2026-12-30)
 
 ### Features
