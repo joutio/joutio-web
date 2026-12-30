@@ -179,7 +179,7 @@ Routes notables :
 
 ```bash
 npm ci                 # jeton GitHub Packages requis pour @joutio (.npmrc)
-npm run dev            # http://localhost:5175 (port fixe : le lab tient 5173, la console 5174)
+npm run dev            # http://localhost:5175 (port fixe : le lab tient 5173)
 npm run typecheck && npm run lint && npm test && npm run build
 npm run sync:design    # après une évolution des jetons ou visuels du lab
 ```

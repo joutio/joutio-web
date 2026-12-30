@@ -20,7 +20,7 @@ import { toastError } from '@/shared/error'
 
 /**
  * Signaler un sujet depuis sa fiche (2026-11-15) : notification de contenu illicite (LCEN/DSA), traitée par la
- * modération dans la console. Lien du sujet, pseudonyme et e-mail du joueur sont remplis d'office.
+ * modération. Lien du sujet, pseudonyme et e-mail du joueur sont remplis d'office.
  */
 export function ReportTopicPage() {
   const { topicId = '' } = useParams()

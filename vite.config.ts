@@ -15,7 +15,7 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
-  // Port local fixe : le lab tient 5173, la console 5174 ; identity renvoie le web sur 5175 (connexion, retour social).
+  // Port local fixe : le lab tient 5173 ; identity renvoie le web sur 5175 (connexion, retour social).
   server: {
     port: 5175,
     strictPort: true,
