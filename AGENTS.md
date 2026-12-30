@@ -25,7 +25,8 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
   en-tête. `Screen` : `title`, `back`, `actions`, `intro`, `search`, `sticky` (onglets), `header` pour un parcours
   plein écran ; `ParallaxScreen` reprend les mêmes noms. `actions` et `header` n'admettent que `BarButton` (trois au plus ;
   `scripts/check-layers.mjs`). `search` pose la loupe, qui s'étend sur toute la barre ; le bouton « Trier et filtrer » n'apparaît
-  que là, le tri et le total restant en tête de liste (`ListSummary`). Aucun filet sous la barre ni sous un bloc collé : la barre et le
+  que là, le tri et le total restant en tête de liste (`ListSummary`). Sa saisie vient de `useSearchQuery` : dans l'adresse (`?q=`), ou dans
+  l'entrée d'historique (`hidden`) quand elle peut porter un e-mail ; un filtre dans l'adresse la garde. Aucun filet sous la barre ni sous un bloc collé : la barre et le
   bloc collé ont le fond de l'écran, opaque : aucun flou ni voile.
 - **Onglets** (`Segmented`) : le nom seul, jamais un total ; `badge` dit qu'une action y attend le joueur. Le total se lit
   en tête de page (`ListSummary`), avec le tri à droite, choisi dans `SortSheet` (`shared/sort-sheet`).
@@ -82,7 +83,7 @@ Routes notables :
 - `/welcome` : parcours d'entrée (connexion, code, puis date de naissance et CGU si le compte les demande) ;
 - `/login` (alias qui relance la connexion) et `/callback` ;
 - `/me/edit`, et `/me/edit/avatar` posé au-dessus (le brouillon reste monté, l'avatar s'enregistre avec le reste) ;
-- `/search` : recherche globale, ouverte par l'Accueil ou par la recherche de Sujets (`state: { from, query }`) ;
+- `/search` : recherche globale, ouverte par l'Accueil ou par la recherche de Sujets ou de Social (`?q=`, `state: { from }`) ;
 - `/me/settings[/{account,privacy,notifications,game,help}]`, `/me/settings/privacy/blocked` ;
 - `/join/:roomId` ;
 - formulaires : `/me/topics/:topicId/{name,description,titles,closure}`,

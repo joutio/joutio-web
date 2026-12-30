@@ -2,7 +2,10 @@ import { NO_STAFF_TOPIC_FILTER, STAFF_TOPIC_STATES, type StaffTopicFilter } from
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-/** Filtres du staff de l'onglet Sujets, dans l'adresse : le retour d'un sujet les retrouve. Un réglage de départ n'y figure pas. */
+/**
+ * Filtres du staff de l'onglet Sujets, dans l'adresse : le retour d'un sujet les retrouve. Un réglage de départ n'y figure pas ;
+ * la recherche (`useSearchQuery`) y reste.
+ */
 export function useStaffFilter() {
   const [params, setParams] = useSearchParams()
   const filter = useMemo<StaffTopicFilter>(
@@ -14,7 +17,8 @@ export function useStaffFilter() {
     }),
     [params],
   )
+  const q = params.get('q')
   const change = ({ todo, reported, official, state }: StaffTopicFilter) =>
-    setParams({ ...(todo && { todo: '1' }), ...(reported && { reported: '1' }), ...(official && { official: '1' }), ...(state !== NO_STAFF_TOPIC_FILTER.state && { state }) }, { replace: true })
+    setParams({ ...(q && { q }), ...(todo && { todo: '1' }), ...(reported && { reported: '1' }), ...(official && { official: '1' }), ...(state !== NO_STAFF_TOPIC_FILTER.state && { state }) }, { replace: true })
   return { filter, change }
 }

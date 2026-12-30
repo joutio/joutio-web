@@ -23,7 +23,7 @@ import { TabNav } from '@/features/shell'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { useDebounced } from '@/shared/use-debounced'
+import { useSearchQuery } from '@/shared/use-search-query'
 import { pageSizeFor, TILE_GRID, useGridColumns } from '@/shared/tile-grid'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
 import {
@@ -169,8 +169,7 @@ type ListedTopic = TopicItem & Partial<Pick<StaffTopicItem, 'status' | 'todo' | 
 export function TopicsPage() {
   const t = useT()
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
-  const search = useDebounced(query.trim())
+  const [query, setQuery, search] = useSearchQuery()
   const [selected, setSelected] = useState<TopicCategory[]>([])
   const [sort, setSort] = useState<TopicSort>(DEFAULT_SORT)
   const [scope, setScope] = useState<TopicScope>('ALL')
@@ -218,7 +217,7 @@ export function TopicsPage() {
   // La recherche de l'écran s'arrête aux sujets : le pont vers la recherche globale, une fois tout parcouru.
   const bridge = search.length >= MIN_SEARCH_LENGTH && (
     <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-      <ListRow icon={MagnifyingGlassIcon} label={t('search.everywhere', { query: search })} control="chevron" onClick={() => void navigate(ROUTES.search, { state: { from: 'topics', query: search } })} last />
+      <ListRow icon={MagnifyingGlassIcon} label={t('search.everywhere', { query: search })} control="chevron" onClick={() => void navigate({ pathname: ROUTES.search, search: new URLSearchParams({ q: search }).toString() }, { state: { from: 'topics' } })} last />
     </div>
   )
 

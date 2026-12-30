@@ -1,4 +1,4 @@
-import type { FocusEvent, RefObject } from 'react'
+import { useRef, type FocusEvent, type RefObject } from 'react'
 import { SlidersHorizontalIcon } from '@phosphor-icons/react'
 import { useT } from '@/lib/i18n'
 import { BarBackButton, BarButton } from '../atoms/bar-button'
@@ -31,7 +31,10 @@ export type SearchBarProps = {
  */
 export function SearchBar({ open, value, onChange, onClose, closeLabel, onFocusChange, filter, placeholder, label, inputRef }: SearchBarProps) {
   const t = useT()
+  /** Clavier rangé par Entrée ou par Filtres : ce n'est pas quitter la recherche. */
+  const kept = useRef(false)
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (kept.current) return
     // Fenêtre quittée : le champ reste l'élément actif et retrouvera le focus.
     if (event.currentTarget.contains(event.relatedTarget) || event.target === document.activeElement) return
     onFocusChange?.(false)
@@ -43,7 +46,10 @@ export function SearchBar({ open, value, onChange, onClose, closeLabel, onFocusC
       data-open={open || undefined}
       data-filter={filter ? true : undefined}
       inert={!open}
-      onFocus={() => onFocusChange?.(true)}
+      onFocus={() => {
+        kept.current = false
+        onFocusChange?.(true)
+      }}
       onBlur={onBlur}
       // Le champ garde le focus quand on touche la flèche ou la croix : sinon la barre se referme avant le clic.
       onMouseDown={(event) => {
@@ -56,13 +62,24 @@ export function SearchBar({ open, value, onChange, onClose, closeLabel, onFocusC
       }}
     >
       <BarBackButton label={closeLabel ?? t('ds.closeSearch')} onClick={(event) => onClose(event.detail === 0)} />
-      <SearchField value={value} onChange={onChange} placeholder={placeholder} label={label} inputRef={inputRef} className="jo-search-bar-field" />
+      <SearchField
+        value={value}
+        onChange={onChange}
+        onSubmit={() => {
+          kept.current = true
+        }}
+        placeholder={placeholder}
+        label={label}
+        inputRef={inputRef}
+        className="jo-search-bar-field"
+      />
       {filter && (
         <BarButton
           icon={SlidersHorizontalIcon}
           label={filter.label}
           badge={filter.badge}
           onClick={(event) => {
+            kept.current = true
             // Au toucher, le clavier se range avant la feuille, et ne revient pas à sa fermeture.
             if (event.detail !== 0) inputRef?.current?.blur()
             filter.onClick()

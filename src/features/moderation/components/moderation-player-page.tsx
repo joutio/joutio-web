@@ -4,16 +4,19 @@ import {
   staffPlayerName,
   staffUntil,
   suspensionReason,
+  useDeletePlayer,
   useStaffPlayerScreen,
   type StaffPlayerScreen,
 } from '@joutio/client/moderation'
-import { ArrowCounterClockwiseIcon, CalendarBlankIcon, CheckCircleIcon, ChecksIcon, CrownSimpleIcon, ProhibitIcon, ShieldCheckIcon, UserIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ArrowCounterClockwiseIcon, CalendarBlankIcon, CheckCircleIcon, ChecksIcon, CrownSimpleIcon, ProhibitIcon, ShieldCheckIcon, TrashIcon, UserIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
-import { errorText } from '@/shared/error'
+import { errorText, toastError } from '@/shared/error'
+import { showDialog } from '@/shared/dialog'
 import { ROUTES } from '@/shared/routes'
+import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
 import { Avatar, Button, EmptyState, ListRow, Pill, PremiumBadge, Screen, SectionHeader, Skeleton } from '@/ui'
 import { PlayerReports } from './player-reports'
@@ -127,7 +130,36 @@ export function ModerationPlayerPage() {
   const from = (useLocation().state as { from?: string } | null)?.from
   const back = useBack(ROUTES.moderationPlayers)
   const { data, isError, error, isRefetching, refetch } = useStaffPlayerScreen(userId)
+  const remove = useDeletePlayer(userId)
   const known = data && data.account.status !== 'DELETED' ? data : undefined
+  const name = known && staffPlayerName(known.account.status, known.profile?.player.pseudonym, t)
+  // La suppression quitte l'écran : le dialogue la porte.
+  const confirmDeletion = () =>
+    showDialog({
+      title: t('moderation.deletePlayerTitle', { name: name ?? '' }),
+      message: t('moderation.deletePlayerText'),
+      tone: 'danger',
+      icon: TrashIcon,
+      actions: [
+        {
+          label: t('moderation.deletePlayerConfirm'),
+          variant: 'filled',
+          tone: 'destructive',
+          onClick: () =>
+            remove().then(
+              () => {
+                toast.success(t('moderation.deletePlayerDone'))
+                back()
+              },
+              (failure: unknown) => {
+                toastError(failure, t('moderation.deletePlayerError'))
+                throw failure
+              },
+            ),
+        },
+        { label: t('common.cancel'), variant: 'plain', tone: 'neutral' },
+      ],
+    })
   const content = () => {
     if (!data)
       return isError ? (
@@ -162,10 +194,19 @@ export function ModerationPlayerPage() {
   return (
     <Screen
       back={t(from === 'player' ? 'player.title' : from === 'notifications' ? 'home.notifications' : 'search.players')}
-      title={known ? staffPlayerName(known.account.status, known.profile?.player.pseudonym, t) : t('moderation.file')}
+      title={name ?? t('moderation.file')}
       subtitle={known?.account.email}
       badge={known?.profile?.player.premium ? <PremiumBadge size={22} /> : undefined}
       onBack={back}
+      bottomBar={
+        known?.actions.includes('DELETE') && (
+          <div className="px-4 py-2">
+            <Button full size="L" variant="tinted" tone="destructive" icon={TrashIcon} onClick={confirmDeletion}>
+              {t('moderation.deletePlayer')}
+            </Button>
+          </div>
+        )
+      }
     >
       {content()}
     </Screen>

@@ -1,5 +1,5 @@
-import { ClockCounterClockwiseIcon, SlidersHorizontalIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useMemo, useState } from 'react'
+import { ClockCounterClockwiseIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { contentOfPages } from '@joutio/client/core'
 import { useHistoryScreen, type HistoryFilters } from '@joutio/client/player'
@@ -8,7 +8,9 @@ import { useT, type MessageKey } from '@/lib/i18n'
 import { finishedMatches } from '@/shared/match'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, FeedFooter, BarButton, ListRow, ListSummary, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
+import { useSearchQuery } from '@/shared/use-search-query'
+import { useStickyAnchor } from '@/shared/use-sticky-anchor'
+import { Button, EmptyState, FeedFooter, ListRow, ListSummary, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { GameGroups } from './game-groups'
 import { errorText } from '@/shared/error'
 
@@ -64,7 +66,7 @@ function Loading() {
 }
 
 /**
- * Toutes les parties (`design/specs/screens/historique.md`, lab `/screens/historique?view=compact`) : filtres Type,
+ * Toutes les parties (`design/specs/screens/historique.md`) : recherche d'un sujet ou d'un adversaire dans la barre, filtres Type,
  * Résultat et Tri en feuille, 20 parties par page groupées par jour. `?topicId=` depuis une Fiche sujet,
  * `?opponentId=` depuis une Fiche joueur (sans filtre Type : un entraînement se joue contre un robot). L'écran
  * (`useHistoryScreen`) porte le sujet ou l'adversaire du sous-titre.
@@ -75,14 +77,20 @@ export function HistoryPage() {
   const [params] = useSearchParams()
   const topicId = params.get('topicId') ?? undefined
   const opponentId = params.get('opponentId') ?? undefined
+  const [typed, setTyped, q] = useSearchQuery()
   const [filters, setFilters] = useState<HistoryFilterState>(DEFAULT_HISTORY_FILTERS)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const query = useMemo(() => ({ ...filters, topicId, opponentId }), [filters, topicId, opponentId])
+  const query = useMemo(() => ({ ...filters, ...(q && { q }), topicId, opponentId }), [filters, q, topicId, opponentId])
+  const { anchor, toThreshold } = useStickyAnchor()
+  useEffect(toThreshold, [query, toThreshold])
   const list = useHistoryScreen(query)
   const games = finishedMatches(contentOfPages(list.data?.pages, (page) => page.matches))
   const first = list.data?.pages[0]
-  const total = first?.matches.totalElements ?? 0
-  const filterActive = filters.opponentType !== undefined || filters.outcome !== undefined || filters.sort !== 'RECENT'
+  const failed = list.isError && !list.isFetchNextPageError
+  const total = failed ? 0 : (first?.matches.totalElements ?? 0)
+  const activeFilters = Number(filters.opponentType !== undefined) + Number(filters.outcome !== undefined)
+  // Sans aucune partie, il n'y a rien à chercher ni à filtrer ; la page d'une recherche effacée ne le dit pas encore.
+  const none = list.isSuccess && !list.isPlaceholderData && typed === '' && q === '' && activeFilters === 0 && total === 0
   const count = t(total > 1 ? 'history.countMany' : 'history.countOne', { count: total })
   const sortLabel = t(filters.sort === 'OLDEST' ? 'history.sortOldest' : 'history.sortRecent')
   const reset = () => setFilters(DEFAULT_HISTORY_FILTERS)
@@ -95,20 +103,24 @@ export function HistoryPage() {
       title={t('history.title')}
       subtitle={first?.topic ? first.topic.name : first?.opponent ? t('history.against', { name: first.opponent.pseudonym }) : undefined}
       onBack={back}
-      actions={
-        <BarButton
-          icon={SlidersHorizontalIcon}
-          label={t('history.filter')}
-          badge={filterActive ? 'dot' : undefined}
-          onClick={() => setSheetOpen(true)}
-        />
+      intro={<div ref={anchor} />}
+      search={
+        none
+          ? undefined
+          : {
+              value: typed,
+              onChange: setTyped,
+              placeholder: t(topicId ? 'history.searchOpponent' : opponentId ? 'history.searchTopic' : 'history.search'),
+              label: t('history.searchLabel'),
+              filter: { label: t('workshop.sortAndFilter'), badge: activeFilters, onClick: () => setSheetOpen(true) },
+            }
       }
       bottomNav={<TabNav active={topicId ? 'topics' : opponentId ? 'social' : 'profile'} />}
       overlay={
         <MobileSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title={t('history.filter')}
+          title={t('workshop.sortAndFilter')}
           action={
             <Button variant="plain" size="S" onClick={reset}>
               {t('topics.reset')}
@@ -128,11 +140,12 @@ export function HistoryPage() {
         </MobileSheet>
       }
     >
+      {!none && <ListSummary count={count} sort={sortLabel} filters={activeFilters} onSort={() => setSheetOpen(true)} className="px-4 pt-2 pb-3" />}
       {list.isPending ? (
         <Loading />
-      ) : list.isError && !list.isFetchNextPageError ? (
+      ) : failed ? (
         <EmptyState
-          className="pt-16"
+          className="flex-1"
           icon={WarningCircleIcon}
           title={t('history.error')}
           description={errorText(list.error)}
@@ -142,17 +155,32 @@ export function HistoryPage() {
             </Button>
           }
         />
-      ) : games.length === 0 ? (
+      ) : none ? (
         <EmptyState
-          className="pt-16"
+          className="flex-1"
           icon={ClockCounterClockwiseIcon}
           title={t(topicId ? 'history.emptyTopic' : opponentId ? 'history.emptyPlayer' : 'history.empty')}
-          description={t(filterActive ? 'history.emptyFiltered' : topicId ? 'history.emptyTopicText' : 'history.emptyText')}
-          action={filterActive ? <Button onClick={reset}>{t('topics.reset')}</Button> : undefined}
+          description={t(topicId ? 'history.emptyTopicText' : 'history.emptyText')}
+        />
+      ) : games.length === 0 ? (
+        <EmptyState
+          className="flex-1"
+          icon={MagnifyingGlassIcon}
+          title={t('history.notFound')}
+          description={t('history.notFoundText')}
+          action={
+            <Button
+              onClick={() => {
+                reset()
+                setTyped('')
+              }}
+            >
+              {t('topics.reset')}
+            </Button>
+          }
         />
       ) : (
         <div className="grid gap-4 px-4 pt-1 pb-8">
-          <ListSummary count={count} sort={sortLabel} onSort={() => setSheetOpen(true)} />
           <GameGroups games={games} />
           <FeedFooter {...feedFooterProps(list)} endLabel={t(topicId ? 'history.endTopic' : opponentId ? 'history.endPlayer' : 'history.end')} />
         </div>

@@ -9,6 +9,8 @@ export type SearchFieldProps = {
   placeholder?: string
   /** Nom accessible. */
   label?: string
+  /** Entrée : le clavier se range, le texte reste. */
+  onSubmit?: () => void
   /** Force l'état actif pour la documentation. */
   active?: boolean
   inputRef?: RefObject<HTMLInputElement | null>
@@ -20,6 +22,7 @@ export function SearchField({
   onChange,
   placeholder,
   label,
+  onSubmit,
   active = false,
   inputRef,
   className,
@@ -44,6 +47,13 @@ export function SearchField({
           value={value}
           placeholder={placeholder ?? t('home.search')}
           onChange={(event) => onChange(event.target.value)}
+          enterKeyHint="search"
+          onKeyDown={(event) => {
+            // Entrée peut aussi valider un mot en cours de composition.
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+            onSubmit?.()
+            event.currentTarget.blur()
+          }}
           className="jo-type-body min-w-0 flex-1 bg-transparent text-jo-text outline-none placeholder:text-jo-muted [&::-webkit-search-cancel-button]:hidden"
         />
         {value !== '' && (

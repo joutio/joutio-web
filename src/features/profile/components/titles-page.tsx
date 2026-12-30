@@ -9,7 +9,7 @@ import { useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
-import { useDebounced } from '@/shared/use-debounced'
+import { useSearchQuery } from '@/shared/use-search-query'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
 import { Button, EmptyState, FeedFooter, ListRow, ListSummary, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton, TitleRow, tokens } from '@/ui'
 import { titleLabel } from '../lib/ranks'
@@ -32,8 +32,7 @@ export function TitlesPage() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
-  const [typed, setTyped] = useState('')
-  const q = useDebounced(typed.trim())
+  const [typed, setTyped, q] = useSearchQuery()
   const [tier, setTier] = useState<MasteryTier>()
   const [sort, setSort] = useState<Sort>('RECENT')
   const [sheetOpen, setSheetOpen] = useState(false)

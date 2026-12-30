@@ -8,16 +8,17 @@ import {
   type ModerationPlayerSort,
 } from '@joutio/client/moderation'
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 
 const DEFAULT_SORT: ModerationPlayerSort = 'RECENT'
 
 /**
  * Filtres et tri de Modération › Joueurs, dans l'adresse : on les retrouve en revenant d'un dossier. Un réglage de départ n'y
- * figure pas, la recherche non plus : elle peut porter une adresse e-mail.
+ * figure pas, la recherche non plus : elle peut porter une adresse e-mail et reste dans l'entrée d'historique (`useSearchQuery`).
  */
 export function usePlayerFilters() {
   const [params, setParams] = useSearchParams()
+  const state = useLocation().state as unknown
   const { filter, sort } = useMemo(() => {
     const reasons = params.get('reasons')?.split(',') ?? []
     const filter: ModerationPlayerFilter = {
@@ -39,7 +40,7 @@ export function usePlayerFilters() {
         ...(next.staff && { staff: '1' }),
         ...(nextSort !== DEFAULT_SORT && { sort: nextSort }),
       },
-      { replace: true },
+      { replace: true, state },
     )
   return {
     filter,

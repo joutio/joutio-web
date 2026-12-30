@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { useDebounced } from '@/shared/use-debounced'
+import { useSearchQuery } from '@/shared/use-search-query'
 import { Button, EmptyState, ListRow, PlayerRow, Screen, SearchBar, SectionHeader, Skeleton, TopicRow } from '@/ui'
 import { errorText } from '@/shared/error'
 
@@ -49,14 +49,15 @@ export function SearchPage() {
   const t = useT()
   const navigate = useNavigate()
   const { state } = useLocation()
-  const { from, query: start = '' } = (state ?? {}) as { from?: string; query?: string }
-  const tab = from === 'topics' ? 'topics' : 'home'
-  const back = useBack(tab === 'topics' ? ROUTES.topics : ROUTES.home)
+  const { from } = (state ?? {}) as { from?: string }
+  const tab = from === 'topics' || from === 'social' ? from : 'home'
+  const back = useBack(ROUTES[tab])
   const offline = useConnectionStatus() === 'offline'
   const field = useRef<HTMLInputElement>(null)
-  const [query, setQuery] = useState(start)
+  const [query, setQuery, term] = useSearchQuery({ delay: 250 })
+  // Un texte repris, de Sujets ou d'un rechargement, n'ouvre pas le clavier.
+  const [blank] = useState(query === '')
   const [recents, setRecents] = useState(readRecents)
-  const term = useDebounced(query.trim(), 250)
   const searching = term.length >= MIN_SEARCH_LENGTH
   // Hors ligne, rien n'est lu (terme vide : l'écran n'est pas demandé).
   const results = useSearchScreen(offline ? '' : term)
@@ -64,8 +65,8 @@ export function SearchPage() {
   const players: PlayerRowItem[] = results.data?.players ?? []
 
   useLayoutEffect(() => {
-    if (start === '') field.current?.focus()
-  }, [start])
+    if (blank) field.current?.focus()
+  }, [blank])
 
   const remember = (label: string) => {
     const next = [label, ...recents.filter((item) => item !== label)].slice(0, MAX_RECENTS)
@@ -81,7 +82,7 @@ export function SearchPage() {
     <Screen
       header={
         <header className="relative h-[var(--jo-size-top-bar)]">
-          <SearchBar open value={query} onChange={setQuery} onClose={back} closeLabel={t('ds.backTo', { back: t(tab === 'topics' ? 'nav.topics' : 'nav.home') })} placeholder={t('search.placeholder')} label={t('search.label')} inputRef={field} />
+          <SearchBar open value={query} onChange={setQuery} onClose={back} closeLabel={t('ds.backTo', { back: t(`nav.${tab}`) })} placeholder={t('search.placeholder')} label={t('search.label')} inputRef={field} />
         </header>
       }
       bottomNav={<TabNav active={tab} />}

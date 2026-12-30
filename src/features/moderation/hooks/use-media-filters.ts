@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 
 const DEFAULT_SORT: StaffMediaSort = 'RECENT'
 
-/** Filtres et tri de Modération › Médias, dans l'adresse : on les retrouve en revenant d'une image. La recherche n'y figure pas. */
+/** Filtres et tri de Modération › Médias, dans l'adresse : on les retrouve en revenant d'une image. Ils gardent la recherche (`useSearchQuery`). */
 export function useMediaFilters() {
   const [params, setParams] = useSearchParams()
   const { filter, sort } = useMemo(() => {
@@ -15,8 +15,9 @@ export function useMediaFilters() {
     }
     return { filter, sort: STAFF_MEDIA_SORTS.find(({ value }) => value === params.get('sort'))?.value ?? DEFAULT_SORT }
   }, [params])
+  const q = params.get('q')
   const write = ({ uses, source }: StaffMediaFilter, nextSort: StaffMediaSort) =>
-    setParams({ use: [...uses], ...(source !== 'all' && { source }), ...(nextSort !== DEFAULT_SORT && { sort: nextSort }) }, { replace: true })
+    setParams({ ...(q && { q }), use: [...uses], ...(source !== 'all' && { source }), ...(nextSort !== DEFAULT_SORT && { sort: nextSort }) }, { replace: true })
   return {
     filter,
     sort,

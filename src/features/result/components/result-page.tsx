@@ -268,8 +268,8 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
       }
     >
       <div className="flex h-full flex-col">
-        <div className="flex h-[var(--jo-size-top-bar)] flex-none items-center justify-between px-2">
-          <div className="flex gap-1">
+        <div className="flex h-[var(--jo-size-top-bar)] flex-none items-center justify-between px-3">
+          <div className="flex gap-2">
             {canReport && <BarButton icon={FlagIcon} label={t('result.reportPlayer', { name: opponentName })} onClick={() => void navigate(ROUTES.reportResultPlayer(gameId))} />}
             {rewards > 0 && <BarButton icon={GiftIcon} label={t('result.rewards')} onClick={openRewards} />}
           </div>

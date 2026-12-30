@@ -31,11 +31,13 @@ const SUBTITLE_RISE =
   OVER_TITLE_HEIGHT * TITLE_SCALE +
   (SUBTITLE_HEIGHT * SUBTITLE_SCALE) / 2 -
   (MORPHING_BAR_HEIGHT + OVER_TITLE_TOP + OVER_TITLE_HEIGHT + SUBTITLE_HEIGHT / 2)
-/** Marge du titre, marges des actions, écart entre elles et entre le retour et le titre. */
+/** Marge du titre, marges des actions, écart entre le titre replié et les actions. */
 const GUTTER = 16
 const LEFT_EDGE = 12
 const RIGHT_EDGE = 12
 const GAP = 8
+/** Écart entre le retour et le titre replié. */
+const TITLE_GAP = 12
 /** Délai avant de rendre sa place au grand titre quand un champ perd le focus : le toucher en cours aboutit d'abord. */
 const EXPAND_DELAY = 200
 /** Sans `animation-timeline` : défilement à partir duquel le titre bascule dans la barre. */
@@ -162,7 +164,7 @@ export function MorphingHeader({ scroller, title, subtitle, badge, back, onBack,
       const rtl = getComputedStyle(text).direction === 'rtl'
       const leading = left.current?.offsetWidth ?? 0
       const trailing = right.current?.offsetWidth ?? 0
-      const start = leading ? LEFT_EDGE + leading + GAP : GUTTER
+      const start = leading ? LEFT_EDGE + leading + TITLE_GAP : GUTTER
       const end = trailing ? RIGHT_EDGE + trailing + GAP : GUTTER
       // Deux places : grand, toute la largeur de l'écran ; dans la barre, celle entre le retour et les actions. La feuille
       // de style passe de l'une à l'autre au fil du repli.

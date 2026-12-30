@@ -66,7 +66,7 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, erro
 
   const close = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.home, { replace: true }))
   const header = (
-    <div className="flex h-[var(--jo-size-top-bar)] items-center justify-end px-2">
+    <div className="flex h-[var(--jo-size-top-bar)] items-center justify-end px-3">
       <BarButton icon={XIcon} label={t('join.close')} onClick={close} />
     </div>
   )

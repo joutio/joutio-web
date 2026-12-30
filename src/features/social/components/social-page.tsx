@@ -1,7 +1,7 @@
 import { contentOfPages } from '@joutio/client/core'
 import { formatNumber } from '@joutio/client/core/i18n'
-import { useSocialScreen, type PlayerCard, type PlayerRowItem, type SocialSort } from '@joutio/client/player'
-import { SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { MIN_SEARCH_LENGTH, useSocialScreen, type PlayerCard, type PlayerRowItem, type SocialSort } from '@joutio/client/player'
+import { MagnifyingGlassIcon, SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications'
@@ -14,8 +14,9 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { SortSheet, type SortOption } from '@/shared/sort-sheet'
+import { useSearchQuery } from '@/shared/use-search-query'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, ListSummary, Segmented, PlayerRow, Screen, Skeleton, TabPanel } from '@/ui'
+import { Button, EmptyState, FeedFooter, ListRow, ListSummary, Segmented, PlayerRow, Screen, Skeleton, TabPanel } from '@/ui'
 import { errorText } from '@/shared/error'
 
 type Tab = 'following' | 'followers'
@@ -58,9 +59,10 @@ function ContactRow({ item, last, onChallenge }: { item: PlayerRowItem; last: bo
   )
 }
 
-function Players({ tab, list, sort, onSort, onChallenge }: { tab: Tab; list: SocialList; sort: string; onSort: () => void; onChallenge: (player: PlayerCard) => void }) {
+function Players({ tab, list, search, sort, onSort, onChallenge }: { tab: Tab; list: SocialList; /** Recherche posée. */ search: string; sort: string; onSort: () => void; onChallenge: (player: PlayerCard) => void }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
+  const navigate = useNavigate()
   const players = useMemo(() => contentOfPages(list.data?.pages, (page) => page.players), [list.data])
   if (list.isPending) return <Loading />
   if (list.isError && !list.isFetchNextPageError)
@@ -76,8 +78,19 @@ function Players({ tab, list, sort, onSort, onChallenge }: { tab: Tab; list: Soc
         }
       />
     )
+  // La recherche de l'écran s'arrête à ses listes : le pont vers la recherche globale, une fois tout parcouru.
+  const bridge = search.length >= MIN_SEARCH_LENGTH && (
+    <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+      <ListRow icon={MagnifyingGlassIcon} label={t('search.everywhere', { query: search })} control="chevron" onClick={() => void navigate({ pathname: ROUTES.search, search: new URLSearchParams({ q: search }).toString() }, { state: { from: 'social' } })} last />
+    </div>
+  )
   if (players.length === 0) {
-    return (
+    return search ? (
+      <>
+        <EmptyState className="flex-1" icon={MagnifyingGlassIcon} title={t('social.noPlayer')} description={t('social.noPlayerText')} />
+        {bridge && <div className="px-4 pb-8">{bridge}</div>}
+      </>
+    ) : (
       <EmptyState
         icon={UsersThreeIcon}
         title={t(tab === 'following' ? 'social.followingEmptyTitle' : 'social.followersEmptyTitle')}
@@ -96,6 +109,7 @@ function Players({ tab, list, sort, onSort, onChallenge }: { tab: Tab; list: Soc
           <ContactRow key={item.player.playerId} item={item} onChallenge={onChallenge} last={index === players.length - 1} />
         ))}
       </div>
+      {!list.hasNextPage && bridge && <div className="pt-4">{bridge}</div>}
       <FeedFooter className="pt-4" {...feedFooterProps(list)} endLabel={t('social.end')} />
     </div>
   )
@@ -103,7 +117,7 @@ function Players({ tab, list, sort, onSort, onChallenge }: { tab: Tab; list: Soc
 
 /**
  * Social (`design/specs/screens/social.md`, lab `/screens/social?view=compact`) : abonnements et abonnés, les plus
- * récemment suivis d'abord ou l'inverse, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la
+ * récemment suivis d'abord ou l'inverse, recherche par pseudonyme dans les deux, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la
  * fiche. Le serveur trie et pagine par 20 ; le total est en tête de liste, jamais dans l'onglet.
  */
 export function SocialPage() {
@@ -111,8 +125,9 @@ export function SocialPage() {
   const [tab, setTab] = useTabParam<Tab>(['following', 'followers'], 'following')
   const [sort, setSort] = useState<SocialSort>('RECENT')
   const [sortOpen, setSortOpen] = useState(false)
-  const following = useSocialScreen('FOLLOWING', { sort })
-  const followers = useSocialScreen('FOLLOWERS', { sort })
+  const [query, setQuery, search] = useSearchQuery()
+  const following = useSocialScreen('FOLLOWING', { q: search, sort })
+  const followers = useSocialScreen('FOLLOWERS', { q: search, sort })
   const [challenged, setChallenged] = useState<PlayerCard | null>(null)
   const [challengeOpen, setChallengeOpen] = useState(false)
   const [challengeKey, setChallengeKey] = useState(0)
@@ -126,13 +141,14 @@ export function SocialPage() {
   const sortLabel = t(sort === 'OLDEST' ? 'social.sortOldest' : 'social.sortRecent')
   const pages = (['following', 'followers'] as const).map((value) => ({
     value,
-    content: <Players tab={value} list={value === 'following' ? following : followers} sort={sortLabel} onSort={() => setSortOpen(true)} onChallenge={openChallenge} />,
+    content: <Players tab={value} list={value === 'following' ? following : followers} search={search} sort={sortLabel} onSort={() => setSortOpen(true)} onChallenge={openChallenge} />,
   }))
 
   return (
     <Screen
       title={t('nav.social')}
       actions={<NotificationBell />}
+      search={{ value: query, onChange: setQuery, placeholder: t('social.search'), label: t('social.search') }}
       bottomNav={<TabNav active="social" />}
       overlay={
         <>

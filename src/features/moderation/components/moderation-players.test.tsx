@@ -2,6 +2,7 @@ import type { AdminUserRow, StaffPlayerScreen } from '@joutio/client/moderation'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useDialogStore } from '@/shared/dialog'
 import { ModerationPlayerPage } from './moderation-player-page'
 import { ModerationPlayerPastPage } from './moderation-player-past-page'
 import { ModerationPlayerReportsPage } from './moderation-player-reports-page'
@@ -9,7 +10,7 @@ import { ModerationPlayersPage } from './moderation-players-page'
 import { CloseReportsPage, GrantPremiumPage, ReinstatePlayerPage, RevokePremiumPage, SuspendPlayerPage } from './player-decision-pages'
 
 const read = vi.hoisted(() => ({ players: vi.fn(), reports: vi.fn() }))
-const decided = vi.hoisted(() => ({ suspend: vi.fn(), reinstate: vi.fn(), close: vi.fn(), grant: vi.fn(), revoke: vi.fn() }))
+const decided = vi.hoisted(() => ({ suspend: vi.fn(), reinstate: vi.fn(), close: vi.fn(), grant: vi.fn(), revoke: vi.fn(), remove: vi.fn() }))
 const served = vi.hoisted(() => ({ file: {} as Partial<StaffPlayerScreen>, empty: false }))
 
 const card = (playerId: string, pseudonym: string) => ({ playerId, pseudonym, avatar: null, premium: false, suspended: false })
@@ -73,6 +74,7 @@ vi.mock('@joutio/client/moderation', async (original) => {
     useReinstatePlayer: () => decided.reinstate,
     useGrantPremium: () => decided.grant,
     useRevokePremium: () => decided.revoke,
+    useDeletePlayer: () => decided.remove,
     useClosePlayerReports: (...target: unknown[]) => (values: unknown) => decided.close(...target, values),
     useStaffPlayerScreen: () => ({ data: file(), isError: false }),
     useStaffPlayerReportsScreen: (userId: string, filters: { closed: boolean }) => {
@@ -156,6 +158,8 @@ describe('Modération › Joueurs', () => {
     fireEvent.change(screen.getByRole('searchbox', { hidden: true }), { target: { value: 'theo@exemple.fr' } })
     await waitFor(() => expect(read.players).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'theo@exemple.fr', premium: true })))
     expect(router.state.location.search).not.toContain('theo')
+    // Un e-mail reste hors de l'adresse, mais survit au rechargement, et à un filtre.
+    await waitFor(() => expect(router.state.location.state).toEqual({ query: 'theo@exemple.fr' }))
   })
 
   it('tells nothing to do from nobody found', () => {
@@ -271,6 +275,25 @@ describe('Modération › Joueurs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Réactiver le joueur' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Réactiver le joueur' }))
     await waitFor(() => expect(decided.reinstate).toHaveBeenCalledWith({ note: '' }))
+  })
+
+  it('deletes the account once confirmed, then leaves the file', async () => {
+    served.file = { actions: ['SUSPEND', 'DELETE'] }
+    decided.remove.mockResolvedValueOnce(undefined)
+    const router = open('/moderation/players/u1')
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer le compte' }))
+    expect(decided.remove).not.toHaveBeenCalled()
+    const dialog = useDialogStore.getState().current
+    expect(dialog?.title).toBe('Supprimer le compte de Sofia ?')
+    await act(async () => dialog?.actions?.[0]?.onClick?.())
+    expect(decided.remove).toHaveBeenCalled()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/moderation/players'))
+  })
+
+  it('never offers to delete an account the server protects', () => {
+    served.file = { actions: ['SUSPEND'] }
+    open('/moderation/players/u1')
+    expect(screen.queryByRole('button', { name: 'Supprimer le compte' })).toBeNull()
   })
 
   it('filters the staff, and the file tells the role', async () => {

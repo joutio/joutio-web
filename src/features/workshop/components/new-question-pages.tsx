@@ -1,3 +1,4 @@
+import { useSessionScreen } from '@joutio/client/account'
 import { emptyDraft, translationStatus, useNewTopic, workshopTopicName, type NewTopicQuestion } from '@joutio/client/workshop'
 import { ListChecksIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
@@ -20,8 +21,9 @@ export function NewQuestionsPage() {
   const names = useNewTopic((state) => state.names)
   const questions = useNewTopic((state) => state.questions)
   const quota = useCreationQuota()
-  // Au-delà du plafond, le serveur refuserait tout l'enregistrement.
-  const full = quota !== undefined && questions.length >= quota.maxQuestionsPerTopic
+  const staff = useSessionScreen().data?.staff ?? false
+  // Au-delà du plafond, le serveur refuserait tout l'enregistrement ; le staff n'en a pas.
+  const full = !staff && quota !== undefined && questions.length >= quota.maxQuestionsPerTopic
   return (
     <Screen
       back={t('workshop.topic')}

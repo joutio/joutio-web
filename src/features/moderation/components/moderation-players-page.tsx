@@ -17,7 +17,7 @@ import { errorText } from '@/shared/error'
 import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { useDebounced } from '@/shared/use-debounced'
+import { useSearchQuery } from '@/shared/use-search-query'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
 import { Button, EmptyState, FeedFooter, ListSummary, MobileSheet, PlayerRow, Screen, Skeleton } from '@/ui'
 import { usePlayerFilters } from '../hooks/use-player-filters'
@@ -48,8 +48,7 @@ function Player({ account, player, last }: AdminUserRow & { last: boolean }) {
 export function ModerationPlayersPage() {
   const t = useT()
   const back = useBack(ROUTES.moderation)
-  const [typed, setTyped] = useState('')
-  const q = useDebounced(typed.trim())
+  const [typed, setTyped, q] = useSearchQuery({ hidden: true })
   const { filter, sort, changeFilter, changeSort, reset } = usePlayerFilters()
   const [sheetOpen, setSheetOpen] = useState(false)
   const { anchor, toThreshold } = useStickyAnchor()

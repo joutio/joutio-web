@@ -1,5 +1,5 @@
 import type { StaffTopicItem } from '@joutio/client/topics'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TopicsPage } from './topics-page'
@@ -100,7 +100,47 @@ describe('TopicsPage', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'rome' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Chercher « rome » partout' }))
     expect(await screen.findByText('Recherche')).toBeTruthy()
-    expect(router.state.location.state).toEqual({ from: 'topics', query: 'rome' })
+    expect(router.state.location.search).toBe('?q=rome')
+    expect(router.state.location.state).toEqual({ from: 'topics' })
+  })
+
+  it('keeps the search in the address, next to the filters, and finds it back', async () => {
+    const router = open('/topics?q=rome&todo=1')
+    const field = screen.getByRole<HTMLInputElement>('searchbox')
+    expect(field.value).toBe('rome')
+    fireEvent.change(field, { target: { value: 'jazz' } })
+    await waitFor(() => expect(router.state.location.search).toBe('?q=jazz&todo=1'))
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer la recherche' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?todo=1'))
+  })
+
+  it('stays open, even empty, while the filters are open', () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Chercher un sujet' }))
+    const bar = screen.getByRole('search')
+    fireEvent.click(within(bar).getByRole('button', { name: /Trier et filtrer/ }), { detail: 1 })
+    expect(document.activeElement).not.toBe(screen.getByRole('searchbox', { hidden: true }))
+    expect(bar.dataset.open).toBe('true')
+  })
+
+  it('puts the keyboard away on Enter and stays open, even empty', () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Chercher un sujet' }))
+    const field = screen.getByRole('searchbox')
+    act(() => field.focus())
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(document.activeElement).not.toBe(field)
+    expect(screen.getByRole('search').dataset.open).toBe('true')
+  })
+
+  it('closes an empty search left for something else', () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Chercher un sujet' }))
+    const bar = screen.getByRole('search')
+    const field = screen.getByRole('searchbox')
+    act(() => field.focus())
+    act(() => field.blur())
+    expect(bar.dataset.open).toBeUndefined()
   })
 
   it('says when nothing awaits', () => {

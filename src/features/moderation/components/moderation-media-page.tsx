@@ -11,7 +11,7 @@ import { ROUTES } from '@/shared/routes'
 import { pageSizeFor, TILE_GRID, useGridColumns } from '@/shared/tile-grid'
 import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
-import { useDebounced } from '@/shared/use-debounced'
+import { useSearchQuery } from '@/shared/use-search-query'
 import { useStickyAnchor } from '@/shared/use-sticky-anchor'
 import { Button, EmptyState, FeedFooter, ListSummary, MediaTile, MobileSheet, Screen, Skeleton } from '@/ui'
 import { useMediaFilters } from '../hooks/use-media-filters'
@@ -23,8 +23,7 @@ export function ModerationMediaPage() {
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   const back = useBack(ROUTES.moderation)
-  const [typed, setTyped] = useState('')
-  const q = useDebounced(typed.trim())
+  const [typed, setTyped, q] = useSearchQuery()
   const { filter, sort, changeFilter, changeSort, reset } = useMediaFilters()
   const [sheetOpen, setSheetOpen] = useState(false)
   const { anchor, toThreshold } = useStickyAnchor()

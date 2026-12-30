@@ -127,7 +127,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
     if (!block || !place || !box || !heading || !top || !root) return
     const update = () => {
       const rtl = getComputedStyle(heading).direction === 'rtl'
-      const start = back && leading.current ? (rtl ? top.offsetWidth - leading.current.offsetLeft : leading.current.offsetLeft + leading.current.offsetWidth) + 8 : 16
+      const start = back && leading.current ? (rtl ? top.offsetWidth - leading.current.offsetLeft : leading.current.offsetLeft + leading.current.offsetWidth) + 12 : 16
       const taken = trailing.current?.offsetWidth ?? 0
       const end = taken ? taken + 12 + 8 : 16
       const scale = Math.min(1, COLLAPSED_SIZE / (Number.parseFloat(getComputedStyle(heading).fontSize) || COLLAPSED_SIZE))
