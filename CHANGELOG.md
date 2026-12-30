@@ -1,3 +1,9 @@
+## [0.42.0](https://github.com/joutio/joutio-web/compare/v0.41.1...v0.42.0) (2026-12-30)
+
+### Features
+
+* sort the received challenges by expiry or by date ([b1bc88a](https://github.com/joutio/joutio-web/commit/b1bc88a624e2593d8171694867ef26358b3d2af8))
+
 ## [0.41.1](https://github.com/joutio/joutio-web/compare/v0.41.0...v0.41.1) (2026-12-30)
 
 ### Bug Fixes
