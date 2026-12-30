@@ -1,3 +1,9 @@
+## [0.39.0](https://github.com/joutio/joutio-web/compare/v0.38.0...v0.39.0) (2026-12-30)
+
+### Features
+
+* search the games and Social, keep the search in the address and delete a player account ([a00d9a4](https://github.com/joutio/joutio-web/commit/a00d9a4fa8cc9a837cef1e2fcd93d9c2843fe3c9))
+
 ## [0.38.0](https://github.com/joutio/joutio-web/compare/v0.37.0...v0.38.0) (2026-12-30)
 
 ### Features
