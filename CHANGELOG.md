@@ -1,3 +1,9 @@
+## [0.38.0](https://github.com/joutio/joutio-web/compare/v0.37.0...v0.38.0) (2026-12-30)
+
+### Features
+
+* expand the search from the top bar, rework profile and settings, add stored media ([591f88a](https://github.com/joutio/joutio-web/commit/591f88abb760eb2cea591b9771be89aa64510c92))
+
 ## [0.37.0](https://github.com/joutio/joutio-web/compare/v0.36.0...v0.37.0) (2026-12-29)
 
 ### Features
