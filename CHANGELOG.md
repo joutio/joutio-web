@@ -1,3 +1,10 @@
+## [0.45.0](https://github.com/joutio/joutio-web/compare/v0.44.0...v0.45.0) (2026-12-31)
+
+### Features
+
+* **profile:** show a chevron on the locker rows ([3c33bc4](https://github.com/joutio/joutio-web/commit/3c33bc4244a1a1770bf84ead5e2c7a376c895acb))
+* **profile:** show the emotes and the Premium styles in the collection ([bdd8673](https://github.com/joutio/joutio-web/commit/bdd867303db37e28f6e753a5250fffe576d938e6))
+
 ## [0.44.0](https://github.com/joutio/joutio-web/compare/v0.43.0...v0.44.0) (2026-12-31)
 
 ### Features
