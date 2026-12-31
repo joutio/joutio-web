@@ -1,19 +1,21 @@
 import { useSessionScreen } from '@joutio/client/account'
-import { useAvatarScreen, type PlayerAvatar } from '@joutio/client/player'
+import { cosmeticOf, useAvatarScreen, type CosmeticSummary, type PlayerAvatar } from '@joutio/client/player'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { showPremium } from '@/features/premium'
+import { ArticleSheet } from '@/features/profile'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { useTabParam } from '@/shared/use-tab-param'
-import { avatarImage, loadAvatarStyle } from '@/shared/avatar'
+import { avatarImage, loadAvatarStyle, withStyle } from '@/shared/avatar'
 import { t as avatarLabel } from '@/shared/avatar/i18n'
 import { getAvatarStyle, humanizeVariant, isAvatarStyleLoaded, NONE_LABEL_KEY, type AvatarStyleSection } from '@/shared/avatar/styles'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { Avatar, ColorSwatch, Button, Segmented, FormScreen, OptionTile, RadioGroup, RewardCard, SectionHeader, TabPanel, type TabPage } from '@/ui'
-import { avatarStylesOf, withStyle } from '../lib/avatar-styles'
+import { Avatar, ColorSwatch, Button, Segmented, FormScreen, OptionTile, RadioGroup, SectionHeader, TabPanel, type TabPage } from '@/ui'
 
 const STYLES_TO_LOAD = ['micah', 'lorelei', 'notionists'] as const
+
+/** Grille adaptative : largeur minimale de vignette, 3 colonnes sur un téléphone. */
+const TILES = 'grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2'
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="grid gap-3">
@@ -71,7 +73,9 @@ export function AvatarEditorPage() {
   const sections = useMemo(() => (definition?.groups ?? []).flatMap((group) => group.sections), [definition])
   const tabs = [{ value: 'style', label: t('avatar.tabStyle') }, ...sections.map((item) => ({ value: item.id, label: avatarLabel(item.labelKey) }))]
   const changed = picked !== null && JSON.stringify(picked) !== JSON.stringify(initial)
-  const styles = screen ? avatarStylesOf(screen, choice.style, t, language) : []
+  const styles = (screen?.cosmetics ?? []).map((cosmetic) => cosmeticOf(cosmetic, t, language))
+  const [locked, setLocked] = useState<CosmeticSummary>()
+  const [lockedOpen, setLockedOpen] = useState(false)
   const set = (patch: Record<string, string>) => setPicked({ ...choice, traits: { ...choice.traits, ...patch } })
 
   const section = (item: AvatarStyleSection) => {
@@ -89,7 +93,7 @@ export function AvatarEditorPage() {
     return (
       <div key={item.id} className="grid gap-5">
         {item.variantField && item.variants && (
-          <RadioGroup label={title} className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">
+          <RadioGroup label={title} className={TILES}>
             {[...(item.allowsNone ? ['none'] : []), ...item.variants].map((variant) => {
               const field = item.variantField as string
               return (
@@ -115,22 +119,28 @@ export function AvatarEditorPage() {
     {
       value: 'style',
       content: page(
-        styles.map((entry) => (
-          <RewardCard
-            key={entry.style}
-            title={entry.title}
-            rule={entry.rule}
-            state={entry.state}
-            avatarName={pseudonym}
-            image={preview(withStyle(choice, entry.style))}
-            progress={entry.progress}
-            progressLabel={entry.progressLabel}
-            // Choisir un style suppose ses réglages de référence : on attend la fin du chargement.
-            onSelect={entry.usable && ready ? () => setPicked(withStyle(choice, entry.style)) : undefined}
-            cta={entry.state === 'premium' ? { label: t('avatar.discoverPremium'), onClick: () => showPremium() } : undefined}
-          />
-        )),
-        'gap-3',
+        <RadioGroup label={t('avatar.tabStyle')} className={TILES}>
+          {styles.map((article) => {
+            const { avatarStyle } = article
+            if (!avatarStyle) return null
+            return (
+              <OptionTile
+                key={article.code}
+                label={article.title}
+                name={pseudonym}
+                image={preview(withStyle(choice, avatarStyle))}
+                selected={avatarStyle === choice.style}
+                locked={!article.usable}
+                // Choisir un style suppose ses réglages de référence : on attend la fin du chargement.
+                onSelect={ready ? () => setPicked(withStyle(choice, avatarStyle)) : undefined}
+                onLocked={() => {
+                  setLocked(article)
+                  setLockedOpen(true)
+                }}
+              />
+            )
+          })}
+        </RadioGroup>,
       ),
     },
     ...sections.map((item) => ({ value: item.id, content: page(section(item)) })),
@@ -147,6 +157,7 @@ export function AvatarEditorPage() {
       onBack={close}
       fill
       compact
+      overlay={<ArticleSheet article={locked} open={lockedOpen} onClose={() => setLockedOpen(false)} />}
       footer={
         <Button
           full

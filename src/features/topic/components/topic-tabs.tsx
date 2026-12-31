@@ -7,7 +7,7 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { finishedMatches, groupByDay, matchOutcome, matchScore } from '@/shared/match'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, MatchRow, PlayerRow, Podium, SectionHeader, TitleRow } from '@/ui'
+import { Button, EmptyState, ListRow, MatchRow, PlayerRow, Podium, SectionHeader, TitleRow } from '@/ui'
 import { useWearTitle } from '../hooks/use-topic'
 import { dayLabel, formatNumber } from '../lib/format'
 
@@ -59,6 +59,11 @@ export function GamesTab({ topicId, games }: { topicId: string; games: readonly 
             </div>
           </section>
         ))
+      )}
+      {groups.length > 0 && (
+        <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+          <ListRow label={t('home.seeAll')} last onClick={() => void navigate(ROUTES.myGames(topicId))} />
+        </div>
       )}
     </div>
   )

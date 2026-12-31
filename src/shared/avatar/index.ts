@@ -1,7 +1,7 @@
-import type { PlayerAvatar, PlayerCard } from '@joutio/client/player'
+import type { AvatarStyle, PlayerAvatar, PlayerCard } from '@joutio/client/player'
 import { useEffect, useState } from 'react'
 import { dicebearSvg } from './render'
-import { isAvatarStyleLoaded, loadAvatarStyle, type AvatarOptions, type AvatarStyleId } from './styles'
+import { defaultOptionsFor, isAvatarStyleLoaded, loadAvatarStyle, type AvatarOptions, type AvatarStyleId } from './styles'
 
 /**
  * Avatars des joueurs (options partagées avec le mobile et le lab, graine = `playerId`), rendus en SVG DiceBear et
@@ -13,6 +13,25 @@ const CACHE_LIMIT = 600
 const cache = new Map<string, string>()
 
 const dataUri = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+
+/** L'avatar nu : les initiales, sans aucun réglage (2026-11-12). */
+export const BASE_AVATAR: PlayerAvatar = { style: 'BASE', traits: {} }
+
+/**
+ * L'avatar dans un autre style, comme le mobile. Le style courant garde ses attributs tels quels (le tirage DiceBear en
+ * dépend) ; un autre style part de ses réglages de référence, le fond conservé. Tant que le style charge, ses réglages
+ * de référence sont inconnus : seul le fond est gardé, le rendu suivant (style chargé) les applique.
+ */
+export function withStyle(avatar: PlayerAvatar | null, style: AvatarStyle): PlayerAvatar {
+  const current = avatar ?? BASE_AVATAR
+  if (current.style === style) return current
+  if (style === 'BASE') return BASE_AVATAR
+  const id = style.toLowerCase() as AvatarStyleId
+  const background = current.traits.backgroundColor
+  const { style: _style, ...defaults } = isAvatarStyleLoaded(id) ? defaultOptionsFor(id) : {}
+  const traits = Object.fromEntries(Object.entries(defaults).filter((entry): entry is [string, string] => entry[1] !== undefined))
+  return { style, traits: background ? { ...traits, backgroundColor: background } : traits }
+}
 
 /** Options DiceBear d'un avatar du domaine (`{ style, traits }`) ; `null` : le style nu `BASE`, en initiales. */
 export function avatarOptionsOf(avatar: PlayerAvatar | null | undefined): AvatarOptions | null {

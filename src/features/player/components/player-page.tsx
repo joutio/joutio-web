@@ -32,6 +32,7 @@ import {
   Stat,
   TitleRibbon,
   tokens,
+  ListRow,
 } from '@/ui'
 import { useConfirmUnfollow } from '../hooks/use-confirm-unfollow'
 import { errorText, toastError } from '@/shared/error'
@@ -235,6 +236,9 @@ export function PlayerPage() {
                 }
               />
               <GameGroups games={latest} />
+              <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+                <ListRow label={t('home.seeAll')} last onClick={() => void navigate(ROUTES.gamesAgainst(playerId))} />
+              </div>
             </section>
           )}
         </div>

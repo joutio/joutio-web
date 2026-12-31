@@ -1,4 +1,5 @@
 import { acquisitionDay, type CosmeticSummary } from '@joutio/client/player'
+import { showPremium } from '@/features/premium'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { Button, MobileSheet, ProgressBar, TierMedal } from '@/ui'
 import { useOpenAvatarEditor } from '../hooks/use-open-avatar-editor'
@@ -31,6 +32,8 @@ export function ArticleSheet({ article, open, onClose }: { article?: CosmeticSum
   const t = useT()
   const openAvatarEditor = useOpenAvatarEditor()
   if (!article) return null
+  // Aucun badge ne le donne : Premium est la seule façon de l'avoir.
+  const premiumOnly = !article.usable && !article.badge
   return (
     <MobileSheet
       open={open}
@@ -41,6 +44,16 @@ export function ArticleSheet({ article, open, onClose }: { article?: CosmeticSum
         article.usable && article.avatarStyle ? (
           <Button full onClick={() => void openAvatarEditor()}>
             {t('collection.customize')}
+          </Button>
+        ) : premiumOnly ? (
+          <Button
+            full
+            onClick={() => {
+              onClose()
+              showPremium()
+            }}
+          >
+            {t('profile.discoverPremium')}
           </Button>
         ) : undefined
       }

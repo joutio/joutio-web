@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
 import { errorText } from '@/shared/error'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, SectionHeader, Skeleton } from '@/ui'
+import { Button, EmptyState, ListRow, SectionHeader, Skeleton } from '@/ui'
 import type { useCollection } from '../hooks/use-collection'
 import { ArticleList } from './article-list'
 
@@ -46,6 +46,11 @@ export function CollectionTab({ collection: { screen, articles, openArticle } }:
         }
       />
       <ArticleList articles={filteredCollection(articles).slice(0, COLLECTION_PREVIEW)} onOpen={openArticle} />
+      {articles.length > COLLECTION_PREVIEW && (
+        <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+          <ListRow label={t('home.seeAll')} last onClick={() => void navigate(ROUTES.myCollection)} />
+        </div>
+      )}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { LockSimpleIcon } from '@phosphor-icons/react'
 import { RankFrame } from './rank-frame'
 import { cn } from '../lib/cn'
+import { initials } from '../lib/initials'
 import { tierColor } from '../lib/tokens'
 import type { TierCode } from '../tokens.generated'
 import { useT, type MessageKey } from '@/lib/i18n'
@@ -28,14 +29,6 @@ const PRESENCE: Record<'online' | 'ingame' | 'offline', { label: MessageKey; cla
   ingame: { label: 'ds.inGame', className: 'bg-jo-accent' },
   offline: { label: 'presence.offlineLower', className: 'bg-jo-muted' },
 }
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
 
 export function Avatar({ name, src, size = 'md', tier, locked = false, presence, decorative = false, className }: AvatarProps) {
   const t = useT()

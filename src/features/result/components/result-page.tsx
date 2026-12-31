@@ -22,7 +22,6 @@ import {
   Screen,
   SwipeHint,
   tokens,
-  TopicChip,
   useHeight,
   useRegular,
   type MatchOutcome,
@@ -37,8 +36,6 @@ import type { ResultReportContext } from './report-pages'
 
 /** Hauteur des pages sous laquelle le résultat passe en compact (`resultat.md` § 4 bis) : l'iPhone Duo plié y passe. */
 const COMPACT_RESULT_HEIGHT = 690
-/** Sous cette hauteur (iPhone Duo plié, cadre web paysage), le sujet passe dans la barre du haut. */
-const SHORT_RESULT_HEIGHT = 600
 
 const ORDER = Object.keys(tokens.tier) as TierCode[]
 
@@ -131,7 +128,6 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   // Zone des pages trop courte : résultat compact (`resultat.md` § 4 bis).
   const [pagesRef, pagesHeight] = useHeight()
   const compact = pagesHeight > 0 && pagesHeight < COMPACT_RESULT_HEIGHT
-  const short = pagesHeight > 0 && pagesHeight < SHORT_RESULT_HEIGHT
   const regular = useRegular()
   const [reportedRounds, setReportedRounds] = useState<readonly number[]>([])
 
@@ -280,7 +276,6 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
             {canReport && <BarButton icon={FlagIcon} label={t('result.reportPlayer', { name: opponentName })} onClick={() => void navigate(ROUTES.reportResultPlayer(gameId))} />}
             {rewards > 0 && <BarButton icon={GiftIcon} label={t('result.rewards')} onClick={openRewards} />}
           </div>
-          {short && <TopicChip topic={topic.name} category={topic.category} className="mx-2 min-w-0" />}
           <BarButton icon={XIcon} label={t('result.quit')} onClick={quit} />
         </div>
         <div ref={pagesRef} className="min-h-0 flex-1">

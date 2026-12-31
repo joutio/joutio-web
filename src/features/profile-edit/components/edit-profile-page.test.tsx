@@ -26,13 +26,12 @@ vi.mock('@joutio/client/player', async (original) => {
 })
 vi.mock('@joutio/client/account', () => ({ useSessionScreen: () => ({ data: undefined }) }))
 vi.mock('@/features/settings', () => ({
-  BASE_AVATAR: { style: 'BASE', traits: {} },
   usePseudonymCheck: (value: string, current: string | undefined) => (value.trim() === current ? { state: 'unchanged' } : { state: 'available' }),
   useProfileSaveError: () => () => undefined,
   pseudonymError: () => undefined,
   pseudonymHint: () => '',
 }))
-vi.mock('@/shared/avatar', () => ({ usePlayerAvatar: () => undefined }))
+vi.mock('@/shared/avatar', () => ({ BASE_AVATAR: { style: 'BASE', traits: {} }, usePlayerAvatar: () => undefined }))
 vi.mock('@/lib/i18n', () => ({ useT: () => (key: string) => key, useLanguageStore: () => 'fr' }))
 
 const micah = { style: 'MICAH', traits: {} } as const

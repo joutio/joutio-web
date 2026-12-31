@@ -1,7 +1,6 @@
 import { useSessionScreen } from '@joutio/client/account'
 import type { CosmeticSummary } from '@joutio/client/player'
-import { withStyle } from '@/features/settings'
-import { avatarOptionsOf, useAvatar } from '@/shared/avatar'
+import { avatarOptionsOf, useAvatar, withStyle } from '@/shared/avatar'
 import { Avatar, Emote } from '@/ui'
 
 /** Un article du Coffre : pour un style, mon avatar dans ce style ; une emote, son pictogramme. */
