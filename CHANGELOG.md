@@ -1,3 +1,10 @@
+## [0.46.0](https://github.com/joutio/joutio-web/compare/v0.45.0...v0.46.0) (2026-12-31)
+
+### Features
+
+* **play:** cancel a room from both sides and center an expired one ([87c69a5](https://github.com/joutio/joutio-web/commit/87c69a53a18e0745e91978da030669cfb34a32a0))
+* **profile:** choose the avatar style in a grid and reach every collection from its list ([4d36ea7](https://github.com/joutio/joutio-web/commit/4d36ea79bc51db3ba30331091df9e905ee96fa13))
+
 ## [0.45.0](https://github.com/joutio/joutio-web/compare/v0.44.0...v0.45.0) (2026-12-31)
 
 ### Features
