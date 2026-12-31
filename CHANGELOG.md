@@ -1,3 +1,9 @@
+## [0.50.0](https://github.com/joutio/joutio-web/compare/v0.49.0...v0.50.0) (2026-12-31)
+
+### Features
+
+* **chat:** explain why to wait and tell the staff about new players ([cc897cb](https://github.com/joutio/joutio-web/commit/cc897cb7fea8e546eca27353a20fc08161145409))
+
 ## [0.49.0](https://github.com/joutio/joutio-web/compare/v0.48.0...v0.49.0) (2026-12-31)
 
 ### Features
