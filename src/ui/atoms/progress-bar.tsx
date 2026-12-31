@@ -17,10 +17,12 @@ export type ProgressBarProps = {
   /** Nom accessible quand `label` n'est pas affiché. */
   ariaLabel?: string
   showValue?: boolean
+  /** Posée sur un bloc `raised` : la piste s'en détache. */
+  onRaised?: boolean
   className?: string
 }
 
-export function ProgressBar({ value, tone = 'accent', label, ariaLabel, showValue = false, className }: ProgressBarProps) {
+export function ProgressBar({ value, tone = 'accent', label, ariaLabel, showValue = false, onRaised = false, className }: ProgressBarProps) {
   const percent = Math.min(100, Math.max(0, value))
   const color = tone in TONE_COLOR ? TONE_COLOR[tone as keyof typeof TONE_COLOR] : tierColor(tone as TierCode)
 
@@ -38,7 +40,7 @@ export function ProgressBar({ value, tone = 'accent', label, ariaLabel, showValu
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-2 overflow-hidden rounded-jo-xs bg-jo-raised"
+        className={cn('h-2 overflow-hidden rounded-jo-xs', onRaised ? 'bg-jo-border' : 'bg-jo-raised')}
       >
         <div className="jo-progress-fill h-full" style={{ width: `${percent}%`, backgroundColor: color }} />
       </div>

@@ -27,6 +27,8 @@ export const ROUTES = {
   gamesAgainst: (opponentId: string) => `/me/games?opponentId=${encodeURIComponent(opponentId)}`,
   me: '/me',
   myTitles: '/me/titles',
+  /** Tout le Coffre (`coffre.md`). */
+  myCollection: '/me/collection',
   settings: '/me/settings',
   /** Page d'une catégorie des Réglages (`reglages.md` § 1). */
   settingsPage: (page: SettingsPage) => `/me/settings/${page}`,

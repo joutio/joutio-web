@@ -10,7 +10,7 @@ import { NotificationsPage } from '@/features/notifications'
 import { JoinPage, MatchmakingPage, RoomPage } from '@/features/play'
 import { PlayerPage, ReportPlayerPage } from '@/features/player'
 import { PremiumRoute } from '@/features/premium'
-import { PlayedTopicsPage, ProfilePage, TitlesPage } from '@/features/profile'
+import { CollectionPage, PlayedTopicsPage, ProfilePage, TitlesPage } from '@/features/profile'
 import { ResultPage, ResultReportPlayerPage, ResultReportQuestionPage, ResultRewardsPage } from '@/features/result'
 import { EditProfilePage } from '@/features/profile-edit'
 import { AvatarEditorPage, BirthDatePage, BlockedPlayersPage, DeleteAccountPage, ReportBugPage, SettingsCategoryPage, SettingsPage } from '@/features/settings'
@@ -72,6 +72,7 @@ export const router = createBrowserRouter([
               { path: '/topics/:topicId/report', element: <ReportTopicPage /> },
               { path: '/me/games', element: <HistoryPage /> },
               { path: '/me/titles', element: <TitlesPage /> },
+              { path: ROUTES.myCollection, element: <CollectionPage /> },
               { path: '/me/streak', element: <Navigate to={`${ROUTES.me}?tab=streak`} replace /> },
               { path: '/me/played', element: <PlayedTopicsPage /> },
               { path: '/me/settings', element: <SettingsPage /> },

@@ -1,9 +1,10 @@
+import { UserCircleIcon } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { useResultScreen, type ResultScreen } from '@joutio/client/game'
 import { nextStreakMilestone } from '@joutio/client/player'
 import { titleLabel, type MasteryTier } from '@joutio/client/topics'
-import { badgeUnlockOf } from '@/features/profile'
+import { badgeUnlockOf, useOpenAvatarEditor } from '@/features/profile'
 import { useShare } from '@/features/share'
 import { formatNumber, useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -32,6 +33,7 @@ function Rewards({ data, onClose }: { data: ResultScreen; onClose: () => void })
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const shareLink = useShare()
+  const openAvatarEditor = useOpenAvatarEditor()
   const wear = useWearTitle()
   const [wornTier, setWornTier] = useState<MasteryTier | null>(null)
   const [step, setStep] = useState(0)
@@ -71,7 +73,10 @@ function Rewards({ data, onClose }: { data: ResultScreen; onClose: () => void })
     }
     if (unlock.kind === 'badge') {
       const shown = badgeUnlockOf(unlock.badge, t, language)
-      return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} next={shown.next} nextRule={shown.nextRule} />
+      // Un badge donne au plus un article ; le seul qui existe est un style d'avatar.
+      const article = unlock.badge.articles[0]
+      const reward = article && { label: t('collection.try', { article: t(`collection.article.${article}`) }), icon: UserCircleIcon, onClick: () => void openAvatarEditor() }
+      return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} next={shown.next} nextRule={shown.nextRule} reward={reward} />
     }
     // Le dernier palier atteint est celui de la maîtrise : son suivant et l'XP qui y mène viennent du serveur.
     const reached = mastery?.tier === unlock.tier

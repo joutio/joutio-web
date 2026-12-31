@@ -33,13 +33,16 @@ import {
   useRegular,
   type TierCode,
 } from '@/ui'
+import { useCollection } from '../hooks/use-collection'
 import { badgesSummary, familiesOf, type BadgeFamilySummary } from '../lib/badges'
 import { RANKS, rankRule, titleLabel } from '../lib/ranks'
+import { ArticleSheet } from './article-sheet'
+import { CollectionTab } from './collection-tab'
 import { BadgesTab, GamesTab, StatsTab, TitlesTab } from './profile-tabs'
 import { StreakTab } from './streak-tab'
 import { errorText } from '@/shared/error'
 
-type Tab = 'games' | 'stats' | 'streak' | 'badges' | 'titles'
+type Tab = 'games' | 'stats' | 'streak' | 'badges' | 'titles' | 'collection'
 
 const TABS: readonly { value: Tab; label: MessageKey }[] = [
   { value: 'games', label: 'profile.tabGames' },
@@ -47,6 +50,7 @@ const TABS: readonly { value: Tab; label: MessageKey }[] = [
   { value: 'streak', label: 'profile.streak' },
   { value: 'badges', label: 'profile.tabBadges' },
   { value: 'titles', label: 'profile.tabTitles' },
+  { value: 'collection', label: 'collection.tab' },
 ]
 
 /** Bannière de 336 px : avatar de 88 px, même distance sous la barre que la Fiche sujet (`profil.md` § 7). */
@@ -86,9 +90,9 @@ function ModerationButton() {
 
 /**
  * Profil (`design/specs/screens/profil.md`, lab `/screens/profil?view=compact`) : bannière en parallaxe, avatar et
- * pseudonyme centrés, titre porté, rang, pays et compteurs, puis onglets Parties, Statistiques, Série, Badges et Titres.
+ * pseudonyme centrés, titre porté, rang, pays et compteurs, puis onglets Parties, Statistiques, Série, Badges, Titres et Coffre.
  * Éditer le profil et Partager (lien universel, `partage.md`) avant les compteurs. Tout se lit sur `ProfileScreen`, sauf
- * l'onglet Série (écran Série).
+ * les onglets Série et Coffre, qui ont leur écran.
  */
 export function ProfilePage() {
   const t = useT()
@@ -100,7 +104,8 @@ export function ProfilePage() {
   const data = screen.data
   const player = data?.player ?? null
   const src = usePlayerAvatar(player)
-  const [tab, setTab] = useTabParam<Tab>(['games', 'stats', 'streak', 'badges', 'titles'], 'games')
+  const [tab, setTab] = useTabParam<Tab>(['games', 'stats', 'streak', 'badges', 'titles', 'collection'], 'games')
+  const collection = useCollection()
   const [ranksOpen, setRanksOpen] = useState(false)
   const [family, setFamily] = useState<BadgeFamilySummary>()
   const [familyOpen, setFamilyOpen] = useState(false)
@@ -206,6 +211,7 @@ export function ProfilePage() {
           <MobileSheet open={ranksOpen} onClose={() => setRanksOpen(false)} title={t('profile.ranks')}>
             <Ranks name={name} src={src} tier={tier} />
           </MobileSheet>
+          <ArticleSheet {...collection.sheet} />
           {family && (
             <MobileSheet open={familyOpen} onClose={() => setFamilyOpen(false)} title={family.name}>
               <div className="grid gap-3">
@@ -253,6 +259,7 @@ export function ProfilePage() {
               ),
             },
             { value: 'titles', content: <TitlesTab titles={data.recentTitles} equipped={worn} /> },
+            { value: 'collection', content: <CollectionTab collection={collection} /> },
           ]}
         />
       )}

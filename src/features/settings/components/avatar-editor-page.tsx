@@ -71,7 +71,7 @@ export function AvatarEditorPage() {
   const sections = useMemo(() => (definition?.groups ?? []).flatMap((group) => group.sections), [definition])
   const tabs = [{ value: 'style', label: t('avatar.tabStyle') }, ...sections.map((item) => ({ value: item.id, label: avatarLabel(item.labelKey) }))]
   const changed = picked !== null && JSON.stringify(picked) !== JSON.stringify(initial)
-  const styles = screen ? avatarStylesOf(screen.locker, screen.micah, choice.style, t, language) : []
+  const styles = screen ? avatarStylesOf(screen, choice.style, t, language) : []
   const set = (patch: Record<string, string>) => setPicked({ ...choice, traits: { ...choice.traits, ...patch } })
 
   const section = (item: AvatarStyleSection) => {

@@ -1,5 +1,4 @@
-import { badgeNameOf, type AvatarStyle, type MicahRewardItem, type PlayerAvatar, type PlayerLocker } from '@joutio/client/player'
-import { formatNumber } from '@/features/topic'
+import { acquisitionDay, articleOf, type AvatarScreen, type AvatarStyle, type PlayerAvatar } from '@joutio/client/player'
 import type { Translator } from '@/lib/i18n'
 import { defaultOptionsFor, isAvatarStyleLoaded, type AvatarStyleId } from '@/shared/avatar/styles'
 import type { RewardState } from '@/ui'
@@ -15,7 +14,7 @@ export const AVATAR_STYLES: readonly { style: AvatarStyle; title: string }[] = [
 /** L'avatar nu : les initiales, sans aucun réglage (2026-11-12). */
 export const BASE_AVATAR: PlayerAvatar = { style: 'BASE', traits: {} }
 
-/** Un style dans l'éditeur ou sur une carte de récompense : son état, sa règle et, verrouillé, son avancement. */
+/** Un style dans l'éditeur : son état, sa règle et, verrouillé, son avancement. */
 export type AvatarStyleEntry = {
   style: AvatarStyle
   title: string
@@ -44,43 +43,19 @@ export function withStyle(avatar: PlayerAvatar | null, style: AvatarStyle): Play
 }
 
 /**
- * La carte Micah (`MicahRewardItem`) : débloquée par le badge d'assiduité, ou accessible par Premium. `usable` : le
- * joueur peut porter Micah ; `active` : il le porte (ou l'a choisi dans l'éditeur).
+ * Chaque style pour le joueur, selon le casier (accès jugés par le serveur) : choisi, débloqué, verrouillé ou Premium. La règle et
+ * l'avancement d'un style qui se gagne sont ceux de son article du Coffre. `chosen` : le style choisi dans l'éditeur.
  */
-export function micahEntry(micah: MicahRewardItem, { usable, active }: { usable: boolean; active: boolean }, t: Translator, language: string): AvatarStyleEntry {
-  const title = 'Micah'
-  const rule = t('avatar.ruleMicah', { badge: badgeNameOf(micah, t), count: formatNumber(micah.target, language) })
-  if (usable) {
-    const when = micah.unlocked
-      ? micah.earnedAt
-        ? ` ${t('avatar.unlockedOn', { date: new Date(micah.earnedAt).toLocaleDateString(language, { day: 'numeric', month: 'short' }) })}`
-        : ''
-      : ` ${t('avatar.rulePremium')}`
-    return { style: 'MICAH', title, state: active ? 'active' : 'unlocked', usable, rule: `${rule}${when}` }
-  }
-  const done = Math.min(micah.progress, micah.target)
-  return {
-    style: 'MICAH',
-    title,
-    state: 'locked',
-    usable,
-    rule,
-    progress: Math.round((done / Math.max(1, micah.target)) * 100),
-    progressLabel: t('streak.progress', { done, target: micah.target }),
-  }
-}
-
-/**
- * Chaque style pour le joueur, selon le casier (accès jugés par player) : choisi, débloqué, verrouillé ou Premium.
- * `chosen` : le style choisi dans l'éditeur.
- */
-export function avatarStylesOf(locker: PlayerLocker, micah: MicahRewardItem, chosen: AvatarStyle, t: Translator, language: string): AvatarStyleEntry[] {
+export function avatarStylesOf({ locker, articles }: AvatarScreen, chosen: AvatarStyle, t: Translator, language: string): AvatarStyleEntry[] {
+  const earnable = articles.map((article) => articleOf(article, t, language))
   return AVATAR_STYLES.map(({ style, title }) => {
     const access = locker.styles.find((item) => item.style === style)?.state ?? 'PREMIUM_LOCKED'
     const usable = access === 'AVAILABLE'
-    const active = usable && style === chosen
-    if (style === 'MICAH') return micahEntry(micah, { usable, active }, t, language)
-    const state: RewardState = active ? 'active' : usable ? 'unlocked' : access === 'REWARD_LOCKED' ? 'locked' : 'premium'
-    return { style, title, state, usable, rule: style === 'BASE' ? t('avatar.ruleFree') : t('avatar.rulePremium') }
+    const state: RewardState = usable ? (style === chosen ? 'active' : 'unlocked') : access === 'REWARD_LOCKED' ? 'locked' : 'premium'
+    const entry = { style, title, state, usable }
+    const article = earnable.find(({ avatarStyle }) => avatarStyle === style)
+    if (article?.acquiredAt) return { ...entry, rule: t('collection.earnedOn', { date: acquisitionDay(article.acquiredAt, language) }) }
+    if (article?.badge && !usable) return { ...entry, rule: article.badge.criterion, progress: article.badge.progress, progressLabel: article.badge.count }
+    return { ...entry, rule: style === 'BASE' ? t('avatar.ruleFree') : t('avatar.rulePremium') }
   })
 }
