@@ -1,7 +1,6 @@
 import { useSessionScreen } from '@joutio/client/account'
 import {
   countdownOf,
-  isInitiator,
   opponentPlaceOf,
   placeOf,
   reminderState,
@@ -68,7 +67,7 @@ function Ended({ title, description }: { title: string; description: string }) {
   const back = useBack()
   return (
     <Page>
-      <EmptyState className="pt-24" icon={WarningCircleIcon} title={title} description={description} action={<Button onClick={back}>{t('topic.back')}</Button>} />
+      <EmptyState icon={WarningCircleIcon} title={title} description={description} action={<Button onClick={back}>{t('topic.back')}</Button>} />
     </Page>
   )
 }
@@ -206,25 +205,23 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
               {t('share.roomButton')}
             </Button>
           )}
-          {isInitiator(state, playerId) && (
+          {mine && (
             <Button full variant="tinted" tone="destructive" loading={cancel.isPending} onClick={close}>
               {cancelLabel}
             </Button>
+          )}
+          {countdown && (
+            <p className="jo-type-caption m-0 text-center text-jo-muted">
+              {t('room.expiresIn')} <span className="font-mono">{countdown}</span>
+            </p>
           )}
         </BottomActions>
       }
     >
       <div className="grid gap-6 px-4 pt-2 pb-6">
-        <div className="grid justify-items-center gap-2 text-center">
-          <h1 className="m-0 flex max-w-full">
-            <TopicChip topic={topic.name} category={topic.category} />
-          </h1>
-          {countdown && (
-            <span className="jo-type-callout text-jo-muted">
-              {t('room.expiresIn')} <span className="font-mono">{countdown}</span>
-            </span>
-          )}
-        </div>
+        <h1 className="m-0 flex max-w-full justify-self-center">
+          <TopicChip topic={topic.name} category={topic.category} />
+        </h1>
         <RoomPlayers me={meSeat} opponent={opponentSeat} />
       </div>
     </Page>

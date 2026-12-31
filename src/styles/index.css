@@ -567,6 +567,7 @@ main[data-jo-morph]::before {
  * défiler. Un état vide seul dans son bloc s'y centre aussi.
  */
 main[data-jo-morph] > .min-h-full,
+main[data-jo-morph] > .jo-empty:only-child,
 main[data-jo-morph] > div:not([role=tabpanel]):has(> .jo-empty:only-child) {
   min-height: calc(100% - var(--jo-morph-height));
 }
