@@ -289,6 +289,11 @@
     color var(--jo-motion-base-duration) var(--jo-motion-base-easing);
 }
 
+/* Bulle du chat : elle sort de l'avatar, depuis sa pointe. */
+.jo-bubble {
+  animation: jo-bubble 280ms var(--jo-motion-celebration-easing) both;
+}
+
 .jo-room-spark {
   animation: jo-bubble var(--jo-motion-expand-duration) var(--jo-motion-celebration-easing) 400ms both;
 }
@@ -330,6 +335,8 @@
 
 /* La fin de l'éclair donne le départ : sans mouvement, tout est posé aussitôt et l'annonce reste. */
 @media (prefers-reduced-motion: reduce) {
+  .jo-bubble { animation: none; }
+
   .jo-seat-in,
   .jo-seat-name,
   .jo-seat-out,

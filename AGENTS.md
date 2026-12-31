@@ -163,6 +163,9 @@ Routes notables :
 - **Salon** : `useRoomScreen(roomId)` (écran ordinaire) et `useRoomPresence(roomId)`
   (entre et sort ; `refusal`, « Réessayer » = `retry`) ; relance de l'absent sur `reminderState` ;
   départ annoncé par `useRoomStart` (bouton d'annulation à décompte pour les deux joueurs, lancé quand `RoomPlayers` a fini de jouer l'arrivée : `onReady`).
+- **Chat de partie** (`features/chat`) : `useChat` donne au salon et au résultat le bouton de la barre, les bulles, Interagir et sa feuille ; `ChatScreen` est
+  le fil. Routes enfants `/rooms/:roomId/chat` et `/games/:gameId/result/chat`, posées au-dessus de l'écran, qui reste monté : le joueur y
+  est toujours présent. `RoomPage` ferme le chat quand `chat` redevient nul, et ne lance la partie qu'ensuite.
 - **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion.
 - **Notifications** : uniquement dans l'app (boîte, cloche, toasts du flux personnel). Pas de Web Push, pas de Service
   Worker.

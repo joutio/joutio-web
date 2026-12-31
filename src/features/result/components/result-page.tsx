@@ -1,9 +1,10 @@
-import { isBonusRound, ROUNDS, useResultScreen, type ResultScreen, type ReviewRound } from '@joutio/client/game'
+import { isBonusRound, ROUNDS, useResultPresence, useResultScreen, type ResultScreen, type ReviewRound } from '@joutio/client/game'
 import { errorText } from '@/shared/error'
-import { FlagIcon, GiftIcon, LightningIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { FlagIcon, GiftIcon, LightningIcon, SmileyIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Outlet, useLocation, useMatch, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
+import { useChat } from '@/features/chat'
 import { usePlayerIdentity } from '@/features/me'
 import { useBotDifficulty, useStartMatchmaking, useStartTraining } from '@/features/play'
 import { useT } from '@/lib/i18n'
@@ -14,6 +15,7 @@ import {
   Button,
   EmptyState,
   BarButton,
+  IconButton,
   Logo,
   Notice,
   ResultHeader,
@@ -36,6 +38,8 @@ import type { ResultReportContext } from './report-pages'
 
 /** Hauteur des pages sous laquelle le résultat passe en compact (`resultat.md` § 4 bis) : l'iPhone Duo plié y passe. */
 const COMPACT_RESULT_HEIGHT = 690
+/** Sous cette hauteur (iPhone Duo plié), Interagir devient une icône à gauche de Revanche. */
+const SHORT_RESULT_HEIGHT = 600
 
 const ORDER = Object.keys(tokens.tier) as TierCode[]
 
@@ -79,6 +83,7 @@ export function ResultPage() {
   }, [gameId, location.pathname, location.search, navigate, passed])
   // L'écran vient du serveur, relu à chaque part comptée de la récompense.
   const result = useResultScreen(gameId)
+  useResultPresence(gameId)
 
   // Une partie pas encore close côté lecture (`IN_PROGRESS`) se relit sur le signal de la partie.
   if (result.data && result.data.outcome !== 'IN_PROGRESS') return <ResultContent gameId={gameId} data={result.data} celebrate={celebrate} />
@@ -129,6 +134,17 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const [pagesRef, pagesHeight] = useHeight()
   const compact = pagesHeight > 0 && pagesHeight < COMPACT_RESULT_HEIGHT
   const regular = useRegular()
+  // Le cadre web en paysage est court aussi, mais garde le bouton entier.
+  const iconOnly = pagesHeight > 0 && pagesHeight < SHORT_RESULT_HEIGHT && !regular
+  const chatOpen = useMatch('/games/:gameId/result/chat') !== null
+  const chat = useChat({
+    place: { gameId },
+    chat: data.chat,
+    playerId: myId,
+    names: { me: myName, opponent: opponentName },
+    covered: chatOpen,
+    onOpen: () => void navigate(ROUTES.resultChat(gameId)),
+  })
   const [reportedRounds, setReportedRounds] = useState<readonly number[]>([])
 
   // Elo du bilan de la partie, à défaut l'Elo courant (le serveur choisit) ; le cadre de rang s'en déduit.
@@ -179,6 +195,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           score: data.myScore,
           streak: streakOf(data.rounds, 'myAnswer'),
           premium: me.player.premium,
+          bubble: chat?.bubbles.me,
           onOpen: identity.open(myId),
         }}
         opponent={{
@@ -188,6 +205,8 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           score: data.opponentScore,
           streak: streakOf(data.rounds, 'opponentAnswer'),
           premium: opponent?.player.premium ?? false,
+          here: chat ? data.opponentPresent : undefined,
+          bubble: chat?.bubbles.opponent,
           // Le robot et un compte supprimé n'ont pas de fiche.
           onOpen: identity.open(opponentId),
         }}
@@ -212,23 +231,32 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           }}
         />
       )}
-      <div className="grid grid-cols-2 gap-2">
-        {bot ? (
-          <Button full icon={LightningIcon} loading={training.isPending} disabled={matchmaking.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
-            {t('result.replay')}
-          </Button>
-        ) : (
-          <Button full icon={LightningIcon} loading={rematch.sending} disabled={rematch.state !== 'idle' || !opponentId} onClick={rematch.send}>
-            {rematch.state === 'pending' && rematch.countdown
-              ? t('result.rematchWaiting', { countdown: rematch.countdown })
-              : rematch.state === 'refused'
-                ? t('result.rematchRefused')
-                : t('result.rematch')}
+      <div className="@container grid gap-2">
+        {chat && !iconOnly && (
+          <Button variant="gray" tone="neutral" full icon={SmileyIcon} {...chat.interact}>
+            {t('chat.interact')}
           </Button>
         )}
-        <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId, { intro: true })}>
-          {t('result.newOpponent')}
-        </Button>
+        <div className={chat && iconOnly ? 'grid grid-cols-2 gap-2 @min-[420px]:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]' : 'grid grid-cols-2 gap-2'}>
+          {/* Écran court et étroit : la place manque, Message mène aux mêmes emotes. */}
+          {chat && iconOnly && <IconButton size="L" variant="gray" className="hidden @min-[420px]:grid" icon={SmileyIcon} label={t('chat.interact')} {...chat.interact} />}
+          {bot ? (
+            <Button full icon={LightningIcon} loading={training.isPending} disabled={matchmaking.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
+              {t('result.replay')}
+            </Button>
+          ) : (
+            <Button full icon={LightningIcon} loading={rematch.sending} disabled={rematch.state !== 'idle' || !opponentId} onClick={rematch.send}>
+              {rematch.state === 'pending' && rematch.countdown
+                ? t('result.rematchWaiting', { countdown: rematch.countdown })
+                : rematch.state === 'refused'
+                  ? t('result.rematchRefused')
+                  : t('result.rematch')}
+            </Button>
+          )}
+          <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId, { intro: true })}>
+            {t('result.newOpponent')}
+          </Button>
+        </div>
       </div>
       {/* Bandeau : annonce la page Détails du duel ; un tap y descend, comme le glissé vers le haut. */}
       {!regular && (
@@ -257,22 +285,26 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   return (
     <Screen
       overlay={
-        <Outlet
-          context={
-            {
-              topicName: topic.name,
-              rounds: data.rounds,
-              opponent: canReport && opponentId ? { playerId: opponentId, name: opponentName } : null,
-              onQuestionSent: (index) => setReportedRounds((reported) => [...reported, index]),
-              onBlock: () => confirmBlock(opponentName, () => block.block(true)),
-            } satisfies ResultReportContext
-          }
-        />
+        <>
+          {chat?.sheet}
+          <Outlet
+            context={
+              {
+                topicName: topic.name,
+                rounds: data.rounds,
+                opponent: canReport && opponentId ? { playerId: opponentId, name: opponentName } : null,
+                onQuestionSent: (index) => setReportedRounds((reported) => [...reported, index]),
+                onBlock: () => confirmBlock(opponentName, () => block.block(true)),
+              } satisfies ResultReportContext
+            }
+          />
+        </>
       }
     >
       <div className="flex h-full flex-col">
         <div className="flex h-[var(--jo-size-top-bar)] flex-none items-center justify-between px-3">
           <div className="flex flex-none gap-2">
+            {chat?.button}
             {canReport && <BarButton icon={FlagIcon} label={t('result.reportPlayer', { name: opponentName })} onClick={() => void navigate(ROUTES.reportResultPlayer(gameId))} />}
             {rewards > 0 && <BarButton icon={GiftIcon} label={t('result.rewards')} onClick={openRewards} />}
           </div>

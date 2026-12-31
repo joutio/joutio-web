@@ -1,6 +1,7 @@
 import { CaretRightIcon, CircleNotchIcon, TrashIcon, type Icon } from '@phosphor-icons/react'
 import { useRef, type ButtonHTMLAttributes, type PointerEvent } from 'react'
 import { cn } from '../lib/cn'
+import { Emote, type EmoteProps } from '../atoms/emote'
 import { useFrameScale } from '../lib/frame-scale'
 import { Avatar, type AvatarProps } from '../atoms/avatar'
 import { useT } from '@/lib/i18n'
@@ -12,6 +13,8 @@ export type NotificationRowProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: Icon
   /** Joueur à l'origine de la notification. */
   player?: Pick<AvatarProps, 'name' | 'src' | 'tier' | 'presence'>
+  /** Emote reçue, en vignette après le titre qui l'annonce. */
+  emote?: EmoteProps['code']
   unread?: boolean
   /**
    * Révélée en balayant vers la gauche. Le bouton reste atteignable au clavier.
@@ -28,7 +31,7 @@ export type NotificationRowProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  * Ligne de la boîte de réception : toucher ouvre l'écran qui propose l'action (défis, salon, fiche joueur), balayer
  * révèle Supprimer. **Aucun bouton d'action dans la ligne** (2026-11-07) : la notification ne fait que rediriger.
  */
-export function NotificationRow({ title, sub, icon: IconComponent, player, unread = false, onDelete, deleting = false, last = false, chevron = true, className, type = 'button', ...props }: NotificationRowProps) {
+export function NotificationRow({ title, sub, icon: IconComponent, player, emote, unread = false, onDelete, deleting = false, last = false, chevron = true, className, type = 'button', ...props }: NotificationRowProps) {
   const t = useT()
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null)
   // Cadre web réduit : les coordonnées du pointeur ramenées à celles de la mise en page.
@@ -67,6 +70,7 @@ export function NotificationRow({ title, sub, icon: IconComponent, player, unrea
         <span className={cn('jo-type-headline line-clamp-2 text-pretty', !unread && 'font-normal')}>{title}</span>
         {sub && <span className="jo-type-caption truncate text-jo-muted">{sub}</span>}
       </span>
+      {emote && <Emote code={emote} size={28} />}
       {unread && (
         <span role="img" aria-label={t('ds.unread')} className="size-2 flex-none rounded-jo-full bg-jo-accent" />
       )}

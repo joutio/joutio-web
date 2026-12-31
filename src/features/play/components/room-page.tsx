@@ -17,9 +17,10 @@ import {
   type RoomRefusal,
   type RoomScreen,
 } from '@joutio/client/game'
-import { LightningIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { LightningIcon, ShareNetworkIcon, SmileyIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Outlet, useMatch, useNavigate, useParams } from 'react-router-dom'
+import { useChat } from '@/features/chat'
 import { useShare } from '@/features/share'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
@@ -27,6 +28,7 @@ import { selectUserId, useSessionStore } from '@/lib/session'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { useVersusTransition } from '@/features/duel'
 import { ROUTES } from '@/shared/routes'
+import { useBack } from '@/shared/use-back'
 import { botTier, tierOf } from '@/shared/tier'
 import { BottomActions, Button, CountdownButton, EmptyState, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
 import { toastError } from '@/shared/error'
@@ -46,17 +48,11 @@ const FAILURE_TEXT: Record<RoomFailureKind, MessageKey> = {
   unknown: 'room.failedText',
 }
 
-/** Retour du salon : l'écran d'avant, sinon les Défis. */
-function useBack() {
-  const navigate = useNavigate()
-  return () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.challenges, { replace: true }))
-}
-
-function Page({ bottomBar, children }: { bottomBar?: ReactNode; children: ReactNode }) {
+function Page({ bottomBar, actions, overlay, children }: { bottomBar?: ReactNode; actions?: ReactNode; overlay?: ReactNode; children: ReactNode }) {
   const t = useT()
-  const back = useBack()
+  const back = useBack(ROUTES.challenges)
   return (
-    <Screen title={t('room.title')} back={t('topic.back')} onBack={back} bottomBar={bottomBar}>
+    <Screen title={t('room.title')} back={t('topic.back')} onBack={back} actions={actions} bottomBar={bottomBar} overlay={overlay}>
       {children}
     </Screen>
   )
@@ -65,7 +61,7 @@ function Page({ bottomBar, children }: { bottomBar?: ReactNode; children: ReactN
 /** Fin du salon sans duel : fermé, expiré, échec ou introuvable. */
 function Ended({ title, description }: { title: string; description: string }) {
   const t = useT()
-  const back = useBack()
+  const back = useBack(ROUTES.challenges)
   return (
     <Page>
       <EmptyState icon={WarningCircleIcon} title={title} description={description} action={<Button onClick={back}>{t('topic.back')}</Button>} />
@@ -88,14 +84,26 @@ export function RoomPage() {
   const closing = cancel.isPending || cancel.isSuccess
   useServerClock()
 
+  const chatOpen = useMatch('/rooms/:roomId/chat') !== null
   const gone = refusal === 'GONE' || (screen.error !== null && roomRefusalOf(screen.error.type) === 'GONE')
+  // Plus personne à qui parler, ou la partie part : le chat se ferme, et le salon prend la suite.
+  const closeChat = useBack(ROUTES.room(roomId))
+  const closed = useRef(false)
+  const chatOver = chatOpen && (gone || (screen.data !== undefined && !screen.data.chat))
+  useEffect(() => {
+    if (!chatOver) closed.current = false
+    else if (!closed.current) {
+      closed.current = true
+      closeChat()
+    }
+  })
   if (gone && !closing) return <Ended title={t('room.notFoundTitle')} description={t('room.notFoundText')} />
   if (screen.data) {
     const { state } = screen.data
     if (state.status === 'FAILED') return <Ended title={t('room.failedTitle')} description={t(FAILURE_TEXT[roomFailureKind(state.failureReason)])} />
     const terminal = TERMINAL[state.status]
     if (terminal && !(closing && state.status === 'CANCELLED')) return <Ended title={t(terminal.title)} description={t(terminal.text)} />
-    return <Salon key={roomId} room={screen.data} refusal={refusal} onRetry={retry} cancel={cancel} />
+    return <Salon key={roomId} room={screen.data} refusal={refusal} onRetry={retry} cancel={cancel} chatOpen={chatOpen} />
   }
   return (
     <Page>
@@ -130,9 +138,12 @@ function useSeat(card: DuelPlayerCard | undefined): RoomPlayer {
 }
 
 /** Le salon ouvert : face-à-face, puis l'arène dès que la partie existe. */
-function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: RoomRefusal | null; onRetry: () => void; cancel: ReturnType<typeof useCancelRoom> }) {
+type SalonProps = { room: RoomScreen; refusal: RoomRefusal | null; onRetry: () => void; cancel: ReturnType<typeof useCancelRoom>; chatOpen: boolean }
+
+function Salon({ room, refusal, onRetry, cancel, chatOpen }: SalonProps) {
   const t = useT()
-  const back = useBack()
+  const navigate = useNavigate()
+  const back = useBack(ROUTES.challenges)
   const playerId = useSessionStore(selectUserId) ?? ''
   const self = useSessionScreen().data?.player
   const now = useServerNow()
@@ -146,10 +157,10 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
   const startVersus = useVersusTransition((versus) => versus.startFromRoom)
   const opened = useRef(false)
   useEffect(() => {
-    if (!state.gameId || opened.current) return
+    if (chatOpen || !state.gameId || opened.current) return
     opened.current = true
     startVersus(roomId, { replace: true })
-  }, [startVersus, roomId, state.gameId])
+  }, [chatOpen, startVersus, roomId, state.gameId])
 
   const bot = origin === 'BOT'
   const waiting = state.status === 'WAITING_PLAYERS'
@@ -168,6 +179,15 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
       ? { ...opponentBase, name: opponentName ?? t('topic.opponent'), away: !opponentPlace.present }
       : undefined
 
+  const chat = useChat({
+    place: { roomId },
+    chat: room.chat,
+    playerId,
+    names: { me: meSeat.name, opponent: opponentName ?? t('topic.opponent') },
+    covered: chatOpen,
+    onOpen: () => void navigate(ROUTES.roomChat(roomId)),
+  })
+
   // Relance de l'adversaire absent : disponibilité et cadence lues sur le salon.
   const reminder = reminderState(room, playerId, now)
   const reminderSeconds = reminder.cooldownEndsAt ? Math.max(0, Math.ceil((reminder.cooldownEndsAt - now) / 1000)) : 0
@@ -181,6 +201,13 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
 
   return (
     <Page
+      actions={chat?.button}
+      overlay={
+        <>
+          {chat?.sheet}
+          <Outlet />
+        </>
+      }
       bottomBar={
         <BottomActions>
           {refusal && (
@@ -230,11 +257,16 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
         </BottomActions>
       }
     >
-      <div className="grid gap-6 px-4 pt-2 pb-6">
+      <div className="grid gap-12 px-4 pt-2 pb-6">
         <h1 className="m-0 flex max-w-full justify-self-center">
           <TopicChip topic={topic.name} category={topic.category} />
         </h1>
-        <RoomPlayers me={meSeat} opponent={opponentSeat} onReady={start.onReady} />
+        <RoomPlayers me={{ ...meSeat, bubble: chat?.bubbles.me }} opponent={opponentSeat && { ...opponentSeat, bubble: chat?.bubbles.opponent }} onReady={start.onReady} />
+        {chat && (
+          <Button full variant="gray" tone="neutral" icon={SmileyIcon} {...chat.interact}>
+            {t('chat.interact')}
+          </Button>
+        )}
       </div>
     </Page>
   )

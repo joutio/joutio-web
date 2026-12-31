@@ -1,4 +1,5 @@
-import { LightningIcon } from '@phosphor-icons/react'
+import { ClockIcon, LightningIcon } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { Avatar, type AvatarProps } from '../atoms/avatar'
 import { PlayerLink, PlayerName } from '../molecules/player-name'
@@ -22,6 +23,10 @@ export type ResultPlayer = Pick<AvatarProps, 'src' | 'tier'> & {
   streak: readonly RoundResult[]
   /** `PremiumBadge` après le pseudonyme. */
   premium?: boolean
+  /** Encore sur le résultat, ou parti. Absent : présence non suivie (robot). */
+  here?: boolean
+  /** `SpeechBubble` posée au-dessus de l'avatar, sans rien décaler. */
+  bubble?: ReactNode
   /** Avatar et pseudonyme ouvrent la fiche du joueur. */
   onOpen?: () => void
 }
@@ -33,6 +38,28 @@ function PlayerLabel({ player }: { player: ResultPlayer }) {
         <PlayerName name={player.name} premium={player.premium} className="jo-type-headline justify-center" />
       </PlayerLink>
       <RoundDots results={player.streak} size={10} className="mt-1" />
+    </div>
+  )
+}
+
+/** Avatar, présence du salon en plus petit, et bulle. */
+function PlayerAvatar({ player, side }: { player: ResultPlayer; side: 'me' | 'opponent' }) {
+  const t = useT()
+  return (
+    <div className="relative">
+      <PlayerLink onOpen={player.onOpen} name={player.name} className="rounded-jo-full">
+        <Avatar name={player.name} src={player.src} tier={player.tier} size="xl" />
+      </PlayerLink>
+      {player.here !== undefined && (
+        <span
+          role="img"
+          aria-label={t(player.here ? 'result.opponentHere' : 'result.opponentGone', { name: player.name })}
+          className={cn('absolute right-0 bottom-0 grid size-6 place-items-center rounded-jo-full border-2 border-jo-bg', player.here ? 'bg-jo-correct text-jo-bg' : 'bg-jo-raised text-jo-muted')}
+        >
+          {player.here ? <LightningIcon size={12} weight="fill" aria-hidden /> : <ClockIcon size={12} weight="bold" aria-hidden />}
+        </span>
+      )}
+      {player.bubble && <div className={cn('absolute bottom-[calc(100%+6px)] z-10', side === 'me' ? 'left-0' : 'right-0')}>{player.bubble}</div>}
     </div>
   )
 }
@@ -55,13 +82,12 @@ export function ResultHeader({ outcome, topic, category, me, opponent, className
     <div className={cn('grid w-full gap-4', className)}>
       <div className="grid justify-items-center gap-3 text-center">
         <h1 className={cn('jo-type-hero', outcomeClass)}>{t(label)}</h1>
+        {/* Largeur bornée : une bulle peut s'ouvrir de chaque côté. */}
         {topic && category && <TopicChip topic={topic} category={category} className="max-w-[calc(100%-9.5rem)]" />}
       </div>
       <div className="grid gap-4">
       <div className="grid grid-cols-[72px_minmax(0,1fr)_72px] items-center gap-3">
-        <PlayerLink onOpen={me.onOpen} name={me.name} className="rounded-jo-full">
-          <Avatar name={me.name} src={me.src} tier={me.tier} size="xl" />
-        </PlayerLink>
+        <PlayerAvatar player={me} side="me" />
         <div role="img" className="@container min-w-0" aria-label={t('ds.scoreA11y', { mine: me.score, theirs: opponent.score })}>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
             <strong className={cn('jo-type-numeric-large jo-result-score justify-self-start', myScore)}>{me.score}</strong>
@@ -69,9 +95,7 @@ export function ResultHeader({ outcome, topic, category, me, opponent, className
             <strong className={cn('jo-type-numeric-large jo-result-score justify-self-end', opponentScore)}>{opponent.score}</strong>
           </div>
         </div>
-        <PlayerLink onOpen={opponent.onOpen} name={opponent.name} className="rounded-jo-full">
-          <Avatar name={opponent.name} src={opponent.src} tier={opponent.tier} size="xl" />
-        </PlayerLink>
+        <PlayerAvatar player={opponent} side="opponent" />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
         <PlayerLabel player={me} />

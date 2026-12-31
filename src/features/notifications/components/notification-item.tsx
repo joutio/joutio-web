@@ -1,4 +1,5 @@
 import { opensScreen, useDeleteNotification, type NotificationItem as Notification } from '@joutio/client/account'
+import { messageText, notificationEmoteOf } from '@joutio/client/chat'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { readServerNow } from '@/lib/realtime'
 import { usePlayerAvatar } from '@/shared/avatar'
@@ -47,11 +48,12 @@ export function NotificationItem({ notification, last }: { notification: Notific
 
   return (
     <NotificationRow
-      title={t(notificationTitleKey(notification), { name, topic: topic?.name ?? '' })}
+      title={t(notificationTitleKey(notification), { name, topic: topic?.name ?? '', message: messageText(notification, t) })}
       // Le titre d'un ajout à une équipe nomme déjà le sujet.
       sub={topic && notification.type !== 'TOPIC_MEMBER_ADDED' ? t('common.dotPair', { a: topic.name, b: when }) : when}
       icon={actor ? undefined : NOTIFICATION_ICONS[notification.type]}
       player={actor ? { name, src } : undefined}
+      emote={notificationEmoteOf(notification) ?? undefined}
       unread={!notification.read}
       chevron={opensScreen(notification)}
       onClick={() => open(notification)}

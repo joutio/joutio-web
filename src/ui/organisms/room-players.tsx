@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ClockIcon, LightningIcon, UserPlusIcon } from '@phosphor-icons/react'
 import { cn } from '../lib/cn'
 import type { TierCode } from '../tokens.generated'
@@ -15,6 +15,8 @@ export type RoomPlayer = {
   /** Pas encore arrivé : avatar estompé, horloge, état en gris (2026-11-07). */
   away?: boolean
   premium?: boolean
+  /** `SpeechBubble` posée au-dessus de l'avatar, sans rien décaler. */
+  bubble?: ReactNode
 }
 
 export type RoomPlayersProps = {
@@ -60,6 +62,7 @@ function Seat({ player, side, enters = false, onLeft }: SeatProps) {
             {away ? <ClockIcon size={14} weight="bold" /> : <LightningIcon size={14} weight="fill" />}
           </span>
         </span>
+        {player.bubble && <div className={cn('absolute bottom-[calc(100%+6px)] z-10', side === 'me' ? 'left-0' : 'right-0')}>{player.bubble}</div>}
       </div>
       <div className={cn('grid min-w-0 max-w-full justify-items-center gap-2', enters && 'jo-seat-name', onLeft && 'jo-seat-out')}>
         <PlayerName name={player.name} premium={player.premium} className="jo-type-headline justify-center" />
@@ -125,7 +128,7 @@ export function RoomPlayers({ me, opponent, onReady, className }: RoomPlayersPro
       </span>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)]">
         {(!opponent || enters) && <EmptySeat leaves={enters} returns={leaving !== undefined} />}
-        {leaving && <Seat player={leaving} side="opponent" onLeft={() => setSeated(false)} />}
+        {leaving && <Seat player={{ ...leaving, bubble: undefined }} side="opponent" onLeft={() => setSeated(false)} />}
         {opponent && <Seat player={opponent} side="opponent" enters={enters} />}
       </div>
     </div>

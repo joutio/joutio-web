@@ -1,4 +1,4 @@
-import { CheckIcon, FlagIcon, LightningIcon, ShieldWarningIcon, SwordIcon, UserPlusIcon, UsersThreeIcon, WarningIcon, XIcon, type Icon } from '@phosphor-icons/react'
+import { ChatCircleIcon, CheckIcon, FlagIcon, LightningIcon, ShieldWarningIcon, SwordIcon, UserPlusIcon, UsersThreeIcon, WarningIcon, XIcon, type Icon } from '@phosphor-icons/react'
 import type { MessageKey } from '@/lib/i18n'
 import type { NotificationItem, NotificationType } from '@joutio/client/account'
 
@@ -9,6 +9,7 @@ export const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
   CHALLENGE_DECLINED: XIcon,
   CHALLENGE_ACCEPTED: CheckIcon,
   WIZZ: LightningIcon,
+  CHAT_MESSAGE: ChatCircleIcon,
   QUESTION_REPORTED: FlagIcon,
   TOPIC_UNPUBLISHED: WarningIcon,
   TOPIC_MEMBER_ADDED: UsersThreeIcon,
@@ -23,6 +24,7 @@ const TITLES: Record<NotificationType, MessageKey> = {
   CHALLENGE_DECLINED: 'notifications.declined',
   CHALLENGE_ACCEPTED: 'notifications.accepted',
   WIZZ: 'notifications.wizz',
+  CHAT_MESSAGE: 'notifications.message',
   QUESTION_REPORTED: 'notifications.reported',
   TOPIC_UNPUBLISHED: 'notifications.drafted',
   TOPIC_MEMBER_ADDED: 'notifications.teamAdded',
@@ -31,8 +33,9 @@ const TITLES: Record<NotificationType, MessageKey> = {
   CONTENT_NOTICE_RECEIVED: 'notifications.contentReported',
 }
 
-/** Libellé d'une notification (boîte et toast) ; une revanche a le sien. */
-export function notificationTitleKey(notification: Pick<NotificationItem, 'type' | 'gameId' | 'topic'>): MessageKey {
+/** Libellé d'une notification (boîte et toast) ; une revanche a le sien, une emote aussi. */
+export function notificationTitleKey(notification: Pick<NotificationItem, 'type' | 'gameId' | 'topic' | 'emote'>): MessageKey {
   if (notification.type === 'TOPIC_MEMBER_ADDED' && !notification.topic) return 'notifications.teamAddedSomeTopic'
+  if (notification.type === 'CHAT_MESSAGE' && notification.emote) return 'notifications.emote'
   return notification.type === 'CHALLENGE_RECEIVED' && notification.gameId ? 'notifications.rematch' : TITLES[notification.type]
 }

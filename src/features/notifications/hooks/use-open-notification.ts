@@ -27,6 +27,8 @@ export function useOpenNotification() {
           return void navigate(ROUTES.challengesTab(target.tab))
         case 'room':
           return void navigate(ROUTES.room(target.id))
+        case 'chat':
+          return void navigate(ROUTES.resultChat(target.gameId), { state: { from: 'notifications' } })
         case 'topic':
           return void navigate(ROUTES.myTopic(target.topicId))
         case 'question-report':

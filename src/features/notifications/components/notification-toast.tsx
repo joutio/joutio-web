@@ -1,4 +1,5 @@
 import type { NotificationItem } from '@joutio/client/account'
+import { messageText } from '@joutio/client/chat'
 import { useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { Toast } from '@/ui'
@@ -12,7 +13,7 @@ export function NotificationToast({ notification, onOpen }: { notification: Noti
   const name = actor?.pseudonym ?? t('notifications.somePlayer')
   return (
     <Toast
-      title={t(notificationTitleKey(notification), { name, topic: notification.topic?.name ?? '' })}
+      title={t(notificationTitleKey(notification), { name, topic: notification.topic?.name ?? '', message: messageText(notification, t) })}
       icon={NOTIFICATION_ICONS[notification.type]}
       actor={actor ? { name, src } : undefined}
       onClick={onOpen}

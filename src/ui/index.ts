@@ -114,6 +114,10 @@ export * from './atoms/topics-donut.tsx'
 // Écran 9 : Social, Défis, Notifications.
 export * from './molecules/challenge-list-row.tsx'
 export * from './molecules/notification-row.tsx'
+// Chat de partie : salon et résultat.
+export * from './molecules/speech-bubble.tsx'
+export * from './molecules/emote-tile.tsx'
+export * from './molecules/message.tsx'
 // Écran 10 : Réglages, Éditeur d'avatar, Premium.
 export * from './molecules/option-tile.tsx'
 export * from './atoms/color-swatch.tsx'

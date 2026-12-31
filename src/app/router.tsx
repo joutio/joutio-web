@@ -7,11 +7,11 @@ import { OnboardingPage } from '@/features/onboarding'
 import { HistoryPage } from '@/features/history'
 import { HomePage } from '@/features/home'
 import { NotificationsPage } from '@/features/notifications'
-import { JoinPage, MatchmakingPage, RoomPage } from '@/features/play'
+import { JoinPage, MatchmakingPage, RoomChatPage, RoomPage } from '@/features/play'
 import { PlayerPage, ReportPlayerPage } from '@/features/player'
 import { PremiumRoute } from '@/features/premium'
 import { CollectionPage, PlayedTopicsPage, ProfilePage, TitlesPage } from '@/features/profile'
-import { ResultPage, ResultReportPlayerPage, ResultReportQuestionPage, ResultRewardsPage } from '@/features/result'
+import { ResultChatPage, ResultPage, ResultReportPlayerPage, ResultReportQuestionPage, ResultRewardsPage } from '@/features/result'
 import { EditProfilePage } from '@/features/profile-edit'
 import { AvatarEditorPage, BirthDatePage, BlockedPlayersPage, DeleteAccountPage, ReportBugPage, SettingsCategoryPage, SettingsPage } from '@/features/settings'
 import { SearchPage } from '@/features/search'
@@ -91,12 +91,13 @@ export const router = createBrowserRouter([
                 // Posés au-dessus du résultat, qui reste monté.
                 children: [
                   { path: 'rewards', element: <ResultRewardsPage /> },
+                  { path: 'chat', element: <ResultChatPage /> },
                   { path: 'report-player', element: <ResultReportPlayerPage /> },
                   { path: 'report-question/:index', element: <ResultReportQuestionPage /> },
                 ],
               },
               { path: '/games/:gameId', element: <DuelPage /> },
-              { path: '/rooms/:roomId', element: <RoomPage /> },
+              { path: '/rooms/:roomId', element: <RoomPage />, children: [{ path: 'chat', element: <RoomChatPage /> }] },
               { path: '/play', element: <MatchmakingPage /> },
               { path: '/premium', element: <PremiumRoute /> },
               { path: '/notifications', element: <NotificationsPage /> },

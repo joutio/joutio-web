@@ -2,6 +2,7 @@ import {
   ArrowCounterClockwiseIcon,
   BugIcon,
   CakeIcon,
+  ChatCircleIcon,
   CheckCircleIcon,
   CrownSimpleIcon,
   DatabaseIcon,
@@ -156,6 +157,7 @@ function NotificationsPage() {
       <Group title={t('notifications.when')}>
         <ListRow icon={LightningIcon} label={t('settings.notifyChallenges')} control="toggle" loading={sending('ROOM')} disabled={busy} on={enabled('ROOM')} onToggle={toggle('ROOM')} />
         <ListRow icon={ArrowCounterClockwiseIcon} label={t('settings.notifyRematches')} control="toggle" loading={sending('REMATCH')} disabled={busy} on={enabled('REMATCH')} onToggle={toggle('REMATCH')} />
+        <ListRow icon={ChatCircleIcon} label={t('settings.notifyMessages')} control="toggle" loading={sending('MESSAGE')} disabled={busy} on={enabled('MESSAGE')} onToggle={toggle('MESSAGE')} />
         <ListRow icon={UserPlusIcon} label={t('settings.notifyFollowers')} control="toggle" loading={sending('FOLLOW')} disabled={busy} on={enabled('FOLLOW')} onToggle={toggle('FOLLOW')} />
         <ListRow icon={FlagIcon} label={t('settings.notifyReports')} control="toggle" loading={sending('QUESTION')} disabled={busy} on={enabled('QUESTION')} onToggle={toggle('QUESTION')} last />
       </Group>

@@ -84,6 +84,9 @@ export const ROUTES = {
   game: (gameId: string) => `/games/${encodeURIComponent(gameId)}`,
   /** Salon de préparation : absent de `web.md` § 2, aligné sur l'API (`/api/rooms/{id}`). */
   room: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}`,
+  /** Le chat de partie, posé sur le salon puis sur le résultat. */
+  roomChat: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}/chat`,
+  resultChat: (gameId: string) => `/games/${encodeURIComponent(gameId)}/result/chat`,
   /** Matchmaking (`web.md` § 2 : `/play`), la recherche en paramètre. */
   play: (matchmakingId: string) => `/play?matchmaking=${encodeURIComponent(matchmakingId)}`,
   /** Duel abandonné avant de commencer (`matchmaking.md`) : la raison se lit sur son salon. */
