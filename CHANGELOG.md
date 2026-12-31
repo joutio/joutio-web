@@ -1,3 +1,9 @@
+## [0.48.0](https://github.com/joutio/joutio-web/compare/v0.47.0...v0.48.0) (2026-12-31)
+
+### Features
+
+* **chat:** exchange emotes and quick replies from the room to the result ([4078048](https://github.com/joutio/joutio-web/commit/407804836e43db750b8a4372142ff8bec5efa229))
+
 ## [0.47.0](https://github.com/joutio/joutio-web/compare/v0.46.0...v0.47.0) (2026-12-31)
 
 ### Features
