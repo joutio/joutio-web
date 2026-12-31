@@ -1,3 +1,9 @@
+## [0.47.0](https://github.com/joutio/joutio-web/compare/v0.46.0...v0.47.0) (2026-12-31)
+
+### Features
+
+* **play:** show who arrives in the room and let both players cancel ([469e003](https://github.com/joutio/joutio-web/commit/469e00394ef8bd7408f6d14a3b986d97de53f1be))
+
 ## [0.46.0](https://github.com/joutio/joutio-web/compare/v0.45.0...v0.46.0) (2026-12-31)
 
 ### Features
