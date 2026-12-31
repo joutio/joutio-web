@@ -1,3 +1,9 @@
+## [0.44.0](https://github.com/joutio/joutio-web/compare/v0.43.0...v0.44.0) (2026-12-31)
+
+### Features
+
+* **profile:** add the reward locker ([7a9e170](https://github.com/joutio/joutio-web/commit/7a9e1703838d59089d77a8faed5d81d2e5f2c138))
+
 ## [0.43.0](https://github.com/joutio/joutio-web/compare/v0.42.0...v0.43.0) (2026-12-30)
 
 ### Features
