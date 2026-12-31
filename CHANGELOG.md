@@ -1,3 +1,9 @@
+## [0.49.0](https://github.com/joutio/joutio-web/compare/v0.48.0...v0.49.0) (2026-12-31)
+
+### Features
+
+* **profile:** earn avatar traits and announce the earned cosmetics ([e4f2906](https://github.com/joutio/joutio-web/commit/e4f290648c19757a3eb4849c7a87e4ad64b3199d))
+
 ## [0.48.0](https://github.com/joutio/joutio-web/compare/v0.47.0...v0.48.0) (2026-12-31)
 
 ### Features
