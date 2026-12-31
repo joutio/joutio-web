@@ -41,8 +41,8 @@ export function ArticleSheet({ article, open, onClose }: { article?: CosmeticSum
       title={article.title}
       subtitle={article.kind}
       footer={
-        article.usable && article.avatarStyle ? (
-          <Button full onClick={() => void openAvatarEditor()}>
+        article.usable && !article.emote ? (
+          <Button full onClick={() => void openAvatarEditor(article.avatarTrait?.trait)}>
             {t('collection.customize')}
           </Button>
         ) : premiumOnly ? (
@@ -60,7 +60,7 @@ export function ArticleSheet({ article, open, onClose }: { article?: CosmeticSum
     >
       <div className="grid gap-4 pt-3">
         <span className={`justify-self-center ${article.usable ? '' : 'opacity-50 grayscale'}`}>
-          <ArticleVisual article={article} large />
+          <ArticleVisual article={article} size="xxl" />
         </span>
         {article.usable && <p className="jo-type-body m-0 text-center text-pretty">{article.use}</p>}
         {article.premiumNote && <p className="jo-type-callout m-0 text-center text-pretty text-jo-muted">{article.premiumNote}</p>}

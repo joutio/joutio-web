@@ -10,8 +10,8 @@ import { tierKey } from '@joutio/client/core/i18n'
 /** Au-delà, le titre passe en `heroSmall` pour tenir sur deux lignes. */
 const LONG_HEADLINE = 12
 
-/** Couleur d'un déblocage sans rang (série) : halo, fil et mot d'appel. */
-export type UnlockAccent = { glow: string; ink: string; label: string }
+/** Couleur d'un déblocage sans rang (série, cosmétique) : halo et mot d'appel ; `label` : le bout du fil. */
+export type UnlockAccent = { glow: string; ink: string; label?: string }
 
 type UnlockContentProps = {
   /** Rang du déblocage ; sans rang, `accent` donne la couleur et le bout du fil. */
@@ -19,7 +19,8 @@ type UnlockContentProps = {
   accent?: UnlockAccent
   /** Devant le fil, avatar ou icône de famille. */
   crumbLead?: ReactNode
-  crumbFrom: string
+  /** Départ du fil ; absent, pas de fil. */
+  crumbFrom?: string
   hero: ReactNode
   /** Animation d'arrivée du héros. */
   heroMotion: string
@@ -57,12 +58,14 @@ export function UnlockContent({ tier, accent, crumbLead, crumbFrom, hero, heroMo
           background: `radial-gradient(circle, color-mix(in oklab, ${glow} 34%, transparent), color-mix(in oklab, ${glow} 8%, transparent) 45%, transparent 68%)`,
         }}
       />
-      <div className="jo-type-caption flex items-center gap-2 font-semibold text-jo-muted">
-        {crumbLead}
-        {crumbFrom}
-        <ArrowRightIcon size={14} aria-hidden />
-        <span style={{ color: ink }}>{crumbTo}</span>
-      </div>
+      {crumbFrom && (
+        <div className="jo-type-caption flex items-center gap-2 font-semibold text-jo-muted">
+          {crumbLead}
+          {crumbFrom}
+          <ArrowRightIcon size={14} aria-hidden />
+          <span style={{ color: ink }}>{crumbTo}</span>
+        </div>
+      )}
       {/* Écran court : le héros (236 px, surtout de l'air autour du ruban ou du cadre) se comprime, rien ne défile. */}
       <div className={cn('grid min-h-0 flex-[0_1_236px] place-items-center', active ? heroMotion : 'opacity-0')}>{hero}</div>
       <span className="jo-type-callout font-semibold" style={{ color: ink }}>

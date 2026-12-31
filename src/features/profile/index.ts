@@ -1,6 +1,7 @@
 export { PlayedTopicsPage } from './components/played-topics-page'
 export { ProfilePage } from './components/profile-page'
 export { badgeUnlockOf } from './lib/badges'
+export { ArticleVisual } from './components/article-visual'
 export { titleLabel } from './lib/ranks'
 export { TitlesPage } from './components/titles-page'
 export { ArticleSheet } from './components/article-sheet'

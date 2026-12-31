@@ -49,6 +49,9 @@
   --jo-category-world: oklch(0.87 0.075 150);
   --jo-category-general: oklch(0.77 0.02 85);
   --jo-category-ink-strength: 70%;
+  --jo-cosmetic-avatar-style: #A78BFA;
+  --jo-cosmetic-avatar-trait: #4CC9D6;
+  --jo-cosmetic-emote: #E8B04A;
 }
 
 [data-jo-theme='light'] {
@@ -100,6 +103,9 @@
   --jo-category-world: oklch(0.79 0.075 150);
   --jo-category-general: oklch(0.69 0.02 85);
   --jo-category-ink-strength: 50%;
+  --jo-cosmetic-avatar-style: #8B6BE8;
+  --jo-cosmetic-avatar-trait: #2BA6B4;
+  --jo-cosmetic-emote: #D99A2B;
 }
 
 :root {

@@ -1,4 +1,4 @@
-import type { AvatarStyle, PlayerAvatar, PlayerCard } from '@joutio/client/player'
+import type { AvatarStyle, AvatarTrait, PlayerAvatar, PlayerCard } from '@joutio/client/player'
 import { useEffect, useState } from 'react'
 import { dicebearSvg } from './render'
 import { defaultOptionsFor, isAvatarStyleLoaded, loadAvatarStyle, type AvatarOptions, type AvatarStyleId } from './styles'
@@ -31,6 +31,12 @@ export function withStyle(avatar: PlayerAvatar | null, style: AvatarStyle): Play
   const { style: _style, ...defaults } = isAvatarStyleLoaded(id) ? defaultOptionsFor(id) : {}
   const traits = Object.fromEntries(Object.entries(defaults).filter((entry): entry is [string, string] => entry[1] !== undefined))
   return { style, traits: background ? { ...traits, backgroundColor: background } : traits }
+}
+
+/** L'avatar avec cette valeur d'un trait, dans le style où elle existe. */
+export function withTrait(avatar: PlayerAvatar | null, { style, trait, value }: AvatarTrait): PlayerAvatar {
+  const styled = withStyle(avatar, style)
+  return { ...styled, traits: { ...styled.traits, [trait]: value } }
 }
 
 /** Options DiceBear d'un avatar du domaine (`{ style, traits }`) ; `null` : le style nu `BASE`, en initiales. */

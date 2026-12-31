@@ -345,6 +345,23 @@ export const tokens = {
       }
     }
   },
+  "cosmetic": {
+    "AVATAR_STYLE": {
+      "label": "Style d'avatar",
+      "dark": "#A78BFA",
+      "light": "#8B6BE8"
+    },
+    "AVATAR_TRAIT": {
+      "label": "Trait d'avatar",
+      "dark": "#4CC9D6",
+      "light": "#2BA6B4"
+    },
+    "EMOTE": {
+      "label": "Emote",
+      "dark": "#E8B04A",
+      "light": "#D99A2B"
+    }
+  },
   "typography": {
     "display": {
       "font": "sans",
@@ -605,4 +622,5 @@ export const tokensVersion = "3.0"
 
 export type CategoryCode = keyof typeof tokens.category
 export type TierCode = keyof typeof tokens.tier
+export type CosmeticKind = keyof typeof tokens.cosmetic
 export type TypographyName = keyof typeof tokens.typography

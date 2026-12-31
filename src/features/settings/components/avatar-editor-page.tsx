@@ -1,5 +1,5 @@
 import { useSessionScreen } from '@joutio/client/account'
-import { cosmeticOf, useAvatarScreen, type CosmeticSummary, type PlayerAvatar } from '@joutio/client/player'
+import { cosmeticOf, traitCosmeticOf, useAvatarScreen, type CosmeticSummary, type PlayerAvatar } from '@joutio/client/player'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { ArticleSheet } from '@/features/profile'
@@ -73,9 +73,13 @@ export function AvatarEditorPage() {
   const sections = useMemo(() => (definition?.groups ?? []).flatMap((group) => group.sections), [definition])
   const tabs = [{ value: 'style', label: t('avatar.tabStyle') }, ...sections.map((item) => ({ value: item.id, label: avatarLabel(item.labelKey) }))]
   const changed = picked !== null && JSON.stringify(picked) !== JSON.stringify(initial)
-  const styles = (screen?.cosmetics ?? []).map((cosmetic) => cosmeticOf(cosmetic, t, language))
+  const articles = (screen?.cosmetics ?? []).map((cosmetic) => cosmeticOf(cosmetic, t, language))
   const [locked, setLocked] = useState<CosmeticSummary>()
   const [lockedOpen, setLockedOpen] = useState(false)
+  const showLocked = (article?: CosmeticSummary) => {
+    setLocked(article)
+    setLockedOpen(true)
+  }
   const set = (patch: Record<string, string>) => setPicked({ ...choice, traits: { ...choice.traits, ...patch } })
 
   const section = (item: AvatarStyleSection) => {
@@ -96,13 +100,16 @@ export function AvatarEditorPage() {
           <RadioGroup label={title} className={TILES}>
             {[...(item.allowsNone ? ['none'] : []), ...item.variants].map((variant) => {
               const field = item.variantField as string
+              const article = traitCosmeticOf(articles, { style: choice.style, trait: field, value: variant })
               return (
                 <OptionTile
                   key={variant}
                   label={variant === 'none' ? avatarLabel(NONE_LABEL_KEY) : variantLabel(item, variant)}
                   image={preview({ ...choice, traits: { ...choice.traits, [field]: variant } }) ?? ''}
                   selected={value(field) === variant}
+                  locked={article && !article.usable}
                   onSelect={() => set({ [field]: variant })}
+                  onLocked={() => showLocked(article)}
                 />
               )
             })}
@@ -120,7 +127,7 @@ export function AvatarEditorPage() {
       value: 'style',
       content: page(
         <RadioGroup label={t('avatar.tabStyle')} className={TILES}>
-          {styles.map((article) => {
+          {articles.map((article) => {
             const { avatarStyle } = article
             if (!avatarStyle) return null
             return (
@@ -133,10 +140,7 @@ export function AvatarEditorPage() {
                 locked={!article.usable}
                 // Choisir un style suppose ses réglages de référence : on attend la fin du chargement.
                 onSelect={ready ? () => setPicked(withStyle(choice, avatarStyle)) : undefined}
-                onLocked={() => {
-                  setLocked(article)
-                  setLockedOpen(true)
-                }}
+                onLocked={() => showLocked(article)}
               />
             )
           })}

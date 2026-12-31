@@ -1,17 +1,22 @@
 import { useSessionScreen } from '@joutio/client/account'
-import type { CosmeticSummary } from '@joutio/client/player'
-import { avatarOptionsOf, useAvatar, withStyle } from '@/shared/avatar'
+import type { CosmeticLook } from '@joutio/client/player'
+import { avatarOptionsOf, useAvatar, withStyle, withTrait } from '@/shared/avatar'
 import { Avatar, Emote } from '@/ui'
 
-/** Un article du Coffre : pour un style, mon avatar dans ce style ; une emote, son pictogramme. */
-export function ArticleVisual({ article, large = false }: { article: CosmeticSummary; large?: boolean }) {
+/** `md` dans une ligne, `xxl` dans la feuille, `hero` une fois gagné. */
+const EMOTE_SIZES = { md: { box: 'size-10', icon: 32 }, xxl: { box: 'size-22', icon: 72 }, hero: { box: 'size-44', icon: 144 } } as const
+
+/** Un article du Coffre : pour un style ou un trait, mon avatar qui le porte ; une emote, son pictogramme. */
+export function ArticleVisual({ article, size = 'md' }: { article: CosmeticLook; size?: keyof typeof EMOTE_SIZES }) {
   const player = useSessionScreen().data?.player ?? null
-  const image = useAvatar(article.avatarStyle ? avatarOptionsOf(withStyle(player?.avatar ?? null, article.avatarStyle)) : null, player?.playerId ?? '')
+  const worn = player?.avatar ?? null
+  const shown = article.avatarTrait ? withTrait(worn, article.avatarTrait) : article.avatarStyle ? withStyle(worn, article.avatarStyle) : null
+  const image = useAvatar(avatarOptionsOf(shown), player?.playerId ?? '')
   if (article.emote)
     return (
-      <span className={`grid place-items-center ${large ? 'size-22' : 'size-10'}`}>
-        <Emote code={article.emote} size={large ? 72 : 32} />
+      <span className={`grid place-items-center ${EMOTE_SIZES[size].box}`}>
+        <Emote code={article.emote} size={EMOTE_SIZES[size].icon} />
       </span>
     )
-  return <Avatar name={article.title} src={image} size={large ? 'xxl' : 'md'} decorative />
+  return <Avatar name={article.title} src={image} size={size} decorative />
 }

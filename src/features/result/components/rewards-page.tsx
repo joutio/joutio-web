@@ -1,17 +1,17 @@
 import { UserCircleIcon } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useResultScreen, type ResultScreen } from '@joutio/client/game'
-import { nextStreakMilestone, triableOf } from '@joutio/client/player'
+import { cosmeticLookOf, nextStreakMilestone } from '@joutio/client/player'
 import { titleLabel, type MasteryTier } from '@joutio/client/topics'
-import { badgeUnlockOf, useOpenAvatarEditor } from '@/features/profile'
+import { ArticleVisual, badgeUnlockOf, useOpenAvatarEditor } from '@/features/profile'
 import { useShare } from '@/features/share'
 import { formatNumber, useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { BadgeUnlock, RankPromotion, StreakUnlock, TitleUnlock, tokens, UnlockSequence, type TierCode } from '@/ui'
+import { BadgeUnlock, CosmeticUnlock, RankPromotion, StreakUnlock, TitleUnlock, tokens, UnlockSequence, type TierCode } from '@/ui'
 import { unlocksOf, type Unlock } from '../lib/unlocks'
 
 const ORDER = Object.keys(tokens.tier) as TierCode[]
@@ -34,6 +34,7 @@ function Rewards({ data, onClose }: { data: ResultScreen; onClose: () => void })
   const language = useLanguageStore((state) => state.language)
   const shareLink = useShare()
   const openAvatarEditor = useOpenAvatarEditor()
+  const navigate = useNavigate()
   const wear = useWearTitle()
   const [wornTier, setWornTier] = useState<MasteryTier | null>(null)
   const [step, setStep] = useState(0)
@@ -51,7 +52,9 @@ function Rewards({ data, onClose }: { data: ResultScreen; onClose: () => void })
           ? t('result.shareRank', { tier: tokens.tier[current.tier].label })
           : current?.kind === 'badge'
             ? t('result.shareBadge', { badge: badgeUnlockOf(current.badge, t, language).name })
-            : t('result.shareTitle', { topic: topic.name })
+            : current?.kind === 'cosmetic'
+              ? t('result.shareCosmetic', { cosmetic: cosmeticLookOf(current.cosmetic, t).title })
+              : t('result.shareTitle', { topic: topic.name })
     // Lien universel du sujet (`partage.md` § 4).
     shareLink({ kind: 'topic', id: topic.topicId, title: t('profile.share'), text })
   }
@@ -73,9 +76,24 @@ function Rewards({ data, onClose }: { data: ResultScreen; onClose: () => void })
     }
     if (unlock.kind === 'badge') {
       const shown = badgeUnlockOf(unlock.badge, t, language)
-      const article = triableOf(unlock.badge.cosmetics)
-      const reward = article && { label: t('collection.try', { cosmetic: t(`collection.cosmetic.${article}`) }), icon: UserCircleIcon, onClick: () => void openAvatarEditor() }
-      return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} next={shown.next} nextRule={shown.nextRule} reward={reward} />
+      return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} next={shown.next} nextRule={shown.nextRule} />
+    }
+    if (unlock.kind === 'cosmetic') {
+      const article = cosmeticLookOf(unlock.cosmetic, t)
+      return (
+        <CosmeticUnlock
+          kind={article.type}
+          announcement={article.announcement}
+          visual={<ArticleVisual article={article} size="hero" />}
+          title={article.title}
+          text={article.use}
+          action={
+            article.emote
+              ? { label: t('collection.see'), onClick: () => void navigate(ROUTES.myCollection) }
+              : { label: t('collection.try'), icon: UserCircleIcon, onClick: () => void openAvatarEditor(article.avatarTrait?.trait) }
+          }
+        />
+      )
     }
     // Le dernier palier atteint est celui de la maîtrise : son suivant et l'XP qui y mène viennent du serveur.
     const reached = mastery?.tier === unlock.tier
