@@ -161,7 +161,8 @@ Routes notables :
   rechargement (`useDuelReady`), disent le joueur prêt une fois le « VS » en place, le duel lu et la première image
   chargée (`loadImage`) ; partie annulée faute de préparation (`PLAYERS_NOT_READY`) : « Duel abandonné ».
 - **Salon** : `useRoomScreen(roomId)` (écran ordinaire) et `useRoomPresence(roomId)`
-  (entre et sort ; `refusal`, « Réessayer » = `retry`) ; relance de l'absent sur `reminderState`.
+  (entre et sort ; `refusal`, « Réessayer » = `retry`) ; relance de l'absent sur `reminderState` ;
+  départ annoncé par `useRoomStart` (bouton d'annulation à décompte pour les deux joueurs, lancé quand `RoomPlayers` a fini de jouer l'arrivée : `onReady`).
 - **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion.
 - **Notifications** : uniquement dans l'app (boîte, cloche, toasts du flux personnel). Pas de Web Push, pas de Service
   Worker.

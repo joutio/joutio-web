@@ -261,6 +261,96 @@
 }
 
 /* Temps restant pour annuler : le fond du bouton se vide vers la gauche, à vitesse constante. */
+/*
+ * Arrivée d'un joueur dans le salon : il glisse depuis son côté jusqu'à la place libre, qui s'efface sous lui, son nom
+ * suit, et l'éclair central s'allume une fois tout posé. Connu d'avance, il perd seulement son estompe.
+ */
+.jo-seat-in {
+  animation: jo-seat-in var(--jo-motion-celebration-duration) var(--jo-motion-travel-easing) both;
+}
+
+.jo-seat-name {
+  animation: jo-seat-fade var(--jo-motion-expand-duration) var(--jo-motion-micro-easing) 450ms both;
+}
+
+/* Finit avec `jo-seat-leave`. */
+.jo-seat-back {
+  animation: jo-seat-fade var(--jo-motion-expand-duration) var(--jo-motion-micro-easing) calc(var(--jo-motion-shutter-duration) - var(--jo-motion-expand-duration)) both;
+}
+
+.jo-seat-out {
+  animation: jo-seat-fade var(--jo-motion-expand-duration) var(--jo-motion-micro-easing) both reverse;
+}
+
+.jo-seat-presence {
+  transition:
+    opacity var(--jo-motion-base-duration) var(--jo-motion-base-easing),
+    background-color var(--jo-motion-base-duration) var(--jo-motion-base-easing),
+    color var(--jo-motion-base-duration) var(--jo-motion-base-easing);
+}
+
+.jo-room-spark {
+  animation: jo-bubble var(--jo-motion-expand-duration) var(--jo-motion-celebration-easing) 400ms both;
+}
+
+.jo-room-spark-late {
+  animation-delay: 700ms;
+}
+
+/* Un départ : le joueur ressort par son côté, la place libre reparaît derrière lui et l'éclair s'éteint. */
+.jo-seat-leave {
+  animation: jo-seat-leave var(--jo-motion-shutter-duration) var(--jo-motion-travel-easing) both;
+}
+
+@keyframes jo-seat-leave {
+  to {
+    opacity: 0;
+    translate: 40px 0;
+  }
+}
+
+.jo-room-green {
+  transition:
+    opacity var(--jo-motion-expand-duration) var(--jo-motion-micro-easing),
+    scale var(--jo-motion-expand-duration) var(--jo-motion-micro-easing);
+}
+
+@keyframes jo-seat-in {
+  from {
+    opacity: 0;
+    translate: 40px 0;
+  }
+}
+
+@keyframes jo-seat-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* La fin de l'éclair donne le départ : sans mouvement, tout est posé aussitôt et l'annonce reste. */
+@media (prefers-reduced-motion: reduce) {
+  .jo-seat-in,
+  .jo-seat-name,
+  .jo-seat-out,
+  .jo-seat-back,
+  .jo-seat-leave,
+  .jo-room-spark {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+
+  .jo-seat-presence,
+  .jo-room-green { transition: none; }
+}
+
+@keyframes jo-bubble {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
 .jo-countdown {
   transform-origin: left;
   animation: jo-countdown linear both;

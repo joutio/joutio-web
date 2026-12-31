@@ -11,6 +11,7 @@ import {
   useRemindRoom,
   useRoomPresence,
   useRoomScreen,
+  useRoomStart,
   type DuelPlayerCard,
   type RoomFailureKind,
   type RoomRefusal,
@@ -21,13 +22,13 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useShare } from '@/features/share'
 import { useT, type MessageKey } from '@/lib/i18n'
-import { useServerClock, useServerNow } from '@/lib/realtime'
+import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
 import { selectUserId, useSessionStore } from '@/lib/session'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { useVersusTransition } from '@/features/duel'
 import { ROUTES } from '@/shared/routes'
 import { botTier, tierOf } from '@/shared/tier'
-import { BottomActions, Button, EmptyState, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
+import { BottomActions, Button, CountdownButton, EmptyState, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
 import { toastError } from '@/shared/error'
 import { errorText } from '@/shared/error'
 
@@ -135,6 +136,7 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
   const playerId = useSessionStore(selectUserId) ?? ''
   const self = useSessionScreen().data?.player
   const now = useServerNow()
+  const start = useRoomStart(room, { serverNow: readServerNow })
   const share = useShare()
   const remind = useRemindRoom()
   const { roomId, origin, topic, players, state } = room
@@ -200,17 +202,27 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
               {reminderSeconds > 0 ? t('room.wizzIn', { seconds: reminderSeconds }) : t('room.wizz', { name: opponentName ?? t('topic.opponent') })}
             </Button>
           )}
-          {origin === 'SHARED' && waiting && (
+          {origin === 'SHARED' && waiting && !start.starting && (
             <Button full icon={ShareNetworkIcon} onClick={() => share({ kind: 'room', id: roomId, title: t('share.roomTitle'), text: t('share.roomText') })}>
               {t('share.roomButton')}
             </Button>
           )}
-          {mine && (
-            <Button full variant="tinted" tone="destructive" loading={cancel.isPending} onClick={close}>
-              {cancelLabel}
-            </Button>
-          )}
-          {countdown && (
+          {/* Les deux joueurs là, le bouton qui fermait le salon annule la partie qui va partir, sans changer de place. */}
+          {mine &&
+            (start.starting ? (
+              <CountdownButton full variant="tinted" tone="destructive" countdown={start.countdown} running={start.running} loading={cancel.isPending} onClick={close}>
+                {t('mm.cancelMatch')}
+              </CountdownButton>
+            ) : (
+              <Button full variant="tinted" tone="destructive" loading={cancel.isPending} onClick={close}>
+                {cancelLabel}
+              </Button>
+            ))}
+          {start.starting ? (
+            <p className="jo-type-caption m-0 text-center text-jo-muted" role="status">
+              {t('room.starting')}
+            </p>
+          ) : countdown && (
             <p className="jo-type-caption m-0 text-center text-jo-muted">
               {t('room.expiresIn')} <span className="font-mono">{countdown}</span>
             </p>
@@ -222,7 +234,7 @@ function Salon({ room, refusal, onRetry, cancel }: { room: RoomScreen; refusal: 
         <h1 className="m-0 flex max-w-full justify-self-center">
           <TopicChip topic={topic.name} category={topic.category} />
         </h1>
-        <RoomPlayers me={meSeat} opponent={opponentSeat} />
+        <RoomPlayers me={meSeat} opponent={opponentSeat} onReady={start.onReady} />
       </div>
     </Page>
   )
