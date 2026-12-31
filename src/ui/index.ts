@@ -1,5 +1,6 @@
 // Socle de composants porté du lab (design/src/design-system/), même API et mêmes classes (web-kit § 5).
 export * from './atoms/category-icon.tsx'
+export * from './atoms/emote.tsx'
 export * from './atoms/lock-badge.tsx'
 export * from './atoms/logo.tsx'
 export * from './atoms/premium-badge.tsx'

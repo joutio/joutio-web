@@ -2,7 +2,7 @@ import { UserCircleIcon } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { useResultScreen, type ResultScreen } from '@joutio/client/game'
-import { nextStreakMilestone } from '@joutio/client/player'
+import { nextStreakMilestone, triableOf } from '@joutio/client/player'
 import { titleLabel, type MasteryTier } from '@joutio/client/topics'
 import { badgeUnlockOf, useOpenAvatarEditor } from '@/features/profile'
 import { useShare } from '@/features/share'
@@ -73,9 +73,8 @@ function Rewards({ data, onClose }: { data: ResultScreen; onClose: () => void })
     }
     if (unlock.kind === 'badge') {
       const shown = badgeUnlockOf(unlock.badge, t, language)
-      // Un badge donne au plus un article ; le seul qui existe est un style d'avatar.
-      const article = unlock.badge.articles[0]
-      const reward = article && { label: t('collection.try', { article: t(`collection.article.${article}`) }), icon: UserCircleIcon, onClick: () => void openAvatarEditor() }
+      const article = triableOf(unlock.badge.cosmetics)
+      const reward = article && { label: t('collection.try', { cosmetic: t(`collection.cosmetic.${article}`) }), icon: UserCircleIcon, onClick: () => void openAvatarEditor() }
       return <BadgeUnlock tier={unlock.badge.tier} badge={shown.name} family={shown.family} icon={shown.icon} text={shown.text} next={shown.next} nextRule={shown.nextRule} reward={reward} />
     }
     // Le dernier palier atteint est celui de la maîtrise : son suivant et l'XP qui y mène viennent du serveur.

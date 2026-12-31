@@ -212,7 +212,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
             next: mastery?.nextTier ? tokens.tier[mastery.nextTier].label : undefined,
             gained: mastery?.xpGained ?? 0,
             remaining: mastery?.remainingXp ?? 0,
-            state: data.reward === null ? 'pending' : 'done',
+            state: data.gains === null ? 'pending' : 'done',
           }}
         />
       )}

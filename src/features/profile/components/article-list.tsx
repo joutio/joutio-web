@@ -1,9 +1,9 @@
-import type { ArticleSummary } from '@joutio/client/player'
+import type { CosmeticSummary } from '@joutio/client/player'
 import { ArticleRow } from '@/ui'
 import { ArticleVisual } from './article-visual'
 
 /** Les articles du Coffre, dans l'onglet du profil et sur sa page. */
-export function ArticleList({ articles, onOpen }: { articles: readonly ArticleSummary[]; onOpen: (article: ArticleSummary) => void }) {
+export function ArticleList({ articles, onOpen }: { articles: readonly CosmeticSummary[]; onOpen: (article: CosmeticSummary) => void }) {
   return (
     <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
       {articles.map((article, index) => (

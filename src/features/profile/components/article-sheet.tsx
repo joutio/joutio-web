@@ -1,4 +1,4 @@
-import { acquisitionDay, type ArticleSummary } from '@joutio/client/player'
+import { acquisitionDay, type CosmeticSummary } from '@joutio/client/player'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { Button, MobileSheet, ProgressBar, TierMedal } from '@/ui'
 import { useOpenAvatarEditor } from '../hooks/use-open-avatar-editor'
@@ -6,7 +6,7 @@ import { iconOf } from '../lib/badges'
 import { ArticleVisual } from './article-visual'
 
 /** Le badge qui donne l'article : gagné, son jour ; sinon, ce qu'il faut faire et où en est le joueur. */
-function Origin({ article }: { article: ArticleSummary }) {
+function Origin({ article }: { article: CosmeticSummary }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const { badge, acquiredAt } = article
@@ -26,8 +26,8 @@ function Origin({ article }: { article: ArticleSummary }) {
   )
 }
 
-/** Un article du Coffre (`coffre.md` § 2) : à quoi il sert une fois utilisable, comment le gagner sinon. */
-export function ArticleSheet({ article, open, onClose }: { article?: ArticleSummary; open: boolean; onClose: () => void }) {
+/** Un article du Coffre (`coffre.md` § 2) : à quoi il sert une fois utilisable, comment l'obtenir sinon. */
+export function ArticleSheet({ article, open, onClose }: { article?: CosmeticSummary; open: boolean; onClose: () => void }) {
   const t = useT()
   const openAvatarEditor = useOpenAvatarEditor()
   if (!article) return null
@@ -50,7 +50,7 @@ export function ArticleSheet({ article, open, onClose }: { article?: ArticleSumm
           <ArticleVisual article={article} large />
         </span>
         {article.usable && <p className="jo-type-body m-0 text-center text-pretty">{article.use}</p>}
-        {article.lent && <p className="jo-type-callout m-0 text-center text-pretty text-jo-muted">{t('collection.lent')}</p>}
+        {article.premiumNote && <p className="jo-type-callout m-0 text-center text-pretty text-jo-muted">{article.premiumNote}</p>}
         <Origin article={article} />
       </div>
     </MobileSheet>

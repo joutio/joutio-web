@@ -1,4 +1,4 @@
-import { ARTICLE_TYPES, filteredCollection, type ArticleSort, type ArticleState, type ArticleType } from '@joutio/client/player'
+import { cosmeticTypesOf, filteredCollection, type CosmeticSort, type CosmeticState, type CosmeticType } from '@joutio/client/player'
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { TabNav } from '@/features/shell'
@@ -12,9 +12,8 @@ import { useCollection } from '../hooks/use-collection'
 import { ArticleList } from './article-list'
 import { ArticleSheet } from './article-sheet'
 
-const STATES: readonly ArticleState[] = ['ALL', 'EARNED', 'MISSING']
-const TYPES: readonly ('ALL' | ArticleType)[] = ['ALL', ...ARTICLE_TYPES]
-const SORTS: readonly ArticleSort[] = ['RECENT', 'CLOSEST']
+const STATES: readonly CosmeticState[] = ['ALL', 'EARNED', 'MISSING']
+const SORTS: readonly CosmeticSort[] = ['RECENT', 'CLOSEST']
 
 function Choice<Value extends string>({ title, options, value, onChange }: { title: string; options: readonly { value: Value; label: string }[]; value: Value; onChange: (value: Value) => void }) {
   return (
@@ -37,13 +36,14 @@ export function CollectionPage() {
   const t = useT()
   const back = useBack(ROUTES.me)
   const [q, setQ] = useState('')
-  const [state, setState] = useState<ArticleState>('ALL')
-  const [type, setType] = useState<'ALL' | ArticleType>('ALL')
-  const [sort, setSort] = useState<ArticleSort>('RECENT')
+  const [state, setState] = useState<CosmeticState>('ALL')
+  const [type, setType] = useState<'ALL' | CosmeticType>('ALL')
+  const [sort, setSort] = useState<CosmeticSort>('RECENT')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const { anchor, toThreshold } = useStickyAnchor()
   useEffect(toThreshold, [q, state, type, sort, toThreshold])
   const { screen, articles, sheet, openArticle } = useCollection()
+  const types = ['ALL', ...cosmeticTypesOf(articles)] as const
   const items = filteredCollection(articles, { q, state, type: type === 'ALL' ? undefined : type, sort })
   const count = t(items.length > 1 ? 'collection.countMany' : 'collection.countOne', { count: items.length })
   const filters = [state, type].filter((value) => value !== 'ALL').length
@@ -80,7 +80,7 @@ export function CollectionPage() {
           >
             <div className="grid gap-6">
               <Choice title={t('collection.state')} options={STATES.map((value) => ({ value, label: t(`collection.state.${value}`) }))} value={state} onChange={setState} />
-              <Choice title={t('collection.type')} options={TYPES.map((value) => ({ value, label: t(`collection.type.${value}`) }))} value={type} onChange={setType} />
+              <Choice title={t('collection.type')} options={types.map((value) => ({ value, label: t(`collection.type.${value}`) }))} value={type} onChange={setType} />
               <Choice title={t('titles.sort')} options={SORTS.map((value) => ({ value, label: t(`collection.sort.${value}`) }))} value={sort} onChange={setSort} />
             </div>
           </MobileSheet>

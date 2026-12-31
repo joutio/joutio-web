@@ -1,4 +1,4 @@
-import { acquisitionDay, articleOf, type AvatarScreen, type AvatarStyle, type PlayerAvatar } from '@joutio/client/player'
+import { acquisitionDay, cosmeticOf, type AvatarScreen, type AvatarStyle, type PlayerAvatar } from '@joutio/client/player'
 import type { Translator } from '@/lib/i18n'
 import { defaultOptionsFor, isAvatarStyleLoaded, type AvatarStyleId } from '@/shared/avatar/styles'
 import type { RewardState } from '@/ui'
@@ -43,19 +43,19 @@ export function withStyle(avatar: PlayerAvatar | null, style: AvatarStyle): Play
 }
 
 /**
- * Chaque style pour le joueur, selon le casier (accès jugés par le serveur) : choisi, débloqué, verrouillé ou Premium. La règle et
+ * Chaque style pour le joueur, selon son équipement (accès jugés par le serveur) : choisi, débloqué, verrouillé ou Premium. La règle et
  * l'avancement d'un style qui se gagne sont ceux de son article du Coffre. `chosen` : le style choisi dans l'éditeur.
  */
-export function avatarStylesOf({ locker, articles }: AvatarScreen, chosen: AvatarStyle, t: Translator, language: string): AvatarStyleEntry[] {
-  const earnable = articles.map((article) => articleOf(article, t, language))
+export function avatarStylesOf({ loadout, cosmetics }: AvatarScreen, chosen: AvatarStyle, t: Translator, language: string): AvatarStyleEntry[] {
+  const earnable = cosmetics.map((cosmetic) => cosmeticOf(cosmetic, t, language))
   return AVATAR_STYLES.map(({ style, title }) => {
-    const access = locker.styles.find((item) => item.style === style)?.state ?? 'PREMIUM_LOCKED'
+    const access = loadout.styles.find((item) => item.style === style)?.state ?? 'PREMIUM_LOCKED'
     const usable = access === 'AVAILABLE'
     const state: RewardState = usable ? (style === chosen ? 'active' : 'unlocked') : access === 'REWARD_LOCKED' ? 'locked' : 'premium'
     const entry = { style, title, state, usable }
     const article = earnable.find(({ avatarStyle }) => avatarStyle === style)
     if (article?.acquiredAt) return { ...entry, rule: t('collection.earnedOn', { date: acquisitionDay(article.acquiredAt, language) }) }
-    if (article?.badge && !usable) return { ...entry, rule: article.badge.criterion, progress: article.badge.progress, progressLabel: article.badge.count }
+    if (article?.badge && !usable) return { ...entry, rule: [article.badge.criterion, article.premiumNote].filter(Boolean).join(' '), progress: article.badge.progress, progressLabel: article.badge.count }
     return { ...entry, rule: style === 'BASE' ? t('avatar.ruleFree') : t('avatar.rulePremium') }
   })
 }

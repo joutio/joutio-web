@@ -52,7 +52,7 @@ export function AvatarEditorPage() {
   const choice = picked ?? initial
   const [tab, setTab] = useTabParam<string>(null, 'style')
   const [ready, setReady] = useState(() => STYLES_TO_LOAD.every((style) => isAvatarStyleLoaded(style)))
-  const seed = screen?.locker.playerId ?? ''
+  const seed = screen?.loadout.playerId ?? ''
 
   // Tous les styles sont rendus dans les cartes : on les charge une fois, puis l'aperçu est synchrone.
   useEffect(() => {
