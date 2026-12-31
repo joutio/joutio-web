@@ -15,6 +15,7 @@ export const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
   TOPIC_MEMBER_ADDED: UsersThreeIcon,
   ACCOUNT_SUSPENDED: ShieldWarningIcon,
   PLAYER_REPORTED: FlagIcon,
+  PLAYER_REGISTERED: UserPlusIcon,
   CONTENT_NOTICE_RECEIVED: FlagIcon,
 }
 
@@ -30,6 +31,7 @@ const TITLES: Record<NotificationType, MessageKey> = {
   TOPIC_MEMBER_ADDED: 'notifications.teamAdded',
   ACCOUNT_SUSPENDED: 'notifications.suspended',
   PLAYER_REPORTED: 'notifications.playerReported',
+  PLAYER_REGISTERED: 'notifications.playerRegistered',
   CONTENT_NOTICE_RECEIVED: 'notifications.contentReported',
 }
 

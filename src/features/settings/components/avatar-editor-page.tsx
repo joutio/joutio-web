@@ -108,7 +108,8 @@ export function AvatarEditorPage() {
                   image={preview({ ...choice, traits: { ...choice.traits, [field]: variant } }) ?? ''}
                   selected={value(field) === variant}
                   locked={article && !article.usable}
-                  onSelect={() => set({ [field]: variant })}
+                  // Ce qui est verrouillé vient de l'écran : rien à choisir avant lui.
+                  onSelect={screen ? () => set({ [field]: variant }) : undefined}
                   onLocked={() => showLocked(article)}
                 />
               )
