@@ -231,44 +231,46 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           }}
         />
       )}
-      <div className="@container grid gap-2">
-        {chat && !iconOnly && (
-          <Button variant="gray" tone="neutral" full icon={SmileyIcon} {...chat.interact}>
-            {t('chat.interact')}
-          </Button>
-        )}
-        <div className={chat && iconOnly ? 'grid grid-cols-2 gap-2 @min-[420px]:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]' : 'grid grid-cols-2 gap-2'}>
-          {/* Écran court et étroit : la place manque, Message mène aux mêmes emotes. */}
-          {chat && iconOnly && <IconButton size="L" variant="gray" className="hidden @min-[420px]:grid" icon={SmileyIcon} label={t('chat.interact')} {...chat.interact} />}
-          {bot ? (
-            <Button full icon={LightningIcon} loading={training.isPending} disabled={matchmaking.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
-              {t('result.replay')}
-            </Button>
-          ) : (
-            <Button full icon={LightningIcon} loading={rematch.sending} disabled={rematch.state !== 'idle' || !opponentId} onClick={rematch.send}>
-              {rematch.state === 'pending' && rematch.countdown
-                ? t('result.rematchWaiting', { countdown: rematch.countdown })
-                : rematch.state === 'refused'
-                  ? t('result.rematchRefused')
-                  : t('result.rematch')}
+      {/* Actions collées au bandeau : un seul bloc en bas, l'espace libre va aux autres (`resultat.md` § 4). */}
+      <div className="grid flex-none grid-cols-1 gap-2">
+        <div className="@container grid gap-2">
+          {chat && !iconOnly && (
+            <Button variant="gray" tone="neutral" full icon={SmileyIcon} {...chat.interact}>
+              {t('chat.interact')}
             </Button>
           )}
-          <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId, { intro: true })}>
-            {t('result.newOpponent')}
-          </Button>
+          <div className={chat && iconOnly ? 'grid grid-cols-2 gap-2 @min-[420px]:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]' : 'grid grid-cols-2 gap-2'}>
+            {/* Écran court et étroit : la place manque, Message mène aux mêmes emotes. */}
+            {chat && iconOnly && <IconButton size="L" variant="gray" className="hidden @min-[420px]:grid" icon={SmileyIcon} label={t('chat.interact')} {...chat.interact} />}
+            {bot ? (
+              <Button full icon={LightningIcon} loading={training.isPending} disabled={matchmaking.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
+                {t('result.replay')}
+              </Button>
+            ) : (
+              <Button full icon={LightningIcon} loading={rematch.sending} disabled={rematch.state !== 'idle' || !opponentId} onClick={rematch.send}>
+                {rematch.state === 'pending' && rematch.countdown
+                  ? t('result.rematchWaiting', { countdown: rematch.countdown })
+                  : rematch.state === 'refused'
+                    ? t('result.rematchRefused')
+                    : t('result.rematch')}
+              </Button>
+            )}
+            <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId, { intro: true })}>
+              {t('result.newOpponent')}
+            </Button>
+          </div>
         </div>
+        {/* Bandeau : annonce la page Détails du duel ; un tap y descend, comme le glissé vers le haut. */}
+        {!regular && (
+          <SwipeHint
+            direction="up"
+            title={t('result.details')}
+            hint={t('result.swipeUp')}
+            label={t('result.openDetails')}
+            onClick={() => setPage(1)}
+          />
+        )}
       </div>
-      {/* Bandeau : annonce la page Détails du duel ; un tap y descend, comme le glissé vers le haut. */}
-      {!regular && (
-        <SwipeHint
-          direction="up"
-          title={t('result.details')}
-          hint={t('result.swipeUp')}
-          label={t('result.openDetails')}
-          onClick={() => setPage(1)}
-          className="flex-none"
-        />
-      )}
     </div>
   )
   const review = (

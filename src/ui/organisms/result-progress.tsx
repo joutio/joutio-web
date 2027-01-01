@@ -34,7 +34,7 @@ export function ResultProgress({ rank, mastery, startPage = 'rank', className }:
   const top = Math.max(0, Math.round((height - rankHeight) / 2))
   const ring = Math.min(RING.max, Math.max(RING.min, height - top - RING.title))
   return (
-    <div className={cn('relative flex min-h-0 shrink flex-col gap-3', className)}>
+    <div className={cn('relative flex min-h-0 shrink flex-col gap-6', className)}>
       <div aria-hidden className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden">
         <div ref={probe}><EloSummary {...rank} /></div>
       </div>
