@@ -1,4 +1,4 @@
-import { premiumOfferOf, quotaProblemOf, quotaRefusalOf, useSettingsScreen, useUpdateAutoTrain } from '@joutio/client/account'
+import { premiumOfferOf, quotaProblemOf, quotaRefusalOf } from '@joutio/client/account'
 import { BOT_DIFFICULTIES, useCreateRoom, useIssueChallenge, useCreateMatchmaking, type BotDifficulty } from '@joutio/client/game'
 import { useVersusTransition } from '@/features/duel'
 import type { TopicItem } from '@joutio/client/topics'
@@ -45,20 +45,6 @@ export const useBotDifficulty = create<{ difficulty: BotDifficulty; set: (diffic
     }
   },
 }))
-
-/* ───────────── Préférence « entraînement si aucun adversaire » (réglages, `matchmaking.md` § 5) ───────────── */
-
-/** Lue dans les réglages, vraie par défaut ; un refus s'affiche en toast, les réglages se relisent sur `SETTINGS`. */
-export function useAutoTrain() {
-  const t = useT()
-  const settings = useSettingsScreen()
-  const command = useUpdateAutoTrain()
-  return {
-    enabled: settings.data?.autoTrainOnTimeout ?? true,
-    pending: command.isPending,
-    set: (enabled: boolean) => command.mutate({ body: { enabled } }, { onError: (error) => toastError(error, t('play.settingError')) }),
-  }
-}
 
 /* ───────────── Lancements ───────────── */
 

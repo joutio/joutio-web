@@ -16,7 +16,6 @@ import {
   LinkSimpleIcon,
   PackageIcon,
   ProhibitIcon,
-  RobotIcon,
   ShieldCheckIcon,
   SpeakerHighIcon,
   TrashIcon,
@@ -31,7 +30,6 @@ import {
   type NotificationCategory,
 } from '@joutio/client/account'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { useAutoTrain } from '@/features/play'
 import { showPremium } from '@/features/premium'
 import { config } from '@/lib/config'
 import { useLanguageStore, useT } from '@/lib/i18n'
@@ -168,16 +166,12 @@ function NotificationsPage() {
 function GamePage() {
   const t = useT()
   const device = useDeviceSettings()
-  const autoTrain = useAutoTrain()
 
   return (
     <SettingsScreen title={t('settings.game')}>
       <Group title={t('settings.duel')}>
         <ListRow icon={SpeakerHighIcon} label={t('settings.sound')} control="toggle" on={device.sound} onToggle={(on) => device.set('sound', on)} />
         <ListRow icon={CheckCircleIcon} label={t('settings.answerDetails')} control="toggle" on={device.answerDetails} onToggle={(on) => device.set('answerDetails', on)} last />
-      </Group>
-      <Group title={t('game.matchmaking')}>
-        <ListRow icon={RobotIcon} label={t('settings.autoTrain')} control="toggle" loading={autoTrain.pending} on={autoTrain.enabled} onToggle={autoTrain.set} last />
       </Group>
     </SettingsScreen>
   )
