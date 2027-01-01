@@ -15,6 +15,7 @@ import {
 import { MagnifyingGlassIcon, RobotIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useBusyScreen } from '@/lib/busy'
 import { useT } from '@/lib/i18n'
 import { useServerClock, useServerNow } from '@/lib/realtime'
 import { selectUserId, useSessionStore } from '@/lib/session'
@@ -74,6 +75,7 @@ function useTrainingInstead() {
  * niveau ; rien ne part seul, et un adversaire trouvé referme la feuille.
  */
 export function MatchmakingPage() {
+  useBusyScreen()
   const [params] = useSearchParams()
   const roomId = params.get('room')
   return roomId ? <AbortedDuel key={roomId} roomId={roomId} /> : <Search matchmakingId={params.get('matchmaking') ?? ''} />

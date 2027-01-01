@@ -137,7 +137,7 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, erro
         topic && (
           <div className="grid grid-cols-1 justify-items-center gap-4 text-center">
             <p className="jo-type-title-2 m-0 text-balance">{t('join.invites')}</p>
-            <TopicChip topic={topic.name} category={topic.category} pictogram={topic.pictogramUrl ?? undefined} official={topic.official} />
+            <TopicChip topic={topic.name} category={topic.category} official={topic.official} />
             <p className="jo-type-callout m-0 text-balance text-jo-muted">{t('join.rules')}</p>
           </div>
         )

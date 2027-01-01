@@ -3,14 +3,16 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import type { CategoryCode } from '../tokens.generated'
 import { RoundDots, type RoundResult } from '../atoms/round-dots'
-import { TopicChip, type TopicChipVisual } from '../molecules/topic-chip'
+import { TopicChip } from '../molecules/topic-chip'
 import { useT } from '@/lib/i18n'
 
-export type RoundIntroProps = TopicChipVisual & {
+export type RoundIntroProps = {
   round: number
   total: number
   topic: string
   category: CategoryCode
+  /** Sujet de l'équipe : badge officiel après son nom. */
+  official?: boolean
   results: readonly RoundResult[]
   /** Manche à points doublés. */
   bonus?: boolean
@@ -35,7 +37,23 @@ export type RoundIntroProps = TopicChipVisual & {
 }
 
 /** Annonce plein écran d'une manche : les volets du face-à-face se ferment, leur couture s'épaissit en bandeau. */
-export function RoundIntro({ round, total, topic, category, pictogram, official, results, bonus = false, animated = false, duration = 2400, elapsedMs = 0, opened = false, background, onCovered, onComplete, className }: RoundIntroProps) {
+export function RoundIntro({
+  round,
+  total,
+  topic,
+  category,
+  official,
+  results,
+  bonus = false,
+  animated = false,
+  duration = 2400,
+  elapsedMs = 0,
+  opened = false,
+  background,
+  onCovered,
+  onComplete,
+  className,
+}: RoundIntroProps) {
   const panel = (side: 'top' | 'bottom') => animated && `jo-round-${side}${opened ? ' jo-round-opened' : ''}`
   const t = useT()
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
@@ -51,7 +69,7 @@ export function RoundIntro({ round, total, topic, category, pictogram, official,
       {background && <div className="absolute inset-0">{background}</div>}
       {animated && <span aria-hidden className="jo-round-cover" onAnimationEnd={onCovered} />}
       <div className={cn('absolute inset-x-0 top-0 bottom-1/2 flex items-end justify-center bg-jo-surface px-4 pb-[92px]', panel('top'))}>
-        <TopicChip topic={topic} category={category} pictogram={pictogram} official={official} />
+        <TopicChip topic={topic} category={category} official={official} />
       </div>
       <div className={cn('absolute inset-x-0 top-1/2 bottom-0 grid content-start justify-items-center gap-3 bg-jo-surface pt-[92px]', panel('bottom'))}>
         <RoundDots results={results} size={12} />

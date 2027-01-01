@@ -1,5 +1,5 @@
 import { countryName, countryPosition } from '@joutio/client/core/geo'
-import type { SearchItem } from '@joutio/client/game'
+import type { DuelPlayerCard } from '@joutio/client/game'
 import type { TopicItem } from '@joutio/client/topics'
 import { CheckCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
@@ -25,7 +25,7 @@ function Chrome({ topic }: { topic?: TopicItem | null }) {
   return (
     <div className="absolute inset-x-4 top-[calc(var(--jo-safe-top,0px)+12px)] grid grid-cols-1 justify-items-center gap-2">
       <span className="jo-type-caption rounded-jo-full bg-jo-glass px-3 py-1 font-semibold text-jo-muted">{t('mm.ranked')}</span>
-      {topic && <TopicChip glass topic={topic.name} category={topic.category} pictogram={topic.pictogramUrl ?? undefined} official={topic.official} />}
+      {topic && <TopicChip glass topic={topic.name} category={topic.category} official={topic.official} />}
       {topic === null && <RandomTopicChip glass />}
     </div>
   )
@@ -43,9 +43,11 @@ export type MatchmakingStageProps = {
   pins?: MapPlayer[]
   /** Adversaire trouvé : la carte file vers lui, puis le présente. */
   found?: boolean
-  opponent?: SearchItem['player'] | null
+  opponent?: DuelPlayerCard | null
   /** Panneau du bas pendant la recherche, et pendant le trajet vers l'adversaire. */
   searching?: ReactNode
+  /** Le joueur ne cherchait pas sur cet écran : pendant le trajet, ce qui se passe. */
+  announce?: string
   cancelling?: boolean
   onCancelMatch?: () => void
   /** Adversaire posé, et le temps d'annuler écoulé. */
@@ -57,7 +59,18 @@ export type MatchmakingStageProps = {
  * La scène de l'appariement : la carte du monde, la recherche, puis l'adversaire trouvé. Une seule carte pour les deux, qui file de
  * l'endroit où elle en est vers lui. Il est présenté à l'arrivée ; le temps pour annuler part une fois l'épingle posée.
  */
-export function MatchmakingStage({ topic, pins = [], found = false, opponent, searching, cancelling = false, onCancelMatch, onSettled, children }: MatchmakingStageProps) {
+export function MatchmakingStage({
+  topic,
+  pins = [],
+  found = false,
+  opponent,
+  searching,
+  announce,
+  cancelling = false,
+  onCancelMatch,
+  onSettled,
+  children,
+}: MatchmakingStageProps) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const [arrived, setArrived] = useState(false)
@@ -106,7 +119,7 @@ export function MatchmakingStage({ topic, pins = [], found = false, opponent, se
       />
       <Chrome topic={topic} />
       {/* Même hauteur dans les deux états : le bouton Annuler ne bouge pas. */}
-      {(presented || searching) && (
+      {(presented || searching || announce) && (
         <div className={cn(PANEL_RAISED, 'grid grid-cols-1 justify-items-center gap-3 text-center')}>
           {presented ? (
             <>
@@ -125,6 +138,8 @@ export function MatchmakingStage({ topic, pins = [], found = false, opponent, se
                 </CountdownButton>
               </div>
             </>
+          ) : announce ? (
+            <span className="jo-type-callout inline-flex h-11.5 items-center rounded-jo-full bg-jo-accent px-4 font-semibold text-jo-on-accent">{announce}</span>
           ) : (
             searching
           )}

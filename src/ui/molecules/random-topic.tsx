@@ -5,6 +5,8 @@ import { cn } from '../lib/cn'
 import { useT } from '@/lib/i18n'
 
 export type RandomTopicRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+  /** À la place de « Tu le découvres au début de la partie ». */
+  sub?: string
   /** Dernière ligne de la liste : sans filet. */
   last?: boolean
   /** Envoi déclenché par la ligne : spinner à la place du chevron, ligne désactivée. */
@@ -12,7 +14,7 @@ export type RandomTopicRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
 }
 
 /** « Sujet au hasard », en tête d'une liste de `TopicRow` : même gabarit. */
-export function RandomTopicRow({ last = false, loading = false, disabled, className, type = 'button', ...props }: RandomTopicRowProps) {
+export function RandomTopicRow({ sub, last = false, loading = false, disabled, className, type = 'button', ...props }: RandomTopicRowProps) {
   const t = useT()
   return (
     <button
@@ -25,7 +27,7 @@ export function RandomTopicRow({ last = false, loading = false, disabled, classN
       <RandomTopicVisual />
       <span className="grid min-w-0 flex-1">
         <strong className="jo-type-headline truncate">{t('ds.randomTopic')}</strong>
-        <span className="jo-type-caption truncate text-jo-muted">{t('ds.randomTopicText')}</span>
+        <span className="jo-type-caption truncate text-jo-muted">{sub ?? t('ds.randomTopicText')}</span>
       </span>
       {loading ? <CircleNotchIcon size={20} className="jo-spin flex-none text-jo-muted" aria-hidden /> : <CaretRightIcon size={20} className="flex-none text-jo-muted" aria-hidden />}
     </button>

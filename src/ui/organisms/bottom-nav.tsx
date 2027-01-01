@@ -2,6 +2,7 @@ import type React from 'react'
 import type { Icon } from '@phosphor-icons/react'
 import { CountBadge } from '../atoms/count-badge'
 import { cn } from '../lib/cn'
+import { HOLD_DELAY_MS, HOLD_MS, useHold } from '../lib/use-hold'
 import { useT } from '@/lib/i18n'
 
 export type BottomNavItem<K extends string> = {
@@ -17,11 +18,17 @@ export type BottomNavItem<K extends string> = {
 export type BottomNavAction = {
   label: string
   icon: Icon
-  /** En jaune quand il se passe quelque chose, en gris sinon. Il se touche dans les deux cas. */
-  live: boolean
-  /** Lu à la place du libellé par un lecteur d'écran (« Jouer, un joueur cherche un adversaire »). */
+  /** Le joueur est partant : l'éclair clignote, du jaune au gris. Gris sinon. */
+  ready?: boolean
+  /** Joueurs qui attendent un adversaire, en pastille ; absente à 0. */
+  count?: number
+  /** Lu à la place du libellé par un lecteur d'écran (« Jouer, 3 joueurs attendent »). */
   description: string
   onClick?: () => void
+  /** Appui long ; ce qu'il fait doit aussi se trouver sur l'écran que l'appui court ouvre. */
+  onHold?: () => void
+  /** L'appui long en cours, de 0 à 1, pour ouvrir quelque chose avec lui ; `undefined` quand le doigt se lève. */
+  onHoldProgress?: (progress: number | undefined) => void
 }
 
 export type BottomNavProps<K extends string> = {
@@ -65,33 +72,72 @@ const RAIL_PILL = 'jo-regular:h-8 jo-regular:w-14 jo-regular:rounded-jo-full'
 /** Au coin de l'icône ; dans le rail, au coin de sa pastille, sans couvrir l'icône. */
 const BADGE = 'absolute top-[14px] left-[calc(50%+4px)] jo-regular:top-0.5 jo-regular:left-[calc(50%+10px)]'
 
-/** Téléphone : un disque dans l'encoche, au milieu des onglets. */
-function CenterAction({ label, icon: IconComponent, live, description, onClick }: BottomNavAction) {
+/** L'icône de l'éclair. Partant, il clignote du jaune plein au gris plein. */
+function ActionIcon({ icon: IconComponent, size, ready }: Pick<BottomNavAction, 'icon' | 'ready'> & { size: number }) {
   return (
-    <button type="button" aria-label={description} onClick={onClick} className="jo-focus group relative grid h-20 flex-none cursor-pointer content-end justify-items-center gap-1 pb-[18px] text-jo-muted jo-regular:hidden">
-      {/* Bordure de la couleur de la barre : elle détache le disque de la page qui défile dessous. */}
-      <span aria-hidden className="jo-transition absolute -top-[29px] left-1/2 size-[66px] -translate-x-1/2 rounded-jo-full jo-glass group-active:scale-[.94]" />
-      <span
-        className={cn(
-          'jo-transition absolute -top-6 left-1/2 grid size-14 -translate-x-1/2 place-items-center rounded-jo-full group-active:scale-[.94]',
-          live ? 'bg-jo-accent text-jo-on-accent' : 'bg-jo-raised text-jo-muted',
+    <>
+      <IconComponent size={size} weight="fill" aria-hidden />
+      {ready && (
+        <span aria-hidden className="jo-ready absolute inset-0 grid place-items-center rounded-jo-full bg-jo-accent text-jo-on-accent">
+          <IconComponent size={size} weight="fill" />
+        </span>
+      )}
+    </>
+  )
+}
+
+/** Téléphone : un disque dans l'encoche, au milieu des onglets. */
+function CenterAction({ label, icon, ready = false, count = 0, description, onClick, onHold, onHoldProgress }: BottomNavAction) {
+  const { holding, handlers } = useHold({ onPress: onClick, onHold, onHoldProgress })
+  return (
+    <button
+      type="button"
+      aria-label={description}
+      {...handlers}
+      className="jo-focus group relative grid h-20 flex-none cursor-pointer touch-manipulation select-none content-end justify-items-center gap-1 pb-[18px] text-jo-muted jo-regular:hidden"
+    >
+      {/* Bordure de la couleur de la barre : elle détache le disque de la page qui défile dessous. Un appui long la remplit. */}
+      <span aria-hidden className="jo-transition absolute -top-[29px] left-1/2 size-[66px] -translate-x-1/2 rounded-jo-full jo-glass group-active:scale-[.94]">
+        {holding && (
+          <svg viewBox="0 0 66 66" className="size-full -rotate-90">
+            <circle
+              cx="33"
+              cy="33"
+              r="30.5"
+              fill="none"
+              stroke="var(--jo-accent)"
+              strokeWidth="5"
+              pathLength="1"
+              className="jo-hold"
+              style={{ animationDuration: `${HOLD_MS - HOLD_DELAY_MS}ms`, animationDelay: `${HOLD_DELAY_MS}ms` }}
+            />
+          </svg>
         )}
-      >
-        <IconComponent size={28} weight="fill" aria-hidden />
       </span>
-      <span className={cn('jo-type-caption', live && 'font-semibold text-jo-text')}>{label}</span>
+      <span className="jo-transition absolute -top-6 left-1/2 grid size-14 -translate-x-1/2 place-items-center rounded-jo-full bg-jo-raised text-jo-muted group-active:scale-[.94]">
+        <ActionIcon icon={icon} size={28} ready={ready} />
+      </span>
+      <CountBadge count={count} outlined className="absolute -top-7 left-[calc(50%+12px)]" />
+      <span className={cn('jo-type-caption', ready && 'font-semibold text-jo-text')}>{label}</span>
     </button>
   )
 }
 
 /** Rail : au gabarit des onglets, seul entre la navigation du haut et les réglages du bas. */
-function RailAction({ label, icon: IconComponent, live, description, onClick }: BottomNavAction) {
+function RailAction({ label, icon, ready = false, count = 0, description, onClick, onHold, onHoldProgress }: BottomNavAction) {
+  const { handlers } = useHold({ onPress: onClick, onHold, onHoldProgress })
   return (
-    <button type="button" aria-label={description} onClick={onClick} className="jo-transition jo-focus group my-auto hidden h-[68px] flex-none cursor-pointer content-center justify-items-center gap-1 text-jo-muted jo-pressed:scale-[.94] jo-regular:grid">
-      <span className={cn('jo-transition grid place-items-center', RAIL_PILL, live ? 'bg-jo-accent text-jo-on-accent' : 'group-hover:bg-jo-hover')}>
-        <IconComponent size={20} weight="fill" aria-hidden />
+    <button
+      type="button"
+      aria-label={description}
+      {...handlers}
+      className="jo-transition jo-focus group my-auto hidden h-[68px] flex-none cursor-pointer touch-manipulation select-none content-center justify-items-center gap-1 text-jo-muted jo-pressed:scale-[.94] jo-regular:grid"
+    >
+      <span className={cn('jo-transition relative grid place-items-center', RAIL_PILL, ready ? 'bg-jo-raised' : 'group-hover:bg-jo-hover')}>
+        <ActionIcon icon={icon} size={20} ready={ready} />
+        <CountBadge count={count} outlined className="absolute -top-1 -right-1" />
       </span>
-      <span className={cn('jo-type-caption', live && 'font-semibold text-jo-text')}>{label}</span>
+      <span className={cn('jo-type-caption', ready && 'font-semibold text-jo-text')}>{label}</span>
     </button>
   )
 }

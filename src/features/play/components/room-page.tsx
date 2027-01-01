@@ -22,6 +22,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Outlet, useMatch, useNavigate, useParams } from 'react-router-dom'
 import { useChat } from '@/features/chat'
 import { useShare } from '@/features/share'
+import { useBusyScreen } from '@/lib/busy'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
 import { selectUserId, useSessionStore } from '@/lib/session'
@@ -75,6 +76,7 @@ function Ended({ title, description }: { title: string; description: string }) {
  * est ouverte (`useRoomPresence`).
  */
 export function RoomPage() {
+  useBusyScreen()
   const { roomId = '' } = useParams()
   const t = useT()
   const screen = useRoomScreen(roomId)
@@ -259,7 +261,7 @@ function Salon({ room, refusal, onRetry, cancel, chatOpen }: SalonProps) {
     >
       <div className="grid grid-cols-1 gap-12 px-4 pt-2 pb-6">
         <h1 className="m-0 flex max-w-full justify-self-center">
-          <TopicChip topic={topic.name} category={topic.category} pictogram={topic.pictogramUrl ?? undefined} official={topic.official} />
+          <TopicChip topic={topic.name} category={topic.category} official={topic.official} />
         </h1>
         <RoomPlayers me={{ ...meSeat, bubble: chat?.bubbles.me }} opponent={opponentSeat && { ...opponentSeat, bubble: chat?.bubbles.opponent }} onReady={start.onReady} />
         {chat && (

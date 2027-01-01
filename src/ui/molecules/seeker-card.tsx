@@ -11,15 +11,17 @@ import { TimerRing } from '../atoms/timer-ring'
 import { cn } from '../lib/cn'
 import { categoryColor } from '../lib/tokens'
 import { tokens, type CategoryCode, type TierCode } from '../tokens.generated'
-import type { TopicChipVisual } from './topic-chip'
 import { TopicName } from './topic-name'
 
 /** Le sujet que le joueur a choisi. */
-type ChosenTopic = TopicChipVisual & {
+type ChosenTopic = {
   topic: string
   category: CategoryCode
   /** Bannière du sujet. Absente : son pictogramme, puis la couleur et l'icône de l'univers. */
   banner?: string
+  pictogram?: string
+  /** Sujet de l'équipe : badge officiel après son nom. */
+  official?: boolean
 }
 
 /** Sans `topic`, le sujet est au hasard : il n'est tiré qu'au début de la partie, la carte n'en montre donc rien. */
@@ -40,8 +42,8 @@ export type SeekerCardProps = (ChosenTopic | RandomTopic) & {
   games: string
   /** Elo gagné en cas de victoire. */
   stake: number
-  /** Secondes avant la fin de sa recherche. */
-  seconds: number
+  /** Secondes avant la fin de sa recherche. Absentes : il est partant, sans décompte. */
+  seconds?: number
   /** Durée d'une recherche, pour l'anneau. */
   total?: number
   /** Bonus d'XP de cette partie, déjà composé (« XP +50 % »). */
@@ -104,10 +106,12 @@ export function SeekerCard({ name, src, tier, rating, country, title, topic, cat
               {bonus}
             </span>
           )}
-          <span className={cn(HEADER_PILL, 'ml-auto')}>
-            <TimerRing seconds={seconds} total={total} />
-            <span className="tabular-nums">{seconds} s</span>
-          </span>
+          {seconds !== undefined && (
+            <span className={cn(HEADER_PILL, 'ml-auto')}>
+              <TimerRing seconds={seconds} total={total} />
+              <span className="tabular-nums">{seconds} s</span>
+            </span>
+          )}
         </div>
         <div className="relative grid grid-cols-1 justify-items-start gap-1">
           {topic !== undefined && category ? (

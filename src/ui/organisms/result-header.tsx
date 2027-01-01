@@ -5,7 +5,7 @@ import { Avatar, type AvatarProps } from '../atoms/avatar'
 import { PlayerLink, PlayerName } from '../molecules/player-name'
 import type { MatchOutcome } from '../molecules/match-row'
 import { RoundDots, type RoundResult } from '../atoms/round-dots'
-import { TopicChip, type TopicChipVisual } from '../molecules/topic-chip'
+import { TopicChip } from '../molecules/topic-chip'
 import type { CategoryCode } from '../tokens.generated'
 import { useT, type MessageKey } from '@/lib/i18n'
 
@@ -64,18 +64,20 @@ function PlayerAvatar({ player, side }: { player: ResultPlayer; side: 'me' | 'op
   )
 }
 
-export type ResultHeaderProps = TopicChipVisual & {
+export type ResultHeaderProps = {
   outcome: MatchOutcome
   /** Sujet et univers sous l'issue. Absents sur un écran court ; très court, la barre du haut les porte. */
   topic?: string
   category?: CategoryCode
+  /** Sujet de l'équipe : badge officiel après son nom. */
+  official?: boolean
   me: ResultPlayer
   opponent: ResultPlayer
   /** `contents` : l'écran espace lui-même l'issue et le face-à-face. */
   className?: string
 }
 
-export function ResultHeader({ outcome, topic, category, pictogram, official, me, opponent, className }: ResultHeaderProps) {
+export function ResultHeader({ outcome, topic, category, official, me, opponent, className }: ResultHeaderProps) {
   const t = useT()
   const { label, className: outcomeClass, me: myScore, opponent: opponentScore } = OUTCOMES[outcome]
   return (
@@ -83,7 +85,7 @@ export function ResultHeader({ outcome, topic, category, pictogram, official, me
       <div className="grid grid-cols-1 justify-items-center gap-3 text-center">
         <h1 className={cn('jo-type-hero', outcomeClass)}>{t(label)}</h1>
         {/* Largeur bornée : une bulle peut s'ouvrir de chaque côté. */}
-        {topic && category && <TopicChip topic={topic} category={category} pictogram={pictogram} official={official} className="max-w-[calc(100%-9.5rem)]" />}
+        {topic && category && <TopicChip topic={topic} category={category} official={official} className="max-w-[calc(100%-9.5rem)]" />}
       </div>
       <div className="grid gap-4">
       <div className="grid grid-cols-[72px_minmax(0,1fr)_72px] items-center gap-3">

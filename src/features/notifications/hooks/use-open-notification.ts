@@ -27,6 +27,8 @@ export function useOpenNotification() {
           return void navigate(ROUTES.socialSection(target.section))
         case 'room':
           return void navigate(ROUTES.room(target.id))
+        case 'quick-match':
+          return void navigate(ROUTES.quickMatch)
         case 'chat':
           return void navigate(ROUTES.resultChat(target.gameId), { state: { from: 'notifications' } })
         case 'topic':

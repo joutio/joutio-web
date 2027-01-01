@@ -144,7 +144,7 @@ Routes notables :
 - **Compte** : `useSessionScreen` n'est lu que sous session (`AppFrame`, `AuthenticatedLayout`, parcours d'entrée et
   `JoinPage` séparent leur partie connectée) ; `useAccountLanguage` applique la langue de l'écran de session.
 - **Temps réel** : Une connexion (`lib/realtime`), fermée quand l'onglet
-  est caché, reconnexion à délais croissants ; bannière `connection` (`useConnectionStatus`). Aucun écran ne s'abonne ;
+  est caché, sauf partant, reconnexion à délais croissants ; bannière `connection` (`useConnectionStatus`). Aucun écran ne s'abonne ;
   l'arène relit la partie (`refresh`) quand une transition serveur ou l'écho d'une
   réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, celui d'un joueur suivi qui arrive
   (`ArrivalsRuntime`), le suivi d'un défi accepté
@@ -161,9 +161,12 @@ Routes notables :
   l'annonce de la manche 1 (`release` ; `handOver` par l'arène seulement si elle arrive en retard) ; adversaire absent ou échec, il s'ouvre sur
   « Duel abandonné » (`/play?room=`), qui lit la raison sur le salon (`duelAbortOf`, sur la partie s'il y en a une).
   Contre le robot (fiche, résultat, « S'entraîner » pendant ou après une recherche, que `useSearchStop` annule d'abord), même chemin : `startFromRoom`.
-- **Jouer** (`quick-match-page`, `/quick-match`) : ceux qui cherchent (`useSearchesScreen`) en cartes (`useSeekerDeck`, `SwipeDeck`). Une carte choisie montre l'adversaire trouvé sur la même page
-  (`MatchmakingStage`, la scène partagée avec la recherche), puis `startFromRoom`. L'éclair de `BottomNav` (`action`) suit `useSomeoneSearching`, lu par `TabNav`. Sujet `null` : au hasard, sans
+- **Jouer** (`quick-match-page`, `/quick-match`) : ceux qui attendent (`useSearchesScreen`) en cartes (`useSeekerDeck`, `SwipeDeck`). Une carte choisie montre l'adversaire trouvé sur la même page
+  (`FoundMatch`, sur `MatchmakingStage`, la scène partagée avec la recherche), puis `startFromRoom`. Sujet `null` : au hasard, sans
   entraînement ni défi. La page descend de `--jo-nav-overlap` derrière la barre ; `Screen` et `ParallaxScreen` rendent cette hauteur en fin de contenu.
+- **Partie rapide** (`features/quick-match`) : `useMyQuickMatch` dit et change si le joueur est partant, pour Jouer, `TabNav` et l'appui long de l'éclair (`useReadyPeek`). `QuickMatchHost`, dans
+  `PersonalRuntime`, suit la partie dans toute l'app et ouvre l'adversaire depuis l'éclair. Un écran qui occupe le joueur appelle `useBusyScreen()` (`lib/busy` ; déjà dans `FormScreen`). Partant, la connexion reste ouverte
+  onglet caché (`useRealtime({ background })`) : `lib/attention` fait clignoter le titre et affiche la notification du navigateur, autorisée au moment de devenir partant.
 - **Départ d'un duel** : même chemin depuis un salon visible (défi, lien partagé). `useRoomDuel`, et l'arène après un
   rechargement (`useDuelReady`), disent le joueur prêt une fois le « VS » en place, le duel lu et la première image
   chargée (`loadImage`) ; partie annulée faute de préparation (`PLAYERS_NOT_READY`) : « Duel abandonné ».
@@ -175,7 +178,7 @@ Routes notables :
   est toujours présent. `RoomPage` ferme le chat quand `chat` redevient nul, et ne lance la partie qu'ensuite.
 - **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion.
 - **Notifications** : uniquement dans l'app (boîte, cloche, toasts du flux personnel). Pas de Web Push, pas de Service
-  Worker.
+  Worker : seul un adversaire qui attend le joueur partant passe par l'API Notification, onglet caché mais ouvert.
 - **Langue** : français par défaut tant que la langue de l'écran de session est inconnue. Ajouter une clé :
   1. l'ajouter dans `@joutio/client` (FR et EN) ;
   2. publier ;
