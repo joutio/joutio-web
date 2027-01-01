@@ -3,10 +3,10 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import type { CategoryCode } from '../tokens.generated'
 import { RoundDots, type RoundResult } from '../atoms/round-dots'
-import { TopicChip } from '../molecules/topic-chip'
+import { TopicChip, type TopicChipVisual } from '../molecules/topic-chip'
 import { useT } from '@/lib/i18n'
 
-export type RoundIntroProps = {
+export type RoundIntroProps = TopicChipVisual & {
   round: number
   total: number
   topic: string
@@ -35,7 +35,7 @@ export type RoundIntroProps = {
 }
 
 /** Annonce plein écran d'une manche : les volets du face-à-face se ferment, leur couture s'épaissit en bandeau. */
-export function RoundIntro({ round, total, topic, category, results, bonus = false, animated = false, duration = 2400, elapsedMs = 0, opened = false, background, onCovered, onComplete, className }: RoundIntroProps) {
+export function RoundIntro({ round, total, topic, category, pictogram, official, results, bonus = false, animated = false, duration = 2400, elapsedMs = 0, opened = false, background, onCovered, onComplete, className }: RoundIntroProps) {
   const panel = (side: 'top' | 'bottom') => animated && `jo-round-${side}${opened ? ' jo-round-opened' : ''}`
   const t = useT()
   // Figé au montage : un nouveau délai relancerait l'animation en cours.
@@ -51,7 +51,7 @@ export function RoundIntro({ round, total, topic, category, results, bonus = fal
       {background && <div className="absolute inset-0">{background}</div>}
       {animated && <span aria-hidden className="jo-round-cover" onAnimationEnd={onCovered} />}
       <div className={cn('absolute inset-x-0 top-0 bottom-1/2 flex items-end justify-center bg-jo-surface px-4 pb-[92px]', panel('top'))}>
-        <TopicChip topic={topic} category={category} />
+        <TopicChip topic={topic} category={category} pictogram={pictogram} official={official} />
       </div>
       <div className={cn('absolute inset-x-0 top-1/2 bottom-0 grid content-start justify-items-center gap-3 bg-jo-surface pt-[92px]', panel('bottom'))}>
         <RoundDots results={results} size={12} />

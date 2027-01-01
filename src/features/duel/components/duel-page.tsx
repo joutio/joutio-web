@@ -103,7 +103,7 @@ export function DuelPage() {
   const duel: DuelScreen | null = screen.data ?? null
   const game = duel?.state ?? null
   usePrefetchQuestionImages(duel?.questionImageUrls ?? [])
-  const { mySeat, opponentSeat, topic, category, myName, opponentName, versus: faces } = useDuelFaces(duel)
+  const { mySeat, opponentSeat, topic, category, pictogram, official, myName, opponentName, versus: faces } = useDuelFaces(duel)
   // Arrivé par le salon : le face-à-face est joué par la transition, au-dessus des pages.
   const introduced = useVersusTransition((state) => state.played === gameId)
 
@@ -301,6 +301,8 @@ export function DuelPage() {
             total={ROUNDS}
             topic={topic}
             category={category}
+            pictogram={pictogram}
+            official={official}
             results={roundResults(game, arena.roundIndex)}
             bonus={isBonusRound(introRound)}
             animated={introPlaying}

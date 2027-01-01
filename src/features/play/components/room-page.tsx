@@ -257,9 +257,9 @@ function Salon({ room, refusal, onRetry, cancel, chatOpen }: SalonProps) {
         </BottomActions>
       }
     >
-      <div className="grid gap-12 px-4 pt-2 pb-6">
+      <div className="grid grid-cols-1 gap-12 px-4 pt-2 pb-6">
         <h1 className="m-0 flex max-w-full justify-self-center">
-          <TopicChip topic={topic.name} category={topic.category} />
+          <TopicChip topic={topic.name} category={topic.category} pictogram={topic.pictogramUrl ?? undefined} official={topic.official} />
         </h1>
         <RoomPlayers me={{ ...meSeat, bubble: chat?.bubbles.me }} opponent={opponentSeat && { ...opponentSeat, bubble: chat?.bubbles.opponent }} onReady={start.onReady} />
         {chat && (

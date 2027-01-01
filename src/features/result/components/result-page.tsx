@@ -188,6 +188,8 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
         outcome={cancelled ? 'draw' : outcome}
         topic={compact ? undefined : topic.name}
         category={topic.category}
+        pictogram={topic.pictogramUrl ?? undefined}
+        official={topic.official}
         me={{
           name: myName,
           src: myAvatar,

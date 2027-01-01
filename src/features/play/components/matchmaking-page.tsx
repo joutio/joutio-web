@@ -1,5 +1,6 @@
 import { countryName, countryPosition } from '@joutio/client/core/geo'
 import { duelAbortOf, duelSidesOf, searchSecondsLeftOf, searchSecondsOf, useCancelRoom, useCreateMatchmaking, useCreateRoom, useMatchmakingScreen, useDuelScreen, useRoomScreen, useSearchStart, useSearchStop } from '@joutio/client/game'
+import type { TopicItem } from '@joutio/client/topics'
 import { CheckCircleIcon, RobotIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -9,7 +10,7 @@ import { selectUserId, useSessionStore } from '@/lib/session'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { Avatar, Button, cn, CountdownButton, EmptyState, MatchmakingMap, PlayerName, tokens, TopicChip, type CategoryCode } from '@/ui'
+import { Avatar, Button, cn, CountdownButton, EmptyState, MatchmakingMap, PlayerName, tokens, TopicChip } from '@/ui'
 import { useBotDifficulty, useBotRoomError } from '../hooks/use-play'
 import { useSearchPlayers } from '../lib/search-players'
 import { BotLevelSheet } from './bot-level-sheet'
@@ -27,12 +28,12 @@ const PANEL = 'absolute inset-x-4 bottom-[calc(var(--jo-safe-bottom,0px)+16px)]'
 const PANEL_RAISED = 'absolute inset-x-4 bottom-[calc(var(--jo-safe-bottom,0px)+40px)]'
 
 /** Mode et sujet de la partie, en haut : toutes les actions sont en bas, à portée de pouce. Sans `topic`, le panneau de l'état dit déjà le sujet, et monte jusque-là. */
-function Chrome({ topic }: { topic?: { name: string; category: CategoryCode } }) {
+function Chrome({ topic }: { topic?: TopicItem }) {
   const t = useT()
   return (
     <div className="absolute inset-x-4 top-[calc(var(--jo-safe-top,0px)+12px)] grid grid-cols-1 justify-items-center gap-2">
       <span className="jo-type-caption rounded-jo-full bg-jo-glass px-3 py-1 font-semibold text-jo-muted">{t('mm.ranked')}</span>
-      {topic && <TopicChip glass topic={topic.name} category={topic.category} />}
+      {topic && <TopicChip glass topic={topic.name} category={topic.category} pictogram={topic.pictogramUrl ?? undefined} official={topic.official} />}
     </div>
   )
 }

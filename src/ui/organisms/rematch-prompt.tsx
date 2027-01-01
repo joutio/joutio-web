@@ -6,10 +6,10 @@ import { PremiumBadge } from '../atoms/premium-badge'
 import { Avatar } from '../atoms/avatar'
 import { Button } from '../atoms/button'
 import { isTimerUrgent } from '../atoms/timer-bar'
-import { TopicChip } from '../molecules/topic-chip'
+import { TopicChip, type TopicChipVisual } from '../molecules/topic-chip'
 import { useT } from '@/lib/i18n'
 
-export type RematchPromptProps = {
+export type RematchPromptProps = TopicChipVisual & {
   name: string
   premium?: boolean
   tier?: TierCode
@@ -30,7 +30,7 @@ export type RematchPromptProps = {
 }
 
 /** Proposition de revanche, posée par l'écran au-dessus d'un voile. */
-export function RematchPrompt({ name, premium = false, tier, src, topic, category, seconds, total = 10, low = false, lowAt = 3, onAccept, onDecline, className }: RematchPromptProps) {
+export function RematchPrompt({ name, premium = false, tier, src, topic, category, pictogram, official, seconds, total = 10, low = false, lowAt = 3, onAccept, onDecline, className }: RematchPromptProps) {
   const t = useT()
   // L'anneau vise la fin de la seconde en cours (transition linéaire de 1 s) : il se vide en continu, sans saut au tic.
   const percent = Math.min(100, Math.max(0, ((seconds - 1) / total) * 100))
@@ -49,7 +49,7 @@ export function RematchPrompt({ name, premium = false, tier, src, topic, categor
     return () => opener?.focus({ preventScroll: true })
   }, [])
   return (
-    <div ref={card} role="alertdialog" aria-modal="true" aria-label={`${name} ${t('ds.wantsRematch')}`} aria-describedby={topicId} onKeyDown={trapTab} className={cn('grid justify-items-center gap-3 rounded-jo-xl bg-jo-surface px-4 pt-6 pb-4 text-center shadow-jo', className)}>
+    <div ref={card} role="alertdialog" aria-modal="true" aria-label={`${name} ${t('ds.wantsRematch')}`} aria-describedby={topicId} onKeyDown={trapTab} className={cn('grid grid-cols-1 justify-items-center gap-3 rounded-jo-xl bg-jo-surface px-4 pt-6 pb-4 text-center shadow-jo', className)}>
       <div className="relative grid size-[120px] place-items-center">
         <span
           aria-hidden
@@ -67,7 +67,7 @@ export function RematchPrompt({ name, premium = false, tier, src, topic, categor
         {premium && <PremiumBadge size={22} className="ml-1 align-[-3px]" />} {t('ds.wantsRematch')}
       </strong>
       <span id={topicId} className="jo-type-callout flex max-w-full flex-wrap items-center justify-center gap-2 text-jo-muted">
-        {t('ds.sameTopic')} <TopicChip topic={topic} category={category} />
+        {t('ds.sameTopic')} <TopicChip topic={topic} category={category} pictogram={pictogram} official={official} />
       </span>
       <div className="mt-2 grid w-full grid-cols-2 gap-2">
         <Button variant="tinted" tone="destructive" full onClick={onDecline}>
