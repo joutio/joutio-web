@@ -1,3 +1,9 @@
+## [0.57.0](https://github.com/joutio/joutio-web/compare/v0.56.0...v0.57.0) (2027-01-01)
+
+### Features
+
+* **play:** start a quick match from the bolt and call the player back to the tab ([88d514c](https://github.com/joutio/joutio-web/commit/88d514c1351611275730372aef44f1991df25ea0))
+
 ## [0.56.0](https://github.com/joutio/joutio-web/compare/v0.55.0...v0.56.0) (2027-01-01)
 
 ### Features
