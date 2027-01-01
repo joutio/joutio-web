@@ -1,6 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { PLAYER_PASTS, ROUTES } from '@/shared/routes'
-import { ChallengesPage } from '@/features/challenges'
+import { ReceivedChallengesPage } from '@/features/challenges'
 import { DevUiPage } from '@/features/dev'
 import { DuelPage } from '@/features/duel'
 import { OnboardingPage } from '@/features/onboarding'
@@ -161,7 +161,7 @@ export const router = createBrowserRouter([
               },
               { path: '/search', element: <SearchPage /> },
               { path: '/social', element: <SocialPage /> },
-              { path: '/challenges', element: <ChallengesPage /> },
+              { path: '/social/challenges', element: <ReceivedChallengesPage /> },
               { path: '/me', element: <ProfilePage /> },
             ],
           },

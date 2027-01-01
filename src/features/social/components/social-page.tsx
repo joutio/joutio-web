@@ -1,34 +1,67 @@
+import type { SocialSection } from '@joutio/client/account'
 import { contentOfPages } from '@joutio/client/core'
 import { formatNumber } from '@joutio/client/core/i18n'
-import { presenceDot, presenceSub, DEFAULT_SOCIAL_SORT, MIN_SEARCH_LENGTH, SOCIAL_SORTS, useSocialScreen, type PlayerCard, type PlayerRowItem, type SocialSort } from '@joutio/client/player'
-import { MagnifyingGlassIcon, SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useMemo, useState } from 'react'
+import { openingSection } from '@joutio/client/game'
+import { useShellScreen } from '@joutio/client/home'
+import { presenceDot, presenceSub, DEFAULT_SOCIAL_SORT, MIN_SEARCH_LENGTH, SOCIAL_SORTS, useSocialScreen, type PlayerCard, type PlayerRowItem, type SocialSort, type SocialTab } from '@joutio/client/player'
+import { MagnifyingGlassIcon, PlusIcon, SwordIcon, UsersThreeIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ChallengesTab, RoomsTab, useChallengeList } from '@/features/challenges'
 import { NotificationBell } from '@/features/notifications'
-import { useChallengePlayer } from '@/features/play'
+import { useChallengePlayer, useCreatePrivateRoom } from '@/features/play'
 import { TabNav } from '@/features/shell'
 import { TopicPickerSheet } from '@/features/topics'
-import { useLanguageStore, useT } from '@/lib/i18n'
+import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { feedFooterProps } from '@/shared/paging'
-import { ROUTES } from '@/shared/routes'
+import { ROUTES, SOCIAL_SECTIONS } from '@/shared/routes'
 import { SortSheet } from '@/shared/sort-sheet'
 import { useSearchQuery } from '@/shared/use-search-query'
 import { useTabParam } from '@/shared/use-tab-param'
-import { Button, EmptyState, FeedFooter, ListRow, ListSummary, Segmented, PlayerRow, Screen, Skeleton, TabPanel } from '@/ui'
+import { Button, Chip, EmptyState, FeedFooter, FloatingButton, ListRow, ListSummary, Segmented, PlayerRow, Screen, Skeleton, TabPanel } from '@/ui'
 import { errorText } from '@/shared/error'
 
-type Tab = 'following' | 'followers'
+type List = 'all' | 'following' | 'followers'
+
+/** Les puces de Joueurs : ce que chacune lit, et ce qu'elle dit vide ou comptée. */
+const LISTS = {
+  all: { tab: 'ALL', label: 'social.all', one: 'social.playerOne', many: 'social.playerMany', emptyTitle: 'social.allEmptyTitle', emptyText: 'social.allEmptyText' },
+  following: { tab: 'FOLLOWING', label: 'social.following', one: 'social.followingOne', many: 'social.followingMany', emptyTitle: 'social.followingEmptyTitle', emptyText: 'social.followingEmptyText' },
+  followers: { tab: 'FOLLOWERS', label: 'social.followers', one: 'social.followerOne', many: 'social.followerMany', emptyTitle: 'social.followersEmptyTitle', emptyText: 'social.followersEmptyText' },
+} as const satisfies Record<List, { tab: SocialTab } & Record<'label' | 'one' | 'many' | 'emptyTitle' | 'emptyText', MessageKey>>
+const LIST_KEYS = Object.keys(LISTS) as List[]
+
+const SECTION_LABELS: Record<SocialSection, MessageKey> = { challenges: 'nav.challenges', rooms: 'challenges.rooms', players: 'social.players' }
+
 type SocialList = ReturnType<typeof useSocialScreen>
 
-function Loading() {
+function Loading({ section }: { section: SocialSection }) {
   const t = useT()
+  const players = section === 'players'
   return (
     <div className="grid gap-2 px-4 pt-1 pb-6" aria-label={t('common.loading')}>
-      {[0, 1, 2, 3, 4, 5].map((index) => (
-        <Skeleton key={index} shape="row" className="h-16" />
+      {Array.from({ length: players ? 6 : 4 }, (_, index) => (
+        <Skeleton key={index} shape={players ? 'row' : 'card'} className={players ? 'h-16' : 'h-28'} />
       ))}
     </div>
+  )
+}
+
+/** Un onglet en échec : ce qui manque, et de quoi le relire. */
+function Failed({ title, query }: { title: string; query: { error: unknown; isRefetching: boolean; refetch: () => unknown } }) {
+  const t = useT()
+  return (
+    <EmptyState
+      icon={WarningCircleIcon}
+      title={title}
+      description={errorText(query.error)}
+      action={
+        <Button loading={query.isRefetching} onClick={() => void query.refetch()}>
+          {t('common.retry')}
+        </Button>
+      }
+    />
   )
 }
 
@@ -52,25 +85,13 @@ function ContactRow({ item, last, onChallenge }: { item: PlayerRowItem; last: bo
   )
 }
 
-function Players({ tab, list, search, sort, onSort, onChallenge }: { tab: Tab; list: SocialList; /** Recherche posée. */ search: string; sort: string; onSort: () => void; onChallenge: (player: PlayerCard) => void }) {
+function Players({ kind, list, search, sort, onSort, onChallenge }: { kind: List; list: SocialList; /** Recherche posée. */ search: string; sort: string; onSort: () => void; onChallenge: (player: PlayerCard) => void }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   const players = useMemo(() => contentOfPages(list.data?.pages, (page) => page.players), [list.data])
-  if (list.isPending) return <Loading />
-  if (list.isError && !list.isFetchNextPageError)
-    return (
-      <EmptyState
-        icon={WarningCircleIcon}
-        title={t('social.errorTitle')}
-        description={errorText(list.error)}
-        action={
-          <Button loading={list.isRefetching} onClick={() => void list.refetch()}>
-            {t('common.retry')}
-          </Button>
-        }
-      />
-    )
+  if (list.isPending) return <Loading section="players" />
+  if (list.isError && !list.isFetchNextPageError) return <Failed title={t('social.errorTitle')} query={list} />
   // La recherche de l'écran s'arrête à ses listes : le pont vers la recherche globale, une fois tout parcouru.
   const bridge = search.length >= MIN_SEARCH_LENGTH && (
     <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
@@ -84,19 +105,13 @@ function Players({ tab, list, search, sort, onSort, onChallenge }: { tab: Tab; l
         {bridge && <div className="px-4 pb-8">{bridge}</div>}
       </>
     ) : (
-      <EmptyState
-        icon={UsersThreeIcon}
-        title={t(tab === 'following' ? 'social.followingEmptyTitle' : 'social.followersEmptyTitle')}
-        description={t(tab === 'following' ? 'social.followingEmptyText' : 'social.followersEmptyText')}
-      />
+      <EmptyState icon={UsersThreeIcon} title={t(LISTS[kind].emptyTitle)} description={t(LISTS[kind].emptyText)} />
     )
   }
   const total = list.data?.pages[0]?.players.totalElements ?? 0
-  const one = tab === 'following' ? 'social.followingOne' : 'social.followerOne'
-  const many = tab === 'following' ? 'social.followingMany' : 'social.followerMany'
   return (
     <div className="px-4 pt-1 pb-8">
-      <ListSummary className="pb-4" count={t(total > 1 ? many : one, { count: formatNumber(total, language) })} sort={sort} onSort={onSort} />
+      <ListSummary className="pb-4" count={t(total > 1 ? LISTS[kind].many : LISTS[kind].one, { count: formatNumber(total, language) })} sort={sort} onSort={onSort} />
       <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
         {players.map((item, index) => (
           <ContactRow key={item.player.playerId} item={item} onChallenge={onChallenge} last={index === players.length - 1} />
@@ -109,18 +124,29 @@ function Players({ tab, list, search, sort, onSort, onChallenge }: { tab: Tab; l
 }
 
 /**
- * Social (`design/specs/screens/social.md`, lab `/screens/social?view=compact`) : abonnements et abonnés, en ligne
- * d'abord ou par date d'abonnement, recherche par pseudonyme dans les deux, et défi par l'épée de chaque ligne. La ligne ouvre la fiche ; on suit depuis la
- * fiche. Le serveur trie et pagine par 20 ; le total est en tête de liste, jamais dans l'onglet.
+ * Social (`design/specs/screens/social.md`, lab `/screens/social`) : Défis, Salons et Joueurs. Sans onglet dans l'adresse, il ouvre
+ * celui où quelque chose attend le joueur (`openingSection`), choisi une fois pour toutes. Joueurs : tous, abonnements ou abonnés, en
+ * ligne d'abord ou par date, recherche par pseudonyme, et défi par l'épée de chaque ligne ; on suit depuis la fiche.
  */
 export function SocialPage() {
   const t = useT()
-  const [tab, setTab] = useTabParam<Tab>(['following', 'followers'], 'following')
+  const challenges = useChallengeList()
+  const waiting = useShellScreen().data?.challengesBadge
+  const [opened, setOpened] = useState<SocialSection | null>(null)
+  const first = challenges.screen.data?.pages[0]
+  if (!opened && first) setOpened(openingSection(first))
+  const [asked, setSection] = useTabParam(SOCIAL_SECTIONS, null)
+  // Avant la lecture, la pastille de l'onglet dit déjà si quelque chose attend.
+  const section = asked ?? opened ?? (waiting === 0 ? 'players' : 'challenges')
+
+  const [kind, setKind] = useTabParam<List>(LIST_KEYS, 'all', 'list')
   const [sort, setSort] = useState<SocialSort>(DEFAULT_SOCIAL_SORT)
   const [sortOpen, setSortOpen] = useState(false)
   const [query, setQuery, search] = useSearchQuery()
-  const following = useSocialScreen('FOLLOWING', { q: search, sort })
-  const followers = useSocialScreen('FOLLOWERS', { q: search, sort })
+  const players = useSocialScreen(LISTS[kind].tab, { q: search, sort, enabled: section === 'players' })
+
+  const createRoom = useCreatePrivateRoom()
+  const [roomOpen, setRoomOpen] = useState(false)
   const [challenged, setChallenged] = useState<PlayerCard | null>(null)
   const [challengeOpen, setChallengeOpen] = useState(false)
   const [challengeKey, setChallengeKey] = useState(0)
@@ -131,21 +157,65 @@ export function SocialPage() {
     setChallengeKey((key) => key + 1)
     setChallengeOpen(true)
   }
-  const sortLabel = t(SOCIAL_SORTS.find(({ value }) => value === sort)?.label ?? 'social.sortPresence')
-  const pages = (['following', 'followers'] as const).map((value) => ({
-    value,
-    content: <Players tab={value} list={value === 'following' ? following : followers} search={search} sort={sortLabel} onSort={() => setSortOpen(true)} onChallenge={openChallenge} />,
-  }))
+  const { screen, counts, challengeRooms, sharedRooms } = challenges
+  const challengesReady = !screen.isPending && !(screen.isError && !screen.isFetchNextPageError)
+  const badges: Partial<Record<SocialSection, number>> = { challenges: counts?.received, rooms: challengeRooms.length }
+
+  const content: Record<SocialSection, ReactNode> = {
+    challenges: <ChallengesTab list={challenges} onPlayers={() => setSection('players')} />,
+    rooms: <RoomsTab list={challenges} creating={createRoom.isPending} onCreate={() => setRoomOpen(true)} />,
+    players: (
+      <>
+        <div className="flex gap-2 px-4 pt-1 pb-3">
+          {LIST_KEYS.map((value) => (
+            <Chip key={value} selected={kind === value} onClick={() => setKind(value)}>
+              {t(LISTS[value].label)}
+            </Chip>
+          ))}
+        </div>
+        <Players
+          kind={kind}
+          list={players}
+          search={search}
+          sort={t(SOCIAL_SORTS.find(({ value }) => value === sort)?.label ?? 'social.sortPresence')}
+          onSort={() => setSortOpen(true)}
+          onChallenge={openChallenge}
+        />
+      </>
+    ),
+  }
+  const shown = (value: SocialSection) => {
+    if (value === 'players' || challengesReady) return content[value]
+    return screen.isPending ? <Loading section={value} /> : <Failed title={t(value === 'rooms' ? 'challenges.roomsErrorTitle' : 'challenges.errorTitle')} query={screen} />
+  }
 
   return (
     <Screen
       title={t('nav.social')}
       actions={<NotificationBell />}
-      search={{ value: query, onChange: setQuery, placeholder: t('social.search'), label: t('social.search') }}
+      search={section === 'players' ? { value: query, onChange: setQuery, placeholder: t('social.search'), label: t('social.search') } : undefined}
       bottomNav={<TabNav active="social" />}
+      floating={
+        // L'état vide porte déjà l'action.
+        section === 'rooms' && challengesReady && challengeRooms.length + sharedRooms.length > 0 ? (
+          <FloatingButton icon={PlusIcon} loading={createRoom.isPending} onClick={() => setRoomOpen(true)}>
+            {t('challenges.createRoom')}
+          </FloatingButton>
+        ) : undefined
+      }
       overlay={
         <>
           <SortSheet open={sortOpen} onClose={() => setSortOpen(false)} sorts={SOCIAL_SORTS} value={sort} onChange={setSort} />
+          <TopicPickerSheet
+            open={roomOpen}
+            onClose={() => setRoomOpen(false)}
+            title={t('challenges.createRoom')}
+            busy={createRoom.isPending}
+            onPick={(topic) => {
+              const closePicker = () => setRoomOpen(false)
+              createRoom.start(topic.topicId, { onSuccess: closePicker, onLeave: closePicker })
+            }}
+          />
           <TopicPickerSheet
             key={challengeKey}
             title={t('player.challengeTitle', { name: challenged?.pseudonym ?? '' })}
@@ -153,25 +223,20 @@ export function SocialPage() {
             open={challengeOpen}
             busy={challenge.isPending}
             onClose={() => setChallengeOpen(false)}
-            onPick={(topic) => challenged && challenge.start({ topic, opponent: challenged }, { onSuccess: () => setChallengeOpen(false) })}
+            onPick={(topic) => {
+              const closePicker = () => setChallengeOpen(false)
+              if (challenged) challenge.start({ topic, opponent: challenged }, { onSuccess: closePicker, onLeave: closePicker })
+            }}
           />
         </>
       }
       sticky={
-        <div className="grid gap-3 px-4 pt-1 pb-2">
-          <Segmented tabs
-            label={t('social.tabs')}
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'following', label: t('social.following') },
-              { value: 'followers', label: t('social.followers') },
-            ]}
-          />
+        <div className="px-4 pt-1 pb-2">
+          <Segmented tabs label={t('nav.social')} value={section} onChange={setSection} options={SOCIAL_SECTIONS.map((value) => ({ value, label: t(SECTION_LABELS[value]), badge: badges[value] }))} />
         </div>
       }
     >
-      <TabPanel value={tab} pages={pages} />
+      <TabPanel value={section} pages={SOCIAL_SECTIONS.map((value) => ({ value, content: shown(value) }))} />
     </Screen>
   )
 }

@@ -23,8 +23,8 @@ export function useOpenNotification() {
       switch (target.kind) {
         case 'player':
           return void navigate(ROUTES.player(target.id))
-        case 'challenges':
-          return void navigate(ROUTES.challengesTab(target.tab))
+        case 'social':
+          return void navigate(ROUTES.socialSection(target.section))
         case 'room':
           return void navigate(ROUTES.room(target.id))
         case 'chat':
@@ -43,7 +43,7 @@ export function useOpenNotification() {
         case 'none':
           return
         case 'fallback':
-          if (target.challenges) void navigate(ROUTES.challengesTab(target.challenges))
+          if (target.social) void navigate(ROUTES.socialSection(target.social))
           toast.info(t(target.expired ? 'notifications.expired' : 'notifications.unavailable'))
       }
     },

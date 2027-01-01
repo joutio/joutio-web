@@ -49,7 +49,7 @@ export const useBotDifficulty = create<{ difficulty: BotDifficulty; set: (diffic
 /* ───────────── Lancements ───────────── */
 
 /**
- * Limite atteinte (`defis.md` § 3) : `Dialog` Voir mes défis, Passer Premium (quand Premium monte le plafond), Fermer.
+ * Limite atteinte (`social.md` § 3) : `Dialog` Voir mes défis, Passer Premium (quand Premium monte le plafond), Fermer.
  * Le plafond vient du refus. Vrai si l'erreur était un dépassement (défis en attente ou salons ouverts), déjà affiché.
  */
 export function useQuotaDialog() {
@@ -72,7 +72,7 @@ export function useQuotaDialog() {
           tone: 'accent',
           onClick: () => {
             onLeave?.()
-            void navigate(ROUTES.challengesTab('sent'))
+            void navigate(ROUTES.socialSection(rooms ? 'rooms' : 'challenges'))
           },
         },
         ...(offer ? [{ label: t('play.goPremium'), variant: 'tinted' as const, tone: 'accent' as const, onClick: () => showPremium(offer) }] : []),
@@ -166,7 +166,7 @@ export function useCreatePrivateRoom() {
   }
 }
 
-/** Défi nominatif : il rejoint les défis envoyés (écran Défis, signal `CHALLENGES`). */
+/** Défi nominatif : il rejoint les défis envoyés (écran des défis, signal `CHALLENGES`). */
 export function useChallengePlayer() {
   const t = useT()
   const quota = useQuotaDialog()

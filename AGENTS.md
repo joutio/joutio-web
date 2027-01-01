@@ -68,7 +68,7 @@ web (`design/specs/platforms/web.md`, `desktop.md`).
 ```
 src/
   main.tsx      polices, CSS, télémétrie, initSession puis rendu
-  app/          JoutioClientProvider (cache vidé en fin de session), router, runtime personnel (pastille Défis, toasts de notification)
+  app/          JoutioClientProvider (cache vidé en fin de session), router, runtime personnel (pastille Social, toasts de notification)
   styles/       index.css + fichiers synchronisés du lab (ne pas éditer)
   ui/           design system porté du lab (barrel `@/ui`), rangé en atomic design : atoms/ molecules/ organisms/
                 templates/, plus lib/ et site/ ; un niveau n'importe que le sien ou un niveau inférieur
@@ -83,6 +83,7 @@ Routes notables :
 - `/welcome` : parcours d'entrée (connexion, code, puis date de naissance et CGU si le compte les demande) ;
 - `/login` (alias qui relance la connexion) et `/callback` ;
 - `/me/edit`, et `/me/edit/avatar` posé au-dessus (le brouillon reste monté, l'avatar s'enregistre avec le reste) ;
+- `/social/challenges` : tous les défis reçus, triés et paginés, poussés depuis l'onglet Défis ;
 - `/search` : recherche globale, ouverte par l'Accueil ou par la recherche de Sujets ou de Social (`?q=`, `state: { from }`) ;
 - `/me/settings[/{account,privacy,notifications,game,help}]`, `/me/settings/privacy/blocked`, `/me/settings/help/bug` (signaler un bug) ;
 - `/join/:roomId` ;
@@ -146,7 +147,8 @@ Routes notables :
   réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, celui d'un joueur suivi qui arrive
   (`ArrivalsRuntime`), le suivi d'un défi accepté
   (`AcceptedChallengeRuntime`), la revanche reçue (`RematchHost`), la feuille Premium et le bandeau « Partie en cours ».
-- **Défis** : écran `useChallengesScreen` (onglets Reçus, Envoyés, Salons ; Reçus triés par `CHALLENGE_SORTS` ; pastilles sur Reçus et sur Salons, celle-ci pour les seuls défis acceptés). Accepter =
+- **Social** (`/social`) : onglets Défis, Salons, Joueurs (`?tab=` ; sans lui, `openingSection` choisit une fois). Défis et Salons lisent `useChallengeList` (`useChallengesScreen`), Joueurs
+  `useSocialScreen` (`?list=` : tous, abonnements, abonnés). Pastilles : défis reçus, et défis acceptés sur Salons ; leur somme est celle de l'onglet Social. Accepter =
   `useAcceptChallenge` puis le salon que matchmaking ouvre (`useAcceptedChallengeStore.follow`, salon ouvert par
   `AcceptedChallengeRuntime`). Revanche : `useRematchRequest` (`useIssueChallenge`, puis `useSentChallenge`, échéance du
   serveur ; acceptée, suivie par `AcceptedChallengeRuntime`) ; reçue : `RematchHost` (`incomingRematch` de la coque).

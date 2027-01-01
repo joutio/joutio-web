@@ -34,9 +34,9 @@ function Nav({ active, onReselect, staff = false, reports }: TabNavProps & { sta
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const regular = useRegular()
-  // Pastilles des onglets Accueil (modération des sujets) et Défis : ce qui y attend le joueur, servi par la coque.
+  // Pastilles des onglets Accueil (modération des sujets) et Social (défis reçus et acceptés) : ce qui y attend le joueur, servi par la coque.
   const shell = useShellScreen().data
-  const badges: Partial<Record<TabKey, number>> = { home: shell?.moderationBadge, challenges: shell?.challengesBadge }
+  const badges: Partial<Record<TabKey, number>> = { home: shell?.moderationBadge, social: shell?.challengesBadge }
   const railItems: BottomNavItem<NavKey>[] = [
     ...(staff ? [{ key: 'moderation', label: t('moderation.title'), icon: GavelIcon, reports } as const] : []),
     { key: 'settings', label: t('profile.settings'), icon: GearSixIcon },

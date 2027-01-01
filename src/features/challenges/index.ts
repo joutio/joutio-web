@@ -1,4 +1,7 @@
 export { AcceptedChallengeRuntime } from './accepted-challenge'
 export { useAcceptedChallengeStore } from './accepted-challenge-store'
-export { ChallengesPage } from './components/challenges-page'
+export { ChallengesTab } from './components/challenges-tab'
+export { ReceivedChallengesPage } from './components/received-challenges-page'
+export { RoomsTab } from './components/rooms-tab'
+export { useChallengeList } from './hooks/use-challenge-list'
 export { RematchHost } from './components/rematch-host'

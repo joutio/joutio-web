@@ -1,8 +1,8 @@
-/** Onglets de Défis (`defis.md`, 2026-11-14) : plus de vue « Tous ». */
-import type { ChallengesTab } from '@joutio/client/account'
+/** Onglets de Social (`social.md` § 1). */
+import type { SocialSection } from '@joutio/client/account'
 
-export type { ChallengesTab }
-export const CHALLENGES_TABS: readonly ChallengesTab[] = ['received', 'sent', 'rooms']
+export type { SocialSection }
+export const SOCIAL_SECTIONS: readonly SocialSection[] = ['challenges', 'rooms', 'players']
 
 /**
  * URLs de `design/specs/platforms/web.md` § 2. Le serveur n'expose pas encore de slug de sujet : la fiche sujet
@@ -93,9 +93,10 @@ export const ROUTES = {
   abortedDuel: (roomId: string) => `/play?room=${encodeURIComponent(roomId)}`,
   join: (roomId: string) => `/join/${encodeURIComponent(roomId)}`,
   social: '/social',
-  challenges: '/challenges',
-  /** Onglet de Défis (`defis.md`) : Reçus par défaut, absent de l'URL. */
-  challengesTab: (tab: ChallengesTab) => (tab === 'received' ? '/challenges' : `/challenges?tab=${tab}`),
+  /** Un onglet de Social (`social.md` § 1) ; sans lui, l'écran ouvre celui où quelque chose attend. */
+  socialSection: (section: SocialSection) => `/social?tab=${section}`,
+  /** Tous les défis reçus, poussés depuis l'onglet Défis. */
+  receivedChallenges: '/social/challenges',
   /** Modération, pour le staff (`moderation.md`). */
   moderation: '/moderation',
   moderationPlayers: '/moderation/players',

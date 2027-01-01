@@ -59,7 +59,7 @@ export function DevUiPage() {
     <Screen
       title="Socle"
       actions={<BarButton icon={BellIcon} label="Notifications" badge={3} />}
-      bottomNav={<BottomNav items={TABS.map((item) => ({ key: item.key, label: item.key, icon: item.icon, badge: item.key === 'challenges' ? 2 : undefined }))} active={tab} onChange={setTab} />}
+      bottomNav={<BottomNav items={TABS.map((item) => ({ key: item.key, label: item.key, icon: item.icon, badge: item.key === 'social' ? 2 : undefined }))} active={tab} onChange={setTab} />}
       overlay={
         <>
           <MobileSheet open={sheet} onClose={() => setSheet(false)} title="Feuille" subtitle="Échap, scrim ou bouton">

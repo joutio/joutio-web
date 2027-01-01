@@ -5,7 +5,7 @@ import { ROUTES } from '@/shared/routes'
 import { useAcceptedChallengeStore } from './accepted-challenge-store'
 
 /**
- * Un défi accepté (écran Défis ou revanche) attend son salon (`defis.md` § Accepter) : il s'ouvre dès `ROOM_OPENED`,
+ * Un défi accepté (écran des défis ou revanche) attend son salon (`social.md` § 6) : il s'ouvre dès `ROOM_OPENED`,
  * à la place d'un duel ou d'un résultat (une revanche ne ramène pas à l'ancienne partie).
  */
 export function AcceptedChallengeRuntime() {

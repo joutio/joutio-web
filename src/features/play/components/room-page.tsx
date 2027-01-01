@@ -50,7 +50,7 @@ const FAILURE_TEXT: Record<RoomFailureKind, MessageKey> = {
 
 function Page({ bottomBar, actions, overlay, children }: { bottomBar?: ReactNode; actions?: ReactNode; overlay?: ReactNode; children: ReactNode }) {
   const t = useT()
-  const back = useBack(ROUTES.challenges)
+  const back = useBack(ROUTES.socialSection('rooms'))
   return (
     <Screen title={t('room.title')} back={t('topic.back')} onBack={back} actions={actions} bottomBar={bottomBar} overlay={overlay}>
       {children}
@@ -61,7 +61,7 @@ function Page({ bottomBar, actions, overlay, children }: { bottomBar?: ReactNode
 /** Fin du salon sans duel : fermé, expiré, échec ou introuvable. */
 function Ended({ title, description }: { title: string; description: string }) {
   const t = useT()
-  const back = useBack(ROUTES.challenges)
+  const back = useBack(ROUTES.socialSection('rooms'))
   return (
     <Page>
       <EmptyState icon={WarningCircleIcon} title={title} description={description} action={<Button onClick={back}>{t('topic.back')}</Button>} />
@@ -70,7 +70,7 @@ function Ended({ title, description }: { title: string; description: string }) {
 }
 
 /**
- * Salon de préparation (`defis.md` § 2, lab `defis.tsx` `RoomBody`) : un seul écran pour toute salle — partagée, défi,
+ * Salon de préparation (`salon.md`, lab `salon.tsx` `RoomBody`) : un seul écran pour toute salle — partagée, défi,
  * revanche, appariement, bot. L'écran vient du serveur (`useRoomScreen`) ; le joueur est dans le salon tant que la page
  * est ouverte (`useRoomPresence`).
  */
@@ -143,7 +143,7 @@ type SalonProps = { room: RoomScreen; refusal: RoomRefusal | null; onRetry: () =
 function Salon({ room, refusal, onRetry, cancel, chatOpen }: SalonProps) {
   const t = useT()
   const navigate = useNavigate()
-  const back = useBack(ROUTES.challenges)
+  const back = useBack(ROUTES.socialSection('rooms'))
   const playerId = useSessionStore(selectUserId) ?? ''
   const self = useSessionScreen().data?.player
   const now = useServerNow()
