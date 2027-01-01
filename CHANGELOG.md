@@ -1,3 +1,9 @@
+## [0.51.0](https://github.com/joutio/joutio-web/compare/v0.50.1...v0.51.0) (2027-01-01)
+
+### Features
+
+* **matchmaking:** show the topic under the ranked label and lower the map ([04c31e4](https://github.com/joutio/joutio-web/commit/04c31e43a36c735fff4f8a5bb9abb19065804526))
+
 ## [0.50.1](https://github.com/joutio/joutio-web/compare/v0.50.0...v0.50.1) (2027-01-01)
 
 ### Bug Fixes
