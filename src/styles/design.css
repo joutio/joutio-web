@@ -42,7 +42,6 @@
   --radius-jo-full: var(--jo-radius-full);
 
   --shadow-jo: var(--jo-shadow);
-
   --font-sans: var(--jo-font-sans);
   --font-mono: var(--jo-font-mono);
 }
@@ -52,6 +51,13 @@
   transition-property: color, background-color, box-shadow, opacity, transform;
   transition-duration: var(--jo-motion-micro-duration);
   transition-timing-function: var(--jo-motion-micro-easing);
+}
+
+/* `SwipeDeck` : la carte qui part ou revient, et celles de dessous qui avancent. */
+.jo-deck-settle {
+  transition-property: transform, opacity;
+  transition-duration: var(--jo-motion-expand-duration);
+  transition-timing-function: var(--jo-motion-expand-easing);
 }
 
 .jo-focus:focus-visible,
@@ -138,7 +144,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jo-transition {
+  .jo-transition,
+  .jo-deck-settle {
     transition: none;
   }
 

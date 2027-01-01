@@ -30,11 +30,15 @@ import {
   Screen,
   SearchField,
   SectionHeader,
+  SeekerCard,
   Segmented,
   Skeleton,
+  SwipeDeck,
   Switch,
   Toast,
   UnlockSequence,
+  type DeckExit,
+  type SeekerCardProps,
 } from '@/ui'
 import { TABS } from '@/features/shell'
 
@@ -238,7 +242,46 @@ export function DevUiPage() {
           <FeedFooter state="error" pages={2} />
           <FeedFooter state="end" pages={3} />
         </section>
+
+        <section className="grid gap-3">
+          <SectionHeader title="6 · Jouer" subtitle="Cartes à glisser" />
+          <DeckDemo />
+        </section>
       </div>
     </Screen>
+  )
+}
+
+const STATS = { wins: '54 %', games: '128', stake: 10, seconds: 48 }
+const SEEKERS: readonly SeekerCardProps[] = [
+  { ...STATS, name: 'Idriss B.', tier: 'OR', rating: 867, title: 'Alchimiste', country: '🇫🇷 France', topic: 'Les temples de Karnak', category: 'HISTORY', official: true },
+  { ...STATS, name: 'Camille D.', tier: 'BRONZE', rating: 512, title: 'Volcanologue' },
+  { ...STATS, name: 'Maximilien-Alexandre de la Tour', tier: 'DIAMANT', rating: 1840, title: 'Navigatrice au long cours', topic: 'Les grands détecteurs du CERN et la chasse au boson de Higgs', category: 'SCIENCE', official: true, bonus: 'XP +50 %' },
+]
+
+/** La pile tourne : la carte sortie repasse en dernier. */
+function DeckDemo() {
+  const [order, setOrder] = useState(SEEKERS)
+  const [exit, setExit] = useState<DeckExit>()
+  const leave = (direction: DeckExit['direction']) => setExit({ key: order[0]!.name, direction })
+  return (
+    <>
+      <SwipeDeck
+        className="h-[480px]"
+        cards={order.map((seeker) => ({ key: seeker.name, content: <SeekerCard {...seeker} /> }))}
+        labels={{ left: 'Passer', right: 'Jouer' }}
+        exit={exit}
+        onRelease={setExit}
+        onExited={() => {
+          setExit(undefined)
+          setOrder(([first, ...others]) => [...others, first!])
+        }}
+      />
+      <div className="grid grid-cols-3 gap-2">
+        <Button variant="gray" tone="neutral" onClick={() => leave('left')}>Passer</Button>
+        <Button variant="gray" tone="neutral" onClick={() => leave('expired')}>Expirer</Button>
+        <Button onClick={() => leave('right')}>Jouer</Button>
+      </div>
+    </>
   )
 }

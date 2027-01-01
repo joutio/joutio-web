@@ -1,11 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { OfficialBadge } from '../atoms/premium-badge'
+import { cn } from '../lib/cn'
 
 export type TopicNameProps = {
   title: string
   official: boolean
   /** Côté du badge, en px. */
   badgeSize?: number
+  /** `start` sous une image (`SeekerCard`) ; centré sous un visuel (`TopicTile`). */
+  align?: 'center' | 'start'
 }
 
 /** Lignes au plus. */
@@ -15,11 +18,11 @@ const LINES = 2
 const cutName = (title: string, length: number | undefined) => (length === undefined ? title : `${Array.from(title).slice(0, length).join('').trimEnd()}…`)
 
 /**
- * Nom d'un sujet centré, sur deux lignes au plus. Le badge Officiel suit le dernier mot, ou l'ellipse d'un nom trop long :
+ * Nom d'un sujet, sur deux lignes au plus. Le badge Officiel suit le dernier mot, ou l'ellipse d'un nom trop long :
  * il est toujours visible. `line-clamp` l'emporterait avec la fin du nom, la coupe est donc mesurée avec lui, avant l'affichage
  * puis à chaque changement de largeur.
  */
-export function TopicName({ title, official, badgeSize = 14 }: TopicNameProps) {
+export function TopicName({ title, official, badgeSize = 14, align = 'center' }: TopicNameProps) {
   const box = useRef<HTMLSpanElement>(null)
   const [length, setLength] = useState<number>()
 
@@ -64,10 +67,10 @@ export function TopicName({ title, official, badgeSize = 14 }: TopicNameProps) {
     }
   }, [title, official, badgeSize])
 
-  if (!official) return <span className="line-clamp-2 w-full text-center break-words">{title}</span>
+  if (!official) return <span className={cn('line-clamp-2 w-full break-words', align === 'center' ? 'text-center' : 'text-start')}>{title}</span>
   const shown = Array.from(cutName(title, length))
   return (
-    <span ref={box} className="block w-full text-center break-words">
+    <span ref={box} className={cn('block w-full break-words', align === 'center' ? 'text-center' : 'text-start')}>
       {shown.slice(0, -1).join('')}
       {/* Le dernier caractère et le badge ne se séparent pas : jamais un badge seul à la ligne. */}
       <span data-tail className="whitespace-nowrap">
