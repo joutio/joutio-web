@@ -1,3 +1,9 @@
+## [0.52.0](https://github.com/joutio/joutio-web/compare/v0.51.0...v0.52.0) (2027-01-01)
+
+### Features
+
+* **matchmaking:** show the topic in a glass chip ([c653a69](https://github.com/joutio/joutio-web/commit/c653a6955ad9e257524d48c863f49d9c31756248))
+
 ## [0.51.0](https://github.com/joutio/joutio-web/compare/v0.50.1...v0.51.0) (2027-01-01)
 
 ### Features
