@@ -34,7 +34,7 @@ function Chrome({ topic }: { topic?: { name: string; category: CategoryCode } })
   return (
     <div className="absolute inset-x-4 top-[calc(var(--jo-safe-top,0px)+12px)] grid grid-cols-1 justify-items-center gap-2">
       <span className="jo-type-caption rounded-jo-full bg-jo-glass px-3 py-1 font-semibold text-jo-muted">{t('mm.ranked')}</span>
-      {topic && <TopicChip topic={topic.name} category={topic.category} />}
+      {topic && <TopicChip glass topic={topic.name} category={topic.category} />}
     </div>
   )
 }
