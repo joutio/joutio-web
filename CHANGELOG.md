@@ -1,3 +1,9 @@
+## [0.56.0](https://github.com/joutio/joutio-web/compare/v0.55.0...v0.56.0) (2027-01-01)
+
+### Features
+
+* **play:** open the searching players from the bolt of the bottom nav ([c5f7bb4](https://github.com/joutio/joutio-web/commit/c5f7bb4431fe47ccf1b35c24494a910b0519dd8f))
+
 ## [0.55.0](https://github.com/joutio/joutio-web/compare/v0.54.0...v0.55.0) (2027-01-01)
 
 ### Features
