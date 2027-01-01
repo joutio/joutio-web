@@ -1,3 +1,9 @@
+## [0.54.0](https://github.com/joutio/joutio-web/compare/v0.53.0...v0.54.0) (2027-01-01)
+
+### Features
+
+* **social:** gather challenges, rooms and players in one screen ([1b412e8](https://github.com/joutio/joutio-web/commit/1b412e835577fa72a7fe47b966f916dab4d89ebb))
+
 ## [0.53.0](https://github.com/joutio/joutio-web/compare/v0.52.0...v0.53.0) (2027-01-01)
 
 ### Features
