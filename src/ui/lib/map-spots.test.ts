@@ -43,7 +43,7 @@ describe('places des épingles de la carte', () => {
   })
 
   it("ramène un pays trop au nord ou trop au sud entre la barre du haut et la carte de l'adversaire", () => {
-    expect([46.6, 64.5, -34.6].map(foundLatitude)).toEqual([46.6, 52, -15])
+    expect([12.4, 46.6, 64.5, -34.6].map(foundLatitude)).toEqual([12.4, 20, 20, -15])
   })
 
   it('suit le hasard fourni', () => {

@@ -235,16 +235,9 @@
   }
 }
 
-/*
- * Adversaire trouvé : sa carte monte en fondu à la place de la pilule de recherche, et la pastille du sujet glisse avec
- * elle au lieu de sauter. La distance est l'écart de hauteur entre la carte (88 px) et la pilule (40 px).
- */
-.jo-found-lift,
+/* Adversaire trouvé : sa carte monte en fondu à la place de la pilule de recherche, de l'écart de hauteur entre les deux. */
 .jo-found-card {
   animation: jo-found-lift var(--jo-motion-exit-duration) var(--jo-motion-shutter-easing) both;
-}
-
-.jo-found-card {
   animation-name: jo-found-lift, jo-found-fade;
 }
 
@@ -1465,7 +1458,6 @@ main[data-jo-morph]::after {
   .jo-ignite,
   .jo-map-scroll,
   .jo-map-pin,
-  .jo-found-lift,
   .jo-found-card,
   .jo-countdown,
   .jo-map-label,

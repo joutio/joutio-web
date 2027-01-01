@@ -9,7 +9,7 @@ import { selectUserId, useSessionStore } from '@/lib/session'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
-import { Avatar, Button, cn, CountdownButton, EmptyState, MatchmakingMap, Notice, PlayerName, tokens, TopicChip } from '@/ui'
+import { Avatar, Button, cn, CountdownButton, EmptyState, MatchmakingMap, Notice, PlayerName, tokens, TopicChip, type CategoryCode } from '@/ui'
 import { useAutoTrain, useBotDifficulty, useBotRoomError } from '../hooks/use-play'
 import { useSearchPlayers } from '../lib/search-players'
 import { BotLevelSheet } from './bot-level-sheet'
@@ -28,12 +28,13 @@ const PANEL = 'absolute inset-x-4 bottom-[calc(var(--jo-safe-bottom,0px)+16px)]'
 /** Panneau des états à bouton Annuler (recherche, adversaire trouvé, entraînement) : loin du bord, et au même endroit. */
 const PANEL_RAISED = 'absolute inset-x-4 bottom-[calc(var(--jo-safe-bottom,0px)+40px)]'
 
-/** Mode de la partie, seul en haut : toutes les actions sont en bas, à portée de pouce. */
-function Chrome() {
+/** Mode et sujet de la partie, en haut : toutes les actions sont en bas, à portée de pouce. Sans `topic`, le panneau de l'état dit déjà le sujet, et monte jusque-là. */
+function Chrome({ topic }: { topic?: { name: string; category: CategoryCode } }) {
   const t = useT()
   return (
-    <div className="absolute inset-x-4 top-[calc(var(--jo-safe-top,0px)+12px)] flex justify-center">
+    <div className="absolute inset-x-4 top-[calc(var(--jo-safe-top,0px)+12px)] grid grid-cols-1 justify-items-center gap-2">
       <span className="jo-type-caption rounded-jo-full bg-jo-glass px-3 py-1 font-semibold text-jo-muted">{t('mm.ranked')}</span>
+      {topic && <TopicChip topic={topic.name} category={topic.category} />}
     </div>
   )
 }
@@ -297,7 +298,7 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
     return (
       <Dark>
         <MatchmakingMap pins={players.pins} />
-        <Chrome />
+        <Chrome topic={topic} />
         {/* Plus haut et plus espacé (2026-11-15) : « Annuler l'entraînement » à portée de pouce, loin du bord. */}
         <div className={cn(PANEL_RAISED, 'grid gap-6')}>
           <Notice tone="training" title={t('mm.autoTitle')} message={t('mm.autoText')} />
@@ -366,14 +367,9 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
         onArrive={() => setArrivedFor(matchmakingId)}
         onPinned={() => setPinnedFor(matchmakingId)}
       />
-      {!presented && <Chrome />}
+      <Chrome topic={topic} />
       {/* Même hauteur que l'entraînement automatique (2026-11-15) : le bouton Annuler au même endroit. */}
       <div className={cn(PANEL_RAISED, 'grid justify-items-center gap-3 text-center')}>
-        {topic && (
-          <span className={cn('inline-flex', presented && 'jo-found-lift')}>
-            <TopicChip topic={topic.name} category={topic.category} />
-          </span>
-        )}
         {presented ? (
           <>
             <div className="jo-found-card grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-jo-lg bg-jo-surface p-4 text-left ring-1 ring-jo-border">
