@@ -32,8 +32,8 @@ export type SeekerCardProps = (ChosenTopic | RandomTopic) & {
   rating: number
   /** Pays déjà formaté (« 🇫🇷 France ») ; absent si le joueur ne l'affiche pas. */
   country?: string
-  /** Titre porté (« Alchimiste »). */
-  title: string
+  /** Titre porté (« Alchimiste ») ; absent s'il n'en porte pas. */
+  title?: string
   /** Sa part de victoires, déjà composée (« 58 % »). */
   wins: string
   /** Ses parties jouées, tous sujets, déjà composées (« 1 204 »). */
@@ -130,7 +130,7 @@ export function SeekerCard({ name, src, tier, rating, country, title, topic, cat
           <Avatar name={name} src={src} tier={tier} size="xxl" decorative />
           <div className="grid min-w-0 flex-1 justify-items-start">
             <strong className="jo-type-title-2 max-w-full truncate">{name}</strong>
-            <span className="jo-type-callout max-w-full truncate text-jo-muted">{title}</span>
+            {title && <span className="jo-type-callout max-w-full truncate text-jo-muted">{title}</span>}
             <div className="mt-2 flex max-w-full items-center gap-2">
               <Badge variant="tier" tier={tier}>
                 {`${t(tierKey(tier))} · ${rating}`}

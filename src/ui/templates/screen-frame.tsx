@@ -14,11 +14,14 @@ export type ScreenFrameProps = {
  * Cadre commun de `Screen` et `ParallaxScreen` : une colonne, la bottom nav et les overlays. En largeur « regular »
  * (cadre web paysage, `jo-regular`, 2026-11-16), la bottom nav passe en rail à gauche du contenu (`flex-row-reverse` :
  * l'ordre du DOM reste contenu puis navigation).
+ *
+ * Le contenu descend de `--jo-nav-overlap` derrière la bottom nav, pour se voir dans l'encoche de l'éclair : ce qui défile rend
+ * cette hauteur en marge basse, ce qui est fixe s'en écarte. Nul sans bottom nav et avec le rail.
  */
 export function ScreenFrame({ bottomNav, overlay, className, style, children }: ScreenFrameProps) {
   return (
     <div data-jo-screen className={cn('relative flex h-full flex-col overflow-hidden bg-jo-bg text-jo-text', bottomNav && 'jo-regular:flex-row-reverse', className)} style={style}>
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
+      <div className={cn('relative -mb-[var(--jo-nav-overlap)] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden jo-regular:[--jo-nav-overlap:0px]', bottomNav ? '[--jo-nav-overlap:44px]' : '[--jo-nav-overlap:0px]')}>{children}</div>
       {bottomNav}
       {overlay}
     </div>
@@ -27,12 +30,13 @@ export function ScreenFrame({ bottomNav, overlay, className, style, children }: 
 
 /**
  * Barre fixe sous le contenu, filet haut permanent (2026-11-19). Sans bottom nav, elle porte la safe area et 16 px de
- * plus : le dernier bouton reste à 24 px au-dessus d'elle, à portée de pouce. Le contenu donne ses marges
+ * plus : le dernier bouton reste à 24 px au-dessus d'elle, à portée de pouce. Au-dessus d'une
+ * bottom nav, elle laisse 24 px à l'éclair, qui dépasse d'autant. Le contenu donne ses marges
  * (`BottomActions` pour des actions).
  */
 export function BottomBar({ safeArea, children }: { safeArea: boolean; children: ReactNode }) {
   return (
-    <div className={cn('jo-glass relative flex-none', safeArea && 'pb-[calc(var(--jo-safe-bottom,0px)+16px)]')}>
+    <div className={cn('jo-glass relative flex-none', safeArea ? 'pb-[calc(var(--jo-safe-bottom,0px)+16px)]' : 'pb-[calc(var(--jo-nav-overlap)+24px)] jo-regular:pb-0')}>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-jo-border" />
       {children}
     </div>

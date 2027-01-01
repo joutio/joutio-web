@@ -7,7 +7,7 @@ import { OnboardingPage } from '@/features/onboarding'
 import { HistoryPage } from '@/features/history'
 import { HomePage } from '@/features/home'
 import { NotificationsPage } from '@/features/notifications'
-import { JoinPage, MatchmakingPage, RoomChatPage, RoomPage } from '@/features/play'
+import { JoinPage, MatchmakingPage, QuickMatchPage, RoomChatPage, RoomPage } from '@/features/play'
 import { PlayerPage, ReportPlayerPage } from '@/features/player'
 import { PremiumRoute } from '@/features/premium'
 import { CollectionPage, PlayedTopicsPage, ProfilePage, TitlesPage } from '@/features/profile'
@@ -98,6 +98,7 @@ export const router = createBrowserRouter([
               },
               { path: '/games/:gameId', element: <DuelPage /> },
               { path: '/rooms/:roomId', element: <RoomPage />, children: [{ path: 'chat', element: <RoomChatPage /> }] },
+              { path: '/quick-match', element: <QuickMatchPage /> },
               { path: '/play', element: <MatchmakingPage /> },
               { path: '/premium', element: <PremiumRoute /> },
               { path: '/notifications', element: <NotificationsPage /> },

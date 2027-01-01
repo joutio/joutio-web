@@ -3,7 +3,7 @@ import { cn } from '../lib/cn'
 import { useBannerPresence, useGlobalBanner } from '../molecules/banner'
 import { BarBackButton } from '../atoms/bar-button'
 import { useT } from '@/lib/i18n'
-import { FLOATING_WITHOUT_NAV, FloatingSlot } from '../atoms/floating-slot'
+import { FLOATING_ABOVE_ACTION, FLOATING_WITHOUT_NAV, FloatingSlot } from '../atoms/floating-slot'
 import { MorphingHeader, type HeaderSearch } from '../organisms/morphing-header'
 import { BottomBar, ScreenFrame } from './screen-frame'
 
@@ -75,7 +75,7 @@ export function Screen({ title, subtitle, badge, back, onBack, actions, search, 
       {banner && <div className="pointer-events-auto relative z-[12] flex-none">{banner}</div>}
       <div className={cn('relative flex min-h-0 flex-1 flex-col', banner && 'jo-under-banner')}>
         <div className="relative z-[11] flex-none pt-[var(--jo-safe-top,0px)]">{bar}</div>
-        <main ref={attach} className={cn('jo-no-scrollbar min-h-0 flex-1 overflow-y-auto', !bottomNav && !bottomBar && 'pb-[var(--jo-safe-bottom,0px)]', floating && (!bottomNav && !bottomBar ? 'pb-[calc(var(--jo-safe-bottom,0px)+161px)] jo-regular:pb-[calc(var(--jo-safe-bottom,0px)+80px)]' : 'pb-20'))}>
+        <main ref={attach} className={cn('jo-no-scrollbar min-h-0 flex-1 overflow-y-auto', !bottomBar && (bottomNav ? 'pb-[var(--jo-nav-overlap)]' : 'pb-[var(--jo-safe-bottom,0px)]'), floating && (!bottomNav && !bottomBar ? 'pb-[calc(var(--jo-safe-bottom,0px)+161px)] jo-regular:pb-[calc(var(--jo-safe-bottom,0px)+80px)]' : bottomNav ? 'pb-[calc(var(--jo-nav-overlap)+104px)] jo-regular:pb-20' : 'pb-20'))}>
           {intro === undefined && sticky === undefined ? (
             children
           ) : (
@@ -89,7 +89,7 @@ export function Screen({ title, subtitle, badge, back, onBack, actions, search, 
         </main>
       </div>
       <div className="relative z-10 h-0 flex-none">
-        <FloatingSlot className={cn('right-4', !bottomNav && !bottomBar ? FLOATING_WITHOUT_NAV : 'bottom-4')}>{floating}</FloatingSlot>
+        <FloatingSlot className={cn('right-4', !bottomNav && !bottomBar ? FLOATING_WITHOUT_NAV : bottomNav ? FLOATING_ABOVE_ACTION : 'bottom-4')}>{floating}</FloatingSlot>
       </div>
       {bottomBar && <BottomBar safeArea={!bottomNav}>{bottomBar}</BottomBar>}
     </ScreenFrame>

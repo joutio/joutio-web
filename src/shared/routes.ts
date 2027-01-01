@@ -87,6 +87,8 @@ export const ROUTES = {
   /** Le chat de partie, posé sur le salon puis sur le résultat. */
   roomChat: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}/chat`,
   resultChat: (gameId: string) => `/games/${encodeURIComponent(gameId)}/result/chat`,
+  /** Jouer : les joueurs qui cherchent, ouvert par l'éclair de la barre. */
+  quickMatch: '/quick-match',
   /** Matchmaking (`web.md` § 2 : `/play`), la recherche en paramètre. */
   play: (matchmakingId: string) => `/play?matchmaking=${encodeURIComponent(matchmakingId)}`,
   /** Duel abandonné avant de commencer (`matchmaking.md`) : la raison se lit sur son salon. */

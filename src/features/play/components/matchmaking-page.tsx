@@ -1,50 +1,33 @@
-import { countryName, countryPosition } from '@joutio/client/core/geo'
-import { duelAbortOf, duelSidesOf, searchSecondsLeftOf, searchSecondsOf, useCancelRoom, useCreateMatchmaking, useCreateRoom, useMatchmakingScreen, useDuelScreen, useRoomScreen, useSearchStart, useSearchStop } from '@joutio/client/game'
-import type { TopicItem } from '@joutio/client/topics'
-import { CheckCircleIcon, RobotIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  duelAbortOf,
+  duelSidesOf,
+  searchSecondsLeftOf,
+  searchSecondsOf,
+  useCancelRoom,
+  useCreateMatchmaking,
+  useCreateRoom,
+  useMatchmakingScreen,
+  useDuelScreen,
+  useRoomScreen,
+  useSearchStart,
+  useSearchStop,
+} from '@joutio/client/game'
+import { MagnifyingGlassIcon, RobotIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useLanguageStore, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import { useServerClock, useServerNow } from '@/lib/realtime'
 import { selectUserId, useSessionStore } from '@/lib/session'
-import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
-import { tierOf } from '@/shared/tier'
-import { Avatar, Button, cn, CountdownButton, EmptyState, MatchmakingMap, PlayerName, tokens, TopicChip } from '@/ui'
+import { Button, EmptyState } from '@/ui'
 import { useBotDifficulty, useBotRoomError } from '../hooks/use-play'
 import { useSearchPlayers } from '../lib/search-players'
 import { BotLevelSheet } from './bot-level-sheet'
 import { DuelSheet } from './duel-sheet'
+import { MatchmakingStage, StagePanel } from './matchmaking-stage'
 import { toastError } from '@/shared/error'
 import { useRevealSearch, useSearchTransition } from '../lib/search-transition'
 import { useVersusTransition } from '@/features/duel'
-
-/** Carte de l'adversaire trouvé avant le face-à-face : le temps de la lire, et d'annuler la partie. */
-const FOUND_MS = 3000
-
-/** Panneau bas d'un état, sur toute la largeur. */
-const PANEL = 'absolute inset-x-4 bottom-[calc(var(--jo-safe-bottom,0px)+16px)]'
-/** Panneau des états à bouton Annuler (recherche, adversaire trouvé) : loin du bord, et au même endroit. */
-const PANEL_RAISED = 'absolute inset-x-4 bottom-[calc(var(--jo-safe-bottom,0px)+40px)]'
-
-/** Mode et sujet de la partie, en haut : toutes les actions sont en bas, à portée de pouce. Sans `topic`, le panneau de l'état dit déjà le sujet, et monte jusque-là. */
-function Chrome({ topic }: { topic?: TopicItem }) {
-  const t = useT()
-  return (
-    <div className="absolute inset-x-4 top-[calc(var(--jo-safe-top,0px)+12px)] grid grid-cols-1 justify-items-center gap-2">
-      <span className="jo-type-caption rounded-jo-full bg-jo-glass px-3 py-1 font-semibold text-jo-muted">{t('mm.ranked')}</span>
-      {topic && <TopicChip glass topic={topic.name} category={topic.category} pictogram={topic.pictogramUrl ?? undefined} official={topic.official} />}
-    </div>
-  )
-}
-
-function Dark({ children }: { children: ReactNode }) {
-  return (
-    <div className="relative h-full overflow-hidden bg-jo-bg text-jo-text">
-      {children}
-    </div>
-  )
-}
 
 /**
  * L'entraînement à la place de la recherche : `stop` l'arrête d'abord (`false` : un adversaire est trouvé, rien ne
@@ -71,7 +54,9 @@ function useTrainingInstead() {
       setStarting(true)
       try {
         if (!(await stop()) || !mounted.current) return setStarting(false)
-        const { roomId } = await create.mutateAsync({ body: { topicId, type: 'BOT', difficulty } })
+        const { roomId } = await create.mutateAsync({
+          body: { topicId, type: 'BOT', difficulty },
+        })
         if (mounted.current) startFromRoom(roomId, { replace: true })
         else cancel.mutate({ path: { roomId } })
       } catch (error) {
@@ -119,21 +104,35 @@ function AbortedDuel({ roomId }: { roomId: string }) {
   const reason = (room && (!gameId || duel.data || duel.isError)) || isError ? duelAbortOf(room?.state, duel.data?.state) : null
   const topic = room?.topic
   const opponent = room ? duelSidesOf(room, playerId)?.opponent : null
-  const content = reason && {
-    ABSENT: { title: t('mm.abortAbsent', { name: opponent?.player.pseudonym ?? t('topic.opponent') }), description: t('mm.abortAbsentText') },
-    CANCELLED: { title: t('mm.abortCancelled'), description: t('mm.abortCancelledText') },
-    UNAVAILABLE: { title: t('mm.abortFailed'), description: t('mm.withdrawnText', { topic: topic?.name ?? '' }) },
-    FAILED: { title: t('mm.abortFailed'), description: t('mm.abortFailedText') },
-  }[reason]
+  const content =
+    reason &&
+    {
+      ABSENT: {
+        title: t('mm.abortAbsent', {
+          name: opponent?.player.pseudonym ?? t('topic.opponent'),
+        }),
+        description: t('mm.abortAbsentText'),
+      },
+      CANCELLED: {
+        title: t('mm.abortCancelled'),
+        description: t('mm.abortCancelledText'),
+      },
+      UNAVAILABLE: {
+        title: t('mm.abortFailed'),
+        description: t('mm.withdrawnText', { topic: topic?.name ?? '' }),
+      },
+      FAILED: {
+        title: t('mm.abortFailed'),
+        description: t('mm.abortFailedText'),
+      },
+    }[reason]
   // Sujet indisponible : rejouer dessus échouerait encore.
   const again = reason === 'UNAVAILABLE' ? undefined : topic
 
   return (
-    <Dark>
-      <MatchmakingMap pins={[]} />
-      <Chrome />
+    <MatchmakingStage>
       {content && (
-        <div className={cn(PANEL, 'rounded-jo-xl bg-jo-surface ring-1 ring-jo-border')}>
+        <StagePanel>
           <EmptyState
             icon={WarningCircleIcon}
             {...content}
@@ -149,7 +148,10 @@ function AbortedDuel({ roomId }: { roomId: string }) {
                         restart.mutate(
                           { body: { topicId: again.topicId } },
                           {
-                            onSuccess: (next) => void navigate(ROUTES.play(next.matchmakingId), { replace: true }),
+                            onSuccess: (next) =>
+                              void navigate(ROUTES.play(next.matchmakingId), {
+                                replace: true,
+                              }),
                             onError: (error) => toastError(error, t('play.matchmakingError')),
                           },
                         )
@@ -169,7 +171,7 @@ function AbortedDuel({ roomId }: { roomId: string }) {
             }
             className="py-6"
           />
-        </div>
+        </StagePanel>
       )}
       {again && (
         <BotLevelSheet
@@ -182,13 +184,12 @@ function AbortedDuel({ roomId }: { roomId: string }) {
           }}
         />
       )}
-    </Dark>
+    </MatchmakingStage>
   )
 }
 
 function Search({ matchmakingId }: { matchmakingId: string }) {
   const t = useT()
-  const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   useServerClock()
   const search = useMatchmakingScreen(matchmakingId)
@@ -210,48 +211,32 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
   const [friendOpen, setFriendOpen] = useState(false)
   const [levelOpen, setLevelOpen] = useState(false)
 
-  const opponent = screen?.opponent ?? null
-  const opponentName = opponent?.player.pseudonym ?? t('topic.opponent')
-  const opponentAvatar = usePlayerAvatar(opponent?.player)
-  const tier = opponent?.rating == null ? undefined : tierOf(opponent.rating)
-  const meta = [
-    tier ? tokens.tier[tier].label : undefined,
-    opponent?.rating == null ? undefined : String(opponent.rating),
-    opponent?.country ? countryName(opponent.country, language) : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
   const back = useBack()
 
-  // La carte file vers l'adversaire : il est présenté à l'arrivée, et le temps pour annuler part une fois l'épingle posée.
-  // Pendant le trajet, ou le temps que l'entraînement se prépare, le décompte reste où il en était.
   const found = status === 'COMPLETED'
-  const [arrivedFor, setArrivedFor] = useState<string | null>(null)
-  const presented = found && arrivedFor === matchmakingId
-  const [pinnedFor, setPinnedFor] = useState<string | null>(null)
-  const settled = presented && pinnedFor === matchmakingId
   const [lastSeconds, setLastSeconds] = useState<number | null>(null)
+  // Pendant le trajet vers l'adversaire, ou le temps que l'entraînement se prépare, le décompte reste où il en était.
   const running = status === 'PREPARING' || status === 'SEARCHING'
   if (running && seconds !== lastSeconds) setLastSeconds(seconds)
   const shownSeconds = running ? seconds : lastSeconds
   // La feuille du niveau est ouverte par-dessus la recherche : un adversaire trouvé la referme.
   if (found && levelOpen) setLevelOpen(false)
 
-  // Adversaire posé : un temps sur sa carte, puis le face-à-face, qui se ferme sur elle. La partie annulée, il ne vient pas.
   const startFromRoom = useVersusTransition((versus) => versus.startFromRoom)
   const cancelRoom = useCancelRoom()
   const cancelling = cancelRoom.isPending || cancelRoom.isSuccess
-  useEffect(() => {
-    if (!settled || !roomId || cancelling) return
-    const timer = window.setTimeout(() => startFromRoom(roomId, { replace: true }), FOUND_MS)
-    return () => window.clearTimeout(timer)
-  }, [settled, roomId, cancelling, startFromRoom])
   const cancelMatch = () => {
-    if (roomId) cancelRoom.mutate({ path: { roomId } }, { onSuccess: back, onError: (error) => toastError(error, t('mm.cancelMatchFailed')) })
+    if (roomId)
+      cancelRoom.mutate(
+        { path: { roomId } },
+        {
+          onSuccess: back,
+          onError: (error) => toastError(error, t('mm.cancelMatchFailed')),
+        },
+      )
   }
 
-  const retry = (topicId: string) =>
+  const retry = (topicId: string | null) =>
     restart.mutate(
       { body: { topicId } },
       {
@@ -262,7 +247,7 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
 
   // Ticket disparu : « Réessayer » en crée un autre ; sujet retiré : il n'y a plus rien à réessayer.
   const failure = status === 'PREPARING' ? start.failure : null
-  const again = failure === 'GONE' && topic ? () => retry(topic.topicId) : start.retry
+  const again = failure === 'GONE' && screen ? () => retry(topic?.topicId ?? null) : start.retry
   const retrying = failure === 'GONE' ? restart.isPending : start.retrying
   // Recherche arrêtée pour s'entraîner : elle reste à l'écran jusqu'au face-à-face.
   const searching = (running && !failure) || (status === 'CANCELLED' && training.isPending)
@@ -270,63 +255,46 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
 
   // Recherche puis adversaire trouvé : la même carte, qui file de l'endroit où elle en est vers lui.
   return (
-    <Dark>
-      <MatchmakingMap
-        state={found ? 'found' : 'search'}
-        pins={scene ? players.pins : []}
-        opponent={found ? { name: opponentName, src: opponentAvatar, ...countryPosition(opponent?.country), label: opponent?.player.pseudonym } : undefined}
-        onArrive={() => setArrivedFor(matchmakingId)}
-        onPinned={() => setPinnedFor(matchmakingId)}
-      />
-      <Chrome topic={scene ? topic : undefined} />
-      {/* Même hauteur dans les deux états : le bouton Annuler ne bouge pas. */}
-      {scene && (
-        <div className={cn(PANEL_RAISED, 'grid grid-cols-1 justify-items-center gap-3 text-center')}>
-          {presented ? (
-            <>
-              <div className="jo-found-card grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-jo-lg bg-jo-surface p-4 text-left ring-1 ring-jo-border">
-                <Avatar name={opponentName} src={opponentAvatar} tier={tier} size="lg" />
-                <div className="grid min-w-0">
-                  <span className="jo-type-caption font-semibold text-jo-correct">{t('mm.found')}</span>
-                  <PlayerName name={opponentName} premium={opponent?.player.premium === true} className="jo-type-headline" />
-                  <span className="jo-type-caption text-jo-muted">{meta}</span>
-                </div>
-                <CheckCircleIcon size={30} weight="fill" className="text-jo-correct" aria-hidden />
-              </div>
-              <div className="relative z-10 w-full rounded-jo-sm bg-jo-bg">
-                <CountdownButton countdown={FOUND_MS} running={settled} variant="tinted" tone="destructive" size="L" full loading={cancelling} onClick={cancelMatch}>
-                  {t('mm.cancelMatch')}
-                </CountdownButton>
-              </div>
-            </>
-          ) : (
-            <>
-              <span className="jo-type-callout inline-flex h-11.5 items-center gap-3 rounded-jo-full bg-jo-accent px-4 font-semibold text-jo-on-accent">
-                {t(shownSeconds === null ? 'mm.preparing' : 'mm.searching')}
-                {shownSeconds !== null && (
-                  <span role="timer" className="font-mono">
-                    {shownSeconds} s
-                  </span>
-                )}
-              </span>
-              {/* Au-dessus de la carte qui monte, et opaques : elle passe dessous sans gêner l'appui. */}
+    <MatchmakingStage
+      topic={scene ? topic : undefined}
+      pins={scene ? players.pins : []}
+      found={found}
+      opponent={screen?.opponent}
+      cancelling={cancelling}
+      onCancelMatch={cancelMatch}
+      // Un temps sur la carte de l'adversaire, puis le face-à-face, qui se ferme sur elle.
+      onSettled={() => roomId && startFromRoom(roomId, { replace: true })}
+      searching={
+        scene && (
+          <>
+            <span className="jo-type-callout inline-flex h-11.5 items-center gap-3 rounded-jo-full bg-jo-accent px-4 font-semibold text-jo-on-accent">
+              {t(shownSeconds === null ? 'mm.preparing' : 'mm.searching')}
+              {shownSeconds !== null && (
+                <span role="timer" className="font-mono">
+                  {shownSeconds} s
+                </span>
+              )}
+            </span>
+            {/* Au-dessus de la carte qui monte, et opaques : elle passe dessous sans gêner l'appui. S'entraîner demande un sujet. */}
+            {topic !== null && (
               <div className="relative z-10 w-full rounded-jo-sm bg-jo-bg">
                 <Button variant="tinted" size="L" full icon={RobotIcon} loading={training.isPending} disabled={found || !topic} onClick={() => setLevelOpen(true)}>
                   {t('play.modeTraining')}
                 </Button>
               </div>
-              {/* Adversaire déjà apparié, carte encore en route : annuler, c'est annuler la partie. */}
-              <div className="relative z-10 w-full rounded-jo-sm bg-jo-bg">
-                <Button variant="tinted" tone="destructive" size="L" full loading={found && cancelling} onClick={found ? cancelMatch : back}>
-                  {t('mm.cancel')}
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+            )}
+            {/* Adversaire déjà apparié, carte encore en route : annuler, c'est annuler la partie. */}
+            <div className="relative z-10 w-full rounded-jo-sm bg-jo-bg">
+              <Button variant="tinted" tone="destructive" size="L" full loading={found && cancelling} onClick={found ? cancelMatch : back}>
+                {t('mm.cancel')}
+              </Button>
+            </div>
+          </>
+        )
+      }
+    >
       {failure && (
-        <div className={cn(PANEL, 'rounded-jo-xl bg-jo-surface ring-1 ring-jo-border')}>
+        <StagePanel>
           <EmptyState
             icon={WarningCircleIcon}
             title={t('mm.startFailed')}
@@ -345,26 +313,37 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
             }
             className="py-6"
           />
-        </div>
+        </StagePanel>
       )}
       {!scene && !failure && (
-        <div className={cn(PANEL, 'rounded-jo-xl bg-jo-surface ring-1 ring-jo-border')}>
+        <StagePanel>
           <EmptyState
-            icon={RobotIcon}
+            icon={topic ? RobotIcon : MagnifyingGlassIcon}
             title={t('mm.noneTitle')}
-            description={t('mm.noneText', { topic: topic?.name ?? '', seconds: duration ?? 0 })}
+            description={
+              topic
+                ? t('mm.noneText', {
+                    topic: topic.name,
+                    seconds: duration ?? 0,
+                  })
+                : t('mm.noneRandomText', { seconds: duration ?? 0 })
+            }
             action={
-              topic && (
+              screen && (
                 <div className="grid gap-2">
-                  <Button full size="L" icon={RobotIcon} loading={training.isPending} onClick={() => setLevelOpen(true)}>
-                    {t('mm.train')}
-                  </Button>
-                  <Button variant="tinted" full loading={restart.isPending} onClick={() => retry(topic.topicId)}>
+                  {topic && (
+                    <Button full size="L" icon={RobotIcon} loading={training.isPending} onClick={() => setLevelOpen(true)}>
+                      {t('mm.train')}
+                    </Button>
+                  )}
+                  <Button variant={topic ? 'tinted' : 'filled'} size={topic ? 'M' : 'L'} full loading={restart.isPending} onClick={() => retry(topic?.topicId ?? null)}>
                     {t('mm.retry')}
                   </Button>
-                  <Button variant="gray" tone="neutral" full onClick={() => setFriendOpen(true)}>
-                    {t('mm.friend')}
-                  </Button>
+                  {topic && (
+                    <Button variant="gray" tone="neutral" full onClick={() => setFriendOpen(true)}>
+                      {t('mm.friend')}
+                    </Button>
+                  )}
                   <Button variant="plain" tone="neutral" full onClick={back}>
                     {t('play.close')}
                   </Button>
@@ -373,7 +352,7 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
             }
             className="py-6"
           />
-        </div>
+        </StagePanel>
       )}
       {topic && <DuelSheet open={friendOpen} onClose={() => setFriendOpen(false)} topic={topic} startStep="player" direct />}
       {topic && (
@@ -387,6 +366,6 @@ function Search({ matchmakingId }: { matchmakingId: string }) {
           }}
         />
       )}
-    </Dark>
+    </MatchmakingStage>
   )
 }

@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useT } from '@/lib/i18n'
 import { feedFooterProps } from '@/shared/paging'
 import { useDebounced } from '@/shared/use-debounced'
-import { Button, EmptyState, FeedFooter, MobileSheet, SearchField, SheetDeferred, Skeleton, TopicRow } from '@/ui'
+import { Button, EmptyState, FeedFooter, MobileSheet, RandomTopicRow, SearchField, SheetDeferred, Skeleton, TopicRow } from '@/ui'
 import { errorText } from '@/shared/error'
 
 export type TopicPickerSheetProps = {
@@ -16,6 +16,8 @@ export type TopicPickerSheetProps = {
   /** Envoi en cours : les lignes ne répondent plus. */
   busy?: boolean
   onPick: (topic: TopicItem) => void
+  /** « Sujet au hasard » en tête, tant que rien n'est cherché. */
+  onRandom?: () => void
 }
 
 /**
@@ -23,7 +25,7 @@ export type TopicPickerSheetProps = {
  * (écran Sujets) et `FeedFooter`. Partagée par « Défier un joueur » et « Créer un salon privé ». La recherche se vide à
  * chaque ouverture ; le catalogue n'est lu que feuille ouverte.
  */
-export function TopicPickerSheet({ open, onClose, title, subtitle, busy = false, onPick }: TopicPickerSheetProps) {
+export function TopicPickerSheet({ open, onClose, title, subtitle, busy = false, onPick, onRandom }: TopicPickerSheetProps) {
   const t = useT()
   const [query, setQuery] = useState('')
   const [wasOpen, setWasOpen] = useState(open)
@@ -40,7 +42,7 @@ export function TopicPickerSheet({ open, onClose, title, subtitle, busy = false,
         </div>
         {open && (
           <SheetDeferred fallback={<TopicSkeletons />}>
-            <TopicList search={search} busy={busy} onPick={onPick} />
+            <TopicList search={search} busy={busy} onPick={onPick} onRandom={search === '' ? onRandom : undefined} />
           </SheetDeferred>
         )}
       </div>
@@ -59,7 +61,7 @@ function TopicSkeletons() {
   )
 }
 
-function TopicList({ search, busy, onPick }: { search: string; busy: boolean; onPick: (topic: TopicItem) => void }) {
+function TopicList({ search, busy, onPick, onRandom }: { search: string; busy: boolean; onPick: (topic: TopicItem) => void; onRandom?: () => void }) {
   const t = useT()
   const [picked, setPicked] = useState<string>()
   const topics = useTopicsScreen({ q: search || undefined })
@@ -82,6 +84,7 @@ function TopicList({ search, busy, onPick }: { search: string; busy: boolean; on
   return (
     <>
       <div className="overflow-hidden rounded-jo-lg bg-jo-raised">
+        {onRandom && <RandomTopicRow disabled={busy} onClick={onRandom} />}
         {list.map((topic, index) => (
           <TopicRow
             key={topic.topicId}

@@ -113,7 +113,8 @@ export function useStartTraining({ replace = false }: LaunchOptions = {}) {
 
 /**
  * « Défier le monde » : la recherche est créée, puis son écran s'ouvre et la démarre. Depuis la fiche sujet (`intro`), `SearchIntro`
- * couvre l'attente : la feuille se ferme tout de suite, et un échec rouvre les volets sur la fiche avec un toast.
+ * couvre l'attente : la feuille se ferme tout de suite, et un échec rouvre les volets sur la fiche avec un toast. Sans sujet
+ * (`null`), il est tiré au hasard avec l'adversaire.
  */
 export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
   const navigate = useNavigate()
@@ -122,7 +123,7 @@ export function useStartMatchmaking({ replace = false }: LaunchOptions = {}) {
   const transition = useSearchTransition()
   return {
     isPending: start.isPending,
-    start: (topicId: string, { intro, ...then }: Then & { intro?: boolean } = {}) => {
+    start: (topicId: string | null, { intro, ...then }: Then & { intro?: boolean } = {}) => {
       const launch = () =>
         // `mutateAsync` : la suite est jouée même si la fiche a été quittée entre-temps.
         void start.mutateAsync({ body: { topicId } }).then(

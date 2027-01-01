@@ -85,6 +85,7 @@ Routes notables :
 - `/login` (alias qui relance la connexion) et `/callback` ;
 - `/me/edit`, et `/me/edit/avatar` posé au-dessus (le brouillon reste monté, l'avatar s'enregistre avec le reste) ;
 - `/social/challenges` : tous les défis reçus, triés et paginés, poussés depuis l'onglet Défis ;
+- `/quick-match` : Jouer, ouvert par l'éclair de la barre ;
 - `/search` : recherche globale, ouverte par l'Accueil ou par la recherche de Sujets ou de Social (`?q=`, `state: { from }`) ;
 - `/me/settings[/{account,privacy,notifications,game,help}]`, `/me/settings/privacy/blocked`, `/me/settings/help/bug` (signaler un bug) ;
 - `/join/:roomId` ;
@@ -160,6 +161,9 @@ Routes notables :
   l'annonce de la manche 1 (`release` ; `handOver` par l'arène seulement si elle arrive en retard) ; adversaire absent ou échec, il s'ouvre sur
   « Duel abandonné » (`/play?room=`), qui lit la raison sur le salon (`duelAbortOf`, sur la partie s'il y en a une).
   Contre le robot (fiche, résultat, « S'entraîner » pendant ou après une recherche, que `useSearchStop` annule d'abord), même chemin : `startFromRoom`.
+- **Jouer** (`quick-match-page`, `/quick-match`) : ceux qui cherchent (`useSearchesScreen`) en cartes (`useSeekerDeck`, `SwipeDeck`). Une carte choisie montre l'adversaire trouvé sur la même page
+  (`MatchmakingStage`, la scène partagée avec la recherche), puis `startFromRoom`. L'éclair de `BottomNav` (`action`) suit `useSomeoneSearching`, lu par `TabNav`. Sujet `null` : au hasard, sans
+  entraînement ni défi. La page descend de `--jo-nav-overlap` derrière la barre ; `Screen` et `ParallaxScreen` rendent cette hauteur en fin de contenu.
 - **Départ d'un duel** : même chemin depuis un salon visible (défi, lien partagé). `useRoomDuel`, et l'arène après un
   rechargement (`useDuelReady`), disent le joueur prêt une fois le « VS » en place, le duel lu et la première image
   chargée (`loadImage`) ; partie annulée faute de préparation (`PLAYERS_NOT_READY`) : « Duel abandonné ».

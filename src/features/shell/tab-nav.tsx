@@ -1,7 +1,7 @@
 import { useSessionScreen } from '@joutio/client/account'
-import { useShellScreen } from '@joutio/client/home'
+import { useShellScreen, useSomeoneSearching } from '@joutio/client/home'
 import { moderationWaiting, useModerationHomeScreen } from '@joutio/client/moderation'
-import { GavelIcon, GearSixIcon } from '@phosphor-icons/react'
+import { GavelIcon, GearSixIcon, LightningIcon } from '@phosphor-icons/react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
@@ -21,7 +21,7 @@ function StaffNav(props: TabNavProps) {
 
 /**
  * Navigation de l'app : la barre du bas sur téléphone, le rail en largeur « regular », avec Modération (staff) et Réglages en
- * bas (`navigation.md` § BottomNav). Une URL par onglet : le toucher ouvre sa racine, y compris l'onglet actif depuis une page
+ * bas, et l'éclair au milieu, allumé quand quelqu'un cherche un adversaire (`navigation.md` § BottomNav). Une URL par onglet : le toucher ouvre sa racine, y compris l'onglet actif depuis une page
  * poussée ; à la racine, il appelle `onReselect` (remonter en haut).
  */
 export function TabNav(props: TabNavProps) {
@@ -34,6 +34,7 @@ function Nav({ active, onReselect, staff = false, reports }: TabNavProps & { sta
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const regular = useRegular()
+  const searching = useSomeoneSearching()
   // Pastilles des onglets Accueil (modération des sujets) et Social (défis reçus et acceptés) : ce qui y attend le joueur, servi par la coque.
   const shell = useShellScreen().data
   const badges: Partial<Record<TabKey, number>> = { home: shell?.moderationBadge, social: shell?.challengesBadge }
@@ -47,6 +48,7 @@ function Nav({ active, onReselect, staff = false, reports }: TabNavProps & { sta
       items={TABS.map((item) => ({ key: item.key, label: t(item.label), icon: item.icon, badge: badges[item.key], reports: item.key === 'profile' && !regular ? reports : undefined }))}
       railItems={railItems}
       active={!regular && (active === 'settings' || active === 'moderation') ? 'profile' : active}
+      action={{ label: t('nav.play'), icon: LightningIcon, live: searching, description: t(searching ? 'nav.playSearching' : 'nav.play'), onClick: () => void navigate(ROUTES.quickMatch) }}
       onChange={(key) => (pathname === paths[key] ? onReselect?.() : void navigate(paths[key]))}
     />
   )

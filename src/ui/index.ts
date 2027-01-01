@@ -130,6 +130,8 @@ export * from './organisms/detent-sheet.tsx'
 export * from './molecules/answer-editor-row.tsx'
 export * from './organisms/moderation-card.tsx'
 export * from './atoms/topic-visual'
+export * from './atoms/random-topic-visual.tsx'
+export * from './molecules/random-topic.tsx'
 // Jouer : les joueurs qui cherchent, en cartes.
 export * from './atoms/timer-ring.tsx'
 export * from './molecules/seeker-card.tsx'

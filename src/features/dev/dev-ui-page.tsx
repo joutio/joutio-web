@@ -1,4 +1,4 @@
-import { BellIcon, GearSixIcon, HourglassIcon, MagnifyingGlassIcon, PlusIcon, SparkleIcon, TrashIcon } from '@phosphor-icons/react'
+import { BellIcon, GearSixIcon, HourglassIcon, LightningIcon, MagnifyingGlassIcon, PlusIcon, SparkleIcon, TrashIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useThemeStore } from '@/lib/theme'
 import {
@@ -63,7 +63,7 @@ export function DevUiPage() {
     <Screen
       title="Socle"
       actions={<BarButton icon={BellIcon} label="Notifications" badge={3} />}
-      bottomNav={<BottomNav items={TABS.map((item) => ({ key: item.key, label: item.key, icon: item.icon, badge: item.key === 'social' ? 2 : undefined }))} active={tab} onChange={setTab} />}
+      bottomNav={<BottomNav items={TABS.map((item) => ({ key: item.key, label: item.key, icon: item.icon, badge: item.key === 'social' ? 2 : undefined }))} active={tab} action={{ label: 'Jouer', icon: LightningIcon, live: toggle, description: 'Jouer' }} onChange={setTab} />}
       overlay={
         <>
           <MobileSheet open={sheet} onClose={() => setSheet(false)} title="Feuille" subtitle="Échap, scrim ou bouton">
