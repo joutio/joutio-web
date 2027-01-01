@@ -1,5 +1,5 @@
 import type { MatchItem } from '@joutio/client/game'
-import { titleLabel, type LeaderboardRowItem, type MasteryItem, type TopicTitleItem } from '@joutio/client/topics'
+import { rankBeyond, titleLabel, type LeaderboardRowItem, type MasteryItem, type TopicTitleItem } from '@joutio/client/topics'
 import { SwordIcon, TrophyIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
@@ -7,12 +7,9 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { finishedMatches, groupByDay, matchOutcome, matchScore } from '@/shared/match'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, ListRow, MatchRow, PlayerRow, Podium, SectionHeader, TitleRow } from '@/ui'
+import { Button, EmptyState, ListRow, MatchRow, PlayerRow, Podium, RankingGap, SectionHeader, TitleRow } from '@/ui'
 import { useWearTitle } from '../hooks/use-topic'
 import { dayLabel, formatNumber } from '../lib/format'
-
-/** Rang à partir duquel la ligne du joueur passe en barre fixe (hors du top 10). */
-export const BOARD_TOP = 10
 
 /** Onglet Parties : mes 10 dernières parties du sujet (`TopicScreen.recentGames`), groupées par jour. */
 export function GamesTab({ topicId, games }: { topicId: string; games: readonly MatchItem[] }) {
@@ -69,31 +66,8 @@ export function GamesTab({ topicId, games }: { topicId: string; games: readonly 
   )
 }
 
-/** Ligne du joueur connecté, en barre fixe quand il est hors du top 10. */
-export function MyBoardRow({ entry }: { entry: LeaderboardRowItem }) {
-  const t = useT()
-  const language = useLanguageStore((state) => state.language)
-  const src = usePlayerAvatar(entry.player)
-  const identity = usePlayerIdentity()
-  return (
-    <div className="-mx-4 -my-2">
-      <PlayerRow
-        highlight
-        last
-        rank={entry.rank}
-        name={entry.player.pseudonym}
-        premium={entry.player.premium}
-        onClick={identity.open(entry.player.playerId)}
-        src={src}
-        sub={t('topic.totalXp', { xp: formatNumber(entry.xp, language) })}
-        trail={formatNumber(entry.xp, language)}
-      />
-    </div>
-  )
-}
-
 /** Une ligne de classement : ouvre la fiche du joueur (la mienne : le Profil). */
-export function BoardRow({ entry, highlight, last }: { entry: LeaderboardRowItem; highlight: boolean; last: boolean }) {
+function BoardRow({ entry, highlight, last }: { entry: LeaderboardRowItem; highlight: boolean; last: boolean }) {
   const language = useLanguageStore((state) => state.language)
   const src = usePlayerAvatar(entry.player)
   const identity = usePlayerIdentity()
@@ -111,8 +85,31 @@ export function BoardRow({ entry, highlight, last }: { entry: LeaderboardRowItem
   )
 }
 
+/**
+ * Un classement : podium, rangs suivants, et le joueur connecté, à sa place ou, classé plus loin, en dernière ligne après « … »
+ * (`RankingList` du lab). Sur le podium, il n'est pas répété.
+ */
+export function Board({ rows, me }: { rows: readonly LeaderboardRowItem[]; me: LeaderboardRowItem | null }) {
+  const rest = rows.slice(3)
+  const beyond = rankBeyond(rows, me)
+  return (
+    <>
+      <BoardPodium entries={rows} />
+      {rest.length > 0 && (
+        <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
+          {rest.map((entry, index) => (
+            <BoardRow key={entry.player.playerId} entry={entry} highlight={entry.player.playerId === me?.player.playerId} last={index === rest.length - 1 && !beyond} />
+          ))}
+          {beyond?.skipped && <RankingGap {...beyond.skipped} />}
+          {beyond && <BoardRow entry={beyond.me} highlight last />}
+        </div>
+      )}
+    </>
+  )
+}
+
 /** Podium des trois premiers d'un classement, chacun avec son avatar. */
-export function BoardPodium({ entries }: { entries: readonly LeaderboardRowItem[] }) {
+function BoardPodium({ entries }: { entries: readonly LeaderboardRowItem[] }) {
   const language = useLanguageStore((state) => state.language)
   const identity = usePlayerIdentity()
   const [first, second, third] = entries
@@ -130,11 +127,10 @@ export function BoardPodium({ entries }: { entries: readonly LeaderboardRowItem[
   )
 }
 
-/** Onglet Classement : Top 10 depuis toujours (`TopicScreen.leaderboard`), podium puis rangs 4 à 10. */
+/** Onglet Classement : Top 10 depuis toujours (`TopicScreen.leaderboard`), podium, rangs 4 à 10, puis le joueur s'il est plus loin. */
 export function BoardTab({ topicId, rows, me }: { topicId: string; rows: readonly LeaderboardRowItem[]; me: LeaderboardRowItem | null }) {
   const t = useT()
   const navigate = useNavigate()
-  const rest = rows.slice(3)
   return (
     <div className="grid gap-3 px-4">
       <SectionHeader
@@ -149,16 +145,7 @@ export function BoardTab({ topicId, rows, me }: { topicId: string; rows: readonl
       {rows.length === 0 ? (
         <EmptyState icon={TrophyIcon} title={t('topic.boardEmptyTitle')} description={t('topic.boardEmptyText')} />
       ) : (
-        <>
-          <BoardPodium entries={rows} />
-          {rest.length > 0 && (
-            <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-              {rest.map((entry, index) => (
-                <BoardRow key={entry.player.playerId} entry={entry} highlight={entry.player.playerId === me?.player.playerId} last={index === rest.length - 1} />
-              ))}
-            </div>
-          )}
-        </>
+        <Board rows={rows} me={me} />
       )}
     </div>
   )

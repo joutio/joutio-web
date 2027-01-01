@@ -13,7 +13,7 @@ vi.mock('@joutio/client/topics', async (original) => ({
   }),
 }))
 vi.mock('../hooks/use-topic', () => ({ useFollowTopic: () => ({ isPending: false, mutate: vi.fn() }) }))
-vi.mock('./topic-tabs', () => ({ BOARD_TOP: 10, BoardTab: () => null, GamesTab: () => null, MyBoardRow: () => null, ProgressTab: () => null }))
+vi.mock('./topic-tabs', () => ({ BoardTab: () => null, GamesTab: () => null, ProgressTab: () => null }))
 vi.mock('@/features/play', () => ({ DuelSheet: () => null }))
 vi.mock('@/features/shell', () => ({ TabNav: () => null }))
 vi.mock('@/features/share', () => ({ useShare: () => vi.fn() }))

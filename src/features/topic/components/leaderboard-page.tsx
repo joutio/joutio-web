@@ -9,7 +9,7 @@ import { feedFooterProps } from '@/shared/paging'
 import { ROUTES } from '@/shared/routes'
 import { Button, EmptyState, FeedFooter, BarButton, ListRow, MobileSheet, RadioGroup, Screen, SectionHeader, Skeleton } from '@/ui'
 import { DEFAULT_BOARD_FILTERS, type BoardFilters } from '../lib/board'
-import { BoardPodium, BoardRow, MyBoardRow } from './topic-tabs'
+import { Board } from './topic-tabs'
 import { errorText } from '@/shared/error'
 
 const PERIODS: readonly { value: LeaderboardPeriod; label: MessageKey }[] = [
@@ -38,8 +38,8 @@ function Options<V extends string>({ title, options, value, onChange }: { title:
 
 /**
  * Tous les classements (`design/specs/screens/classements.md`, lab `/screens/classements?view=compact`) : période et
- * portée en feuille, podium puis rangs 4 et suivants, 20 joueurs par page. Ma ligne est une barre fixe tant que mon
- * rang n'est pas dans la liste affichée, mise en évidence dans la liste ensuite.
+ * portée en feuille, podium puis rangs suivants, 10 joueurs par page pour que ma ligne reste proche : à ma place si mon rang est
+ * affiché, sinon la dernière, après « … ».
  */
 export function LeaderboardPage() {
   const t = useT()
@@ -51,9 +51,6 @@ export function LeaderboardPage() {
   const board = useLeaderboardScreen(topicId, filters)
   const first = board.data?.pages[0]
   const entries = contentOfPages(board.data?.pages, (page) => page.rows)
-  const mine = first?.me ?? null
-  const rest = entries.slice(3)
-  const listed = mine ? entries.some((entry) => entry.player.playerId === mine.player.playerId) : true
   const monthly = filters.period === 'MONTHLY'
   const now = new Date()
   const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
@@ -74,7 +71,7 @@ export function LeaderboardPage() {
   return (
     <Screen
       back={t('history.backTopic')}
-      title={t('topic.allRankings')}
+      title={t('topic.tabBoard')}
       subtitle={first?.topic.name}
       onBack={back}
       actions={
@@ -85,7 +82,6 @@ export function LeaderboardPage() {
           onClick={() => setSheetOpen(true)}
         />
       }
-      bottomBar={mine && !listed ? <MyBoardRow entry={mine} /> : undefined}
       bottomNav={<TabNav active="topics" />}
       overlay={
         <MobileSheet
@@ -134,14 +130,7 @@ export function LeaderboardPage() {
           <EmptyState icon={TrophyIcon} title={t('board.empty')} />
         ) : (
           <>
-            <BoardPodium entries={entries} />
-            {rest.length > 0 && (
-              <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-                {rest.map((entry, index) => (
-                  <BoardRow key={entry.player.playerId} entry={entry} highlight={entry.player.playerId === mine?.player.playerId} last={index === rest.length - 1} />
-                ))}
-              </div>
-            )}
+            <Board rows={entries} me={first?.me ?? null} />
             <FeedFooter
               {...feedFooterProps(board)}
               endLabel={t('board.end')}

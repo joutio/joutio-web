@@ -11,7 +11,7 @@ import { useTabParam } from '@/shared/use-tab-param'
 import { Button, Dialog, EmptyState, BarButton, Segmented, Menu, ParallaxScreen, Pill, ProgressBar, Screen, Skeleton, Stat, TabPanel, tokens } from '@/ui'
 import { useFollowTopic } from '../hooks/use-topic'
 import { formatNumber } from '../lib/format'
-import { BOARD_TOP, BoardTab, GamesTab, MyBoardRow, ProgressTab } from './topic-tabs'
+import { BoardTab, GamesTab, ProgressTab } from './topic-tabs'
 import { errorText } from '@/shared/error'
 
 // MVP : le Mur reste désactivé (`fiche-sujet.md` § 2, 2026-11-07).
@@ -70,8 +70,6 @@ export function TopicPage() {
   const followed = data?.following ?? false
   // Sujet fermé (repassé en brouillon) : les nouveaux départs de partie sont désactivés.
   const playable = data !== undefined && !data.closed
-  const myEntry = data?.me
-  const showMyRow = tab === 'board' && myEntry && myEntry.rank > BOARD_TOP
   const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : void navigate(ROUTES.topics, { replace: true }))
 
   const toggleFollow = () => {
@@ -165,7 +163,6 @@ export function TopicPage() {
           <Segmented tabs label={t('topic.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />
         </div>
       }
-      bottomBar={showMyRow ? <MyBoardRow entry={myEntry} /> : undefined}
       bottomNav={<TabNav active="topics" />}
       overlay={
         <>
