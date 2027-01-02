@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { useBusyScreen } from '@/lib/busy'
 import { Segmented } from '../atoms/segmented'
 import { BottomActions } from './screen-frame'
 import { Screen } from './screen'
@@ -44,7 +43,6 @@ export type FormScreenProps<T extends string = string> = {
  * Grand titre et retour, champs qui défilent, envoi collé en bas, sans barre d'onglets.
  */
 export function FormScreen<T extends string>({ title, subtitle, back, onBack, footer, overlay, tabs, fill = false, compact = false, children }: FormScreenProps<T>) {
-  useBusyScreen()
   return (
     <Screen
       title={title}

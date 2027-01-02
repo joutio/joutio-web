@@ -2,13 +2,13 @@ import { SwordIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, ListRow, SectionHeader } from '@/ui'
+import { Button, EmptyState, SectionHeader, SeeAllRow } from '@/ui'
 import type { ChallengeList } from '../hooks/use-challenge-list'
 import { ChallengeRow } from './challenge-row'
 
 const CARD = 'overflow-hidden rounded-jo-lg bg-jo-surface'
 
-/** Les reçus n'ont pas de plafond : l'onglet en montre quelques-uns, « Tout voir » ouvre la liste. */
+/** Les reçus n'ont pas de plafond : l'onglet en montre quelques-uns, la ligne de fin ouvre la liste. */
 const RECEIVED_PREVIEW = 3
 
 /**
@@ -52,7 +52,7 @@ export function ChallengesTab({ list: { received, counts, sent, actions, now }, 
             {preview.map((challenge, index) => (
               <ChallengeRow key={challenge.challengeId} challenge={challenge} kind="received" last={!more && index === preview.length - 1} now={now} actions={actions} />
             ))}
-            {more && <ListRow label={t('home.seeAll')} control="chevron" onClick={openAll} last />}
+            <SeeAllRow attached total={counts?.received ?? 0} shown={RECEIVED_PREVIEW} noun="challenges" onClick={openAll} />
           </div>
         </section>
       )}

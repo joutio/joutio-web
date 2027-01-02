@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ReportPlayerScreen } from './report-screens'
+import { ReportPlayerScreen, ReportQuestionScreen } from './report-screens'
 
 vi.mock('@joutio/client/player', async (original) => {
   const { useState } = await import('react')
@@ -11,6 +11,7 @@ vi.mock('@joutio/client/player', async (original) => {
   }
   return { ...(await original<typeof import('@joutio/client/player')>()), useReportPlayer }
 })
+vi.mock('@joutio/client/workshop', async (original) => ({ ...(await original<typeof import('@joutio/client/workshop')>()), useReportQuestion: () => ({ isPending: false, isSuccess: false, mutate: vi.fn() }) }))
 vi.mock('@/lib/i18n', () => ({ useT: () => (key: string) => key, useLanguageStore: () => 'fr' }))
 vi.mock('@/shared/toast', () => ({ toast: { error: vi.fn() } }))
 
@@ -42,5 +43,29 @@ describe('ReportPlayerScreen', () => {
     await sendReport()
     expect(screen.getByText('report.playerThanks')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'report.block' })).toBeNull()
+  })
+})
+
+describe('ReportQuestionScreen', () => {
+  afterEach(cleanup)
+  const open = (image?: string) =>
+    render(<ReportQuestionScreen onClose={vi.fn()} onSent={vi.fn()} questionId="q1" gameId="g1" subtitle="" question={{ text: 'Qui a fondé Rome ?', image, answer: 'Romulus' }} />)
+
+  it('shows the question, and only asks about its image when it has one', () => {
+    open()
+    expect(screen.getByText('Qui a fondé Rome ?')).toBeTruthy()
+    expect(screen.queryByText('report.question.IMAGE_RIGHTS')).toBeNull()
+    cleanup()
+    open('/rome.jpg')
+    expect(screen.getByText('report.question.IMAGE_RIGHTS')).toBeTruthy()
+  })
+
+  it('asks for what helps when a single reason is chosen', async () => {
+    open()
+    expect(screen.getByText('report.details')).toBeTruthy()
+    await act(async () => fireEvent.click(screen.getByText('report.question.ANSWERS')))
+    expect(screen.getByText('report.question.ANSWERS.ask')).toBeTruthy()
+    await act(async () => fireEvent.click(screen.getByText('report.question.QUESTION')))
+    expect(screen.getByText('report.details')).toBeTruthy()
   })
 })

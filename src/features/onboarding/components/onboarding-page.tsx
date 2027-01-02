@@ -1,3 +1,4 @@
+import { guestReasonOf, useSessionScreen, type GuestReason } from '@joutio/client/account'
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -12,7 +13,10 @@ import {
   useSessionStore,
   type PendingSignIn,
 } from '@/lib/session'
+import { BootError } from '@/shared/boot-error'
 import { LoadingScreen } from '@/shared/loading-screen'
+import { ROUTES } from '@/shared/routes'
+import { useBack } from '@/shared/use-back'
 import { useOnboardingStore } from '../onboarding-store'
 import { BirthDateStep } from './birth-date-step'
 import { CodeStep } from './code-step'
@@ -23,7 +27,8 @@ import { TermsStep } from './terms-step'
 /**
  * Parcours d'entrée (`/welcome`, `specs/screens/onboarding.md`, sans splash sur le web). Sans session : fin de session
  * subie, puis Connexion et Code, puis les actions qu'identity demande avant d'ouvrir la session (date de naissance,
- * CGU). Avec session : la page demandée avant la connexion, sinon l'Accueil.
+ * CGU). Avec session : la page demandée avant la connexion, sinon l'Accueil ; un invité, lui, vient y créer son compte
+ * (`?reason=` : ce qu'il voulait faire).
  *
  * Retour de connexion sociale : `?social=success` (admise : on enchaîne le PKCE), avec `&signInId=` quand des actions
  * restent. Les outils techniques (console, Grafana…) ont leur propre page de connexion sur identity.
@@ -40,8 +45,8 @@ export function OnboardingPage() {
   const social = useSocialReturn(params.get('social') === 'success', params.get('signInId'))
 
   if (status === 'loading' || social) return <LoadingScreen />
-  if (status === 'authenticated') return <Leave />
   if (pending) return <SignInActions pending={pending} />
+  if (status === 'authenticated') return <Opened reason={guestReasonOf(params.get('reason'))} />
   if (endReason) {
     return (
       <SessionEnded
@@ -87,7 +92,23 @@ function SignInActions({ pending }: { pending: PendingSignIn }) {
   return <BirthDateStep signInId={pending.signInId} />
 }
 
-/** Session ouverte : la page demandée avant la connexion, sinon l'Accueil. */
+/** Session ouverte : un invité crée son compte, un joueur inscrit n'a rien à faire ici. */
+function Opened({ reason }: { reason: GuestReason }) {
+  const session = useSessionScreen()
+  if (!session.data) return session.isError ? <BootError error={session.error} onRetry={() => void session.refetch()} retrying={session.isFetching} /> : <LoadingScreen />
+  return session.data.guest ? <GuestAccount reason={reason} /> : <Leave />
+}
+
+/** La page du compte d'un invité, ouverte par-dessus l'écran d'où il vient ; partie, elle reprend à la connexion. */
+function GuestAccount({ reason }: { reason: GuestReason }) {
+  const back = useBack(ROUTES.home)
+  const step = useOnboardingStore((state) => state.step)
+  const go = useOnboardingStore((state) => state.go)
+  useEffect(() => () => go('login'), [go])
+  return step === 'code' ? <CodeStep /> : <LoginStep guest={{ reason, onBack: back }} />
+}
+
+/** La page demandée avant la connexion, sinon l'Accueil. */
 function Leave() {
   const navigate = useNavigate()
   const left = useRef(false)

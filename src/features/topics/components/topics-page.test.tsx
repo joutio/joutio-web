@@ -98,6 +98,8 @@ describe('TopicsPage', () => {
     const router = open()
     fireEvent.click(screen.getByRole('button', { name: 'Chercher un sujet' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'rome' } })
+    // La recherche posée s'écrit d'abord dans l'adresse de l'écran.
+    await waitFor(() => expect(router.state.location.search).toBe('?q=rome'))
     fireEvent.click(await screen.findByRole('button', { name: 'Chercher « rome » partout' }))
     expect(await screen.findByText('Recherche')).toBeTruthy()
     expect(router.state.location.search).toBe('?q=rome')

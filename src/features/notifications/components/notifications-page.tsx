@@ -113,7 +113,7 @@ export function NotificationsPage() {
               </div>
             </section>
           ))}
-          <FeedFooter {...feedFooterProps(inbox)} endLabel={t('notifications.end')} />
+          <FeedFooter {...feedFooterProps(inbox, (page) => page.notifications)} endLabel={t('notifications.end')} />
         </div>
       )}
     </Screen>

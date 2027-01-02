@@ -1,4 +1,5 @@
 import type { RoomItem } from '@joutio/client/game'
+import { playerName } from '@joutio/client/player'
 import { DoorOpenIcon, SwordIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '@/lib/i18n'
@@ -12,7 +13,7 @@ function RoomRow({ room, last, now }: { room: RoomItem; last: boolean; now: numb
   const t = useT()
   const navigate = useNavigate()
   const duration = useDuration()
-  const opponent = room.opponent ? t('challenges.roomWith', { name: room.opponent.pseudonym }) : t('challenges.roomWaiting')
+  const opponent = room.opponent ? t('challenges.roomWith', { name: playerName(room.opponent, t) }) : t('challenges.roomWaiting')
   const who = room.origin === 'REMATCH' ? t('common.dotPair', { a: t('result.rematch'), b: opponent }) : opponent
   return (
     <ListRow

@@ -13,7 +13,7 @@ const stored: AdminMediaStats = {
   truncated: false,
 }
 const usage: StaffMediaUsage[] = [
-  { playerId: 'p1', player: { playerId: 'p1', pseudonym: 'Sofia', avatar: null, premium: false, suspended: false }, images: 2, bytes: 9_400_000 },
+  { playerId: 'p1', player: { playerId: 'p1', pseudonym: 'Sofia', avatar: null, premium: false, suspended: false, guest: false }, images: 2, bytes: 9_400_000 },
   { playerId: 'p2', player: null, images: 1, bytes: 2_600_000 },
 ]
 const read = vi.hoisted(() => ({ stats: {} as unknown }))

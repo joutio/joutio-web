@@ -1,7 +1,21 @@
 import { useCommand } from '@joutio/client/core'
 import { useEffect } from 'react'
 import { isApiError } from '@/lib/api'
-import { abandonSignIn, acceptTerms, admit, completeBirthDate, endSession, loginWithCode, requestLoginCode, startSocialLogin, type WebSignIn } from '@/lib/session'
+import {
+  abandonSignIn,
+  acceptTerms,
+  admit,
+  completeBirthDate,
+  endSession,
+  keepGuest,
+  loginWithCode,
+  requestLoginCode,
+  selectRefreshToken,
+  startGuest,
+  startSocialLogin,
+  useSessionStore,
+  type WebSignIn,
+} from '@/lib/session'
 
 /** Connexion en attente inconnue ou expirée chez identity (15 min) : le parcours repasse à la connexion. */
 const SIGN_IN_NOT_FOUND = 'urn:joutio:identity:signInNotFound'
@@ -23,12 +37,25 @@ function useSignInCommand<Variables>(signIn: (variables: Variables) => Promise<W
   })
 }
 
+/** Seul un invité se connecte avec une session ouverte : elle le désigne, son compte gardera ses parties. */
+const guestToken = () => selectRefreshToken(useSessionStore.getState())
+
+/** Jouer sans compte : la session d'un invité s'ouvre comme une connexion. */
+export const usePlayAsGuest = () => useSignInCommand<void>(startGuest)
+
 /** Envoi du code de connexion par e-mail (identity, hors du contrat de la lib). */
 export const useRequestLoginCode = () => useCommand<string, void>(requestLoginCode)
 
 /** Connexion sociale : la page quitte l'app après la durée minimale. Le retour par le navigateur repart à neuf. */
 export function useSocialLogin() {
-  const login = useCommand<SocialProvider, SocialProvider>(async (provider) => provider, { onSuccess: (provider) => startSocialLogin(provider) })
+  const login = useCommand<SocialProvider, SocialProvider>(
+    async (provider) => {
+      const token = guestToken()
+      if (token) await keepGuest(token)
+      return provider
+    },
+    { onSuccess: (provider) => startSocialLogin(provider) },
+  )
   const { reset } = login
   useEffect(() => {
     // Page restaurée depuis le cache avant/arrière : le bouton ne reste pas en attente.
@@ -40,7 +67,7 @@ export function useSocialLogin() {
 }
 
 /** Connexion par code : la session s'ouvre, ou ses actions sont présentées. */
-export const useLoginWithCode = () => useSignInCommand<{ email: string; code: string }>(({ email, code }) => loginWithCode(email, code))
+export const useLoginWithCode = () => useSignInCommand<{ email: string; code: string }>(({ email, code }) => loginWithCode(email, code, guestToken()))
 
 /** Action date de naissance de la connexion en attente. */
 export const useCompleteBirthDate = (signInId: string) => useSignInCommand<string>((birthDate) => completeBirthDate(signInId, birthDate))

@@ -8,9 +8,10 @@ import { MagnifyingGlassIcon, PlusIcon, SwordIcon, UsersThreeIcon, WarningCircle
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChallengesTab, RoomsTab, useChallengeList } from '@/features/challenges'
+import { useGuest } from '@/features/me'
 import { NotificationBell } from '@/features/notifications'
 import { useChallengePlayer, useCreatePrivateRoom } from '@/features/play'
-import { TabNav } from '@/features/shell'
+import { GuestTab, TabNav } from '@/features/shell'
 import { TopicPickerSheet } from '@/features/topics'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
@@ -118,9 +119,15 @@ function Players({ kind, list, search, sort, onSort, onChallenge }: { kind: List
         ))}
       </div>
       {!list.hasNextPage && bridge && <div className="pt-4">{bridge}</div>}
-      <FeedFooter className="pt-4" {...feedFooterProps(list)} endLabel={t('social.end')} />
+      <FeedFooter className="pt-4" {...feedFooterProps(list, (page) => page.players)} endLabel={t('social.end')} />
     </div>
   )
+}
+
+/** Social ; un invité n'y a personne : l'onglet dit ce qu'un compte lui apporterait, sans rien lire. */
+export function SocialPage() {
+  const askAccount = useGuest()
+  return askAccount ? <GuestTab tab="social" onAsk={askAccount} /> : <MemberSocial />
 }
 
 /**
@@ -128,7 +135,7 @@ function Players({ kind, list, search, sort, onSort, onChallenge }: { kind: List
  * celui où quelque chose attend le joueur (`openingSection`), choisi une fois pour toutes. Joueurs : tous, abonnements ou abonnés, en
  * ligne d'abord ou par date, recherche par pseudonyme, et défi par l'épée de chaque ligne ; on suit depuis la fiche.
  */
-export function SocialPage() {
+function MemberSocial() {
   const t = useT()
   const challenges = useChallengeList()
   const waiting = useShellScreen().data?.challengesBadge

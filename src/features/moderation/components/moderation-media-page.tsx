@@ -114,7 +114,7 @@ export function ModerationMediaPage() {
           />
         ))}
         <div className="col-span-full">
-          <FeedFooter {...feedFooterProps(list)} endLabel={t('moderation.mediaEnd')} />
+          <FeedFooter {...feedFooterProps(list, (page) => page.media)} endLabel={t('moderation.mediaEnd')} />
         </div>
       </div>
     )

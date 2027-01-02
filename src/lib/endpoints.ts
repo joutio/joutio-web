@@ -9,6 +9,8 @@ export const ENDPOINTS = {
   auth: {
     requestLoginCode: `${config.oidcAuthority}/api/auth/web/request-login-code`,
     loginWithCode: `${config.oidcAuthority}/api/auth/web/login-with-code`,
+    guests: `${config.oidcAuthority}/api/auth/web/guests`,
+    guestRegistration: `${config.oidcAuthority}/api/auth/web/guest-registration`,
     signIn: (signInId: string) => `${config.oidcAuthority}/api/auth/web/sign-ins/${encodeURIComponent(signInId)}`,
     resume: `${config.oidcAuthority}/api/auth/web/resume`,
     startGoogleLogin: `${config.oidcAuthority}/api/auth/web/start-google-login`,

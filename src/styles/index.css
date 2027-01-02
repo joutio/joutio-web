@@ -235,7 +235,7 @@
   }
 }
 
-/* Joueur partant : l'éclair va du jaune plein au gris plein, et tient un instant chaque couleur. */
+/* Alerte demandée : l'éclair va du jaune plein au gris plein, et tient un instant chaque couleur. */
 .jo-ready {
   animation: jo-ready 1.6s ease-in-out infinite;
 }
@@ -253,87 +253,20 @@
   }
 }
 
-/* Appui long : la bordure se remplit ; durée et attente viennent de `useHold`. */
-.jo-hold {
-  stroke-dasharray: 1;
-  animation: jo-hold linear both;
+/* Témoin d'un direct (`LiveDot`). */
+.jo-live {
+  animation: jo-live 1.6s ease-in-out infinite;
 }
 
-@keyframes jo-hold {
-  from {
-    stroke-dashoffset: 1;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/*
- * Ma carte, sortie de l'éclair par un appui long. `--jo-peek` (0 à 1) suit le doigt image par image, sans transition ; au dernier
- * cran elle s'ouvre en entier (`open`), et rentre dans l'éclair quand le doigt se lève (`closed`).
- */
-.jo-peek {
-  --jo-peek: 0;
-  opacity: min(1, var(--jo-peek) * 4);
-}
-
-.jo-peek-card {
-  transform: scale(calc(0.1 + 0.82 * var(--jo-peek)));
-  transform-origin: 50% calc(100% + 24px);
-}
-
-[data-jo-regular] .jo-peek-card {
-  transform-origin: -76px 50%;
-}
-
-.jo-peek[data-state='open'] {
-  opacity: 1;
-}
-
-.jo-peek[data-state='open'] .jo-peek-card {
-  transform: none;
-  transition: transform var(--jo-motion-expand-duration) var(--jo-motion-expand-easing);
-}
-
-.jo-peek[data-state='closed'] {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--jo-motion-exit-duration) var(--jo-motion-exit-easing),
-    visibility 0s var(--jo-motion-exit-duration);
-}
-
-.jo-peek[data-state='closed'] .jo-peek-card {
-  transform: scale(0.1);
-  transition: transform var(--jo-motion-exit-duration) var(--jo-motion-exit-easing);
-}
-
-/* Choisi par un autre joueur : l'écran du duel s'ouvre depuis l'éclair, où que l'on soit. */
-.jo-from-bolt {
-  --jo-bolt: 50% calc(100% - var(--jo-safe-bottom, 0px) - 76px);
-  animation: jo-from-bolt var(--jo-motion-shutter-duration) var(--jo-motion-shutter-easing) both;
-}
-
-[data-jo-regular] .jo-from-bolt {
-  --jo-bolt: 44px 50%;
-}
-
-@keyframes jo-from-bolt {
-  from {
-    clip-path: circle(28px at var(--jo-bolt));
-  }
-
-  to {
-    clip-path: circle(150% at var(--jo-bolt));
+@keyframes jo-live {
+  50% {
+    opacity: 0.35;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .jo-ready,
-  .jo-from-bolt { animation: none; }
-
-  .jo-peek .jo-peek-card { transform: none !important; }
+  .jo-live { animation: none; }
 }
 
 /* Adversaire trouvé : sa carte monte en fondu à la place de la pilule de recherche, de l'écart de hauteur entre les deux. */

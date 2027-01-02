@@ -1,6 +1,8 @@
 export { AppFrame } from './app-frame'
 export { AuthenticatedLayout } from './authenticated-layout'
 export { CallbackPage } from './callback-page'
+export { GuestTab } from './guest-tab'
+export { MemberOnly } from './member-only'
 export { TabNav } from './tab-nav'
 export { TABS, type TabKey } from './tabs'
 export { LoginRedirect } from './login-redirect'

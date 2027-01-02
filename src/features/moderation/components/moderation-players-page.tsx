@@ -113,7 +113,7 @@ export function ModerationPlayersPage() {
             <Player key={row.account.userId} {...row} last={index === players.length - 1} />
           ))}
         </div>
-        <FeedFooter {...feedFooterProps(list)} endLabel={t('social.end')} />
+        <FeedFooter {...feedFooterProps(list, (page) => page)} endLabel={t('social.end')} />
       </div>
     )
   }

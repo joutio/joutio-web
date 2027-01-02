@@ -112,7 +112,7 @@ export function MyTopicsList() {
             {rows(written, quota)}
           </section>
         )}
-        <FeedFooter {...feedFooterProps(workshop)} endLabel={t('profile.topicsEnd')} />
+        <FeedFooter {...feedFooterProps(workshop, (page) => page.topics)} endLabel={t('profile.topicsEnd')} />
       </div>
     )
   }

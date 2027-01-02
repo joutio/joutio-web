@@ -27,13 +27,12 @@ import {
   OutcomeBar,
   ParallaxScreen,
   Pill,
-  SectionHeader,
+  SectionHeader, SeeAllRow,
   Skeleton,
   Stat,
   TitleRibbon,
   tokens,
-  ListRow,
-} from '@/ui'
+  } from '@/ui'
 import { useConfirmUnfollow } from '../hooks/use-confirm-unfollow'
 import { errorText, toastError } from '@/shared/error'
 
@@ -225,7 +224,7 @@ export function PlayerPage() {
               <EmptyState icon={SwordIcon} title={t('player.noDuelTitle')} description={t('player.noDuelText', { name })} />
             )}
           </section>
-          {played && latest.length > 0 && (
+          {head && played && latest.length > 0 && (
             <section className="grid gap-3">
               <SectionHeader
                 title={t('profile.lastGames')}
@@ -236,9 +235,7 @@ export function PlayerPage() {
                 }
               />
               <GameGroups games={latest} />
-              <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-                <ListRow label={t('home.seeAll')} last onClick={() => void navigate(ROUTES.gamesAgainst(playerId))} />
-              </div>
+              <SeeAllRow total={head.played} shown={latest.length} noun="games" onClick={() => void navigate(ROUTES.gamesAgainst(playerId))} />
             </section>
           )}
         </div>

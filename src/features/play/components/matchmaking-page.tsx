@@ -12,10 +12,11 @@ import {
   useSearchStart,
   useSearchStop,
 } from '@joutio/client/game'
+import { playerName } from '@joutio/client/player'
 import { MagnifyingGlassIcon, RobotIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useBusyScreen } from '@/lib/busy'
+import { useGuest } from '@/features/me'
 import { useT } from '@/lib/i18n'
 import { useServerClock, useServerNow } from '@/lib/realtime'
 import { selectUserId, useSessionStore } from '@/lib/session'
@@ -75,7 +76,6 @@ function useTrainingInstead() {
  * niveau ; rien ne part seul, et un adversaire trouvé referme la feuille.
  */
 export function MatchmakingPage() {
-  useBusyScreen()
   const [params] = useSearchParams()
   const roomId = params.get('room')
   return roomId ? <AbortedDuel key={roomId} roomId={roomId} /> : <Search matchmakingId={params.get('matchmaking') ?? ''} />
@@ -99,6 +99,8 @@ function AbortedDuel({ roomId }: { roomId: string }) {
   const { data: room, isError } = useRoomScreen(roomId)
   const restart = useCreateMatchmaking()
   const training = useTrainingInstead()
+  // Chercher un adversaire demande un compte ; un invité garde l'entraînement.
+  const guest = useGuest() !== undefined
   const [levelOpen, setLevelOpen] = useState(false)
   // Partie créée puis annulée : c'est elle qui dit pourquoi.
   const gameId = room?.state.gameId ?? null
@@ -111,7 +113,7 @@ function AbortedDuel({ roomId }: { roomId: string }) {
     {
       ABSENT: {
         title: t('mm.abortAbsent', {
-          name: opponent?.player.pseudonym ?? t('topic.opponent'),
+          name: opponent ? playerName(opponent.player, t) : t('topic.opponent'),
         }),
         description: t('mm.abortAbsentText'),
       },
@@ -142,7 +144,7 @@ function AbortedDuel({ roomId }: { roomId: string }) {
               <div className="grid gap-2">
                 {again && (
                   <>
-                    <Button
+                    {!guest && <Button
                       full
                       size="L"
                       loading={restart.isPending}
@@ -160,7 +162,7 @@ function AbortedDuel({ roomId }: { roomId: string }) {
                       }
                     >
                       {t('mm.retry')}
-                    </Button>
+                    </Button>}
                     <Button variant="tinted" full icon={RobotIcon} loading={training.isPending} onClick={() => setLevelOpen(true)}>
                       {t('mm.train')}
                     </Button>

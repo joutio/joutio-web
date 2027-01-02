@@ -7,8 +7,8 @@ import { cn } from '../lib/cn'
  */
 export const FLOATING_WITHOUT_NAV = 'bottom-[calc(var(--jo-safe-bottom,0px)+97px)] jo-regular:bottom-[calc(var(--jo-safe-bottom,0px)+16px)]'
 
-/** Au-dessus de la bottom nav, dont l'éclair dépasse de 24 px : 16 px les séparent. */
-export const FLOATING_ABOVE_ACTION = 'bottom-[calc(var(--jo-nav-overlap)+40px)] jo-regular:bottom-4'
+/** Au-dessus de la bottom nav, dont l'éclair et sa bordure dépassent : 16 px les séparent. */
+export const FLOATING_ABOVE_ACTION = 'bottom-[calc(var(--jo-nav-overlap)+var(--jo-nav-rise)+16px)] jo-regular:bottom-4'
 
 /**
  * Emplacement flottant d'un écran. Il garde ce qu'il montrait le temps de la sortie : entrée et sortie sont animées

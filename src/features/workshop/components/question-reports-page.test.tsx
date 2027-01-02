@@ -18,7 +18,7 @@ const dossier = (questionId: string): StaffQuestionScreen => ({
   actions: ['EDIT', 'REINSTATE', 'ARCHIVE', 'DELETE'],
   reported: null,
   reports: [
-    { reportId: 'r1', reporter: { playerId: 'p1', pseudonym: 'Sofia', avatar: null, premium: false, suspended: false }, reasons: ['ANSWERS'], comment: 'faux', language: 'fr', createdAt: '2026-12-01T10:00:00Z', status: 'OPEN' },
+    { reportId: 'r1', reporter: { playerId: 'p1', pseudonym: 'Sofia', avatar: null, premium: false, suspended: false, guest: false }, reasons: ['ANSWERS'], comment: 'faux', language: 'fr', createdAt: '2026-12-01T10:00:00Z', status: 'OPEN' },
     { reportId: 'r2', reporter: null, reasons: ['IMAGE'], comment: null, language: 'fr', createdAt: '2026-11-01T10:00:00Z', status: 'DISMISSED' },
   ],
   reasons: [{ reason: 'ANSWERS', count: 1 }],

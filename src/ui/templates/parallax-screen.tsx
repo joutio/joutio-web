@@ -195,7 +195,7 @@ export function ParallaxScreen({ heroHeight = HERO_HEIGHT, image, title, premium
       <div className="relative min-h-0 flex-1">
       {/* Sans `overscroll-contain` (écart web du 2026-11-12) : en haut du défilement, le geste rejoint la page et le
           navigateur mobile peut rafraîchir, comme sur les écrans `Screen` (Fiche sujet, Profil, Fiche joueur). */}
-      <main ref={main} onScroll={onScroll} className={cn('jo-parallax-scroller jo-no-scrollbar h-full overflow-y-auto', !bottomBar && 'pb-[var(--jo-nav-overlap)]', !hasContent && 'flex flex-col')}>
+      <main ref={main} onScroll={onScroll} className={cn('jo-parallax-scroller jo-no-scrollbar h-full overflow-y-auto', !bottomBar && 'pb-[calc(var(--jo-nav-overlap)+var(--jo-nav-rise))]', !hasContent && 'flex flex-col')}>
         <div className="relative overflow-hidden bg-jo-surface" style={{ height: heroHeight, minHeight: hasContent ? undefined : HERO_MIN_HEIGHT }}>
           {image && <img ref={heroImage} src={image} alt="" className="jo-parallax-image absolute inset-0 size-full object-cover" />}
           <div className="absolute inset-0 bg-linear-to-t from-jo-bg via-jo-bg/40 to-transparent" />

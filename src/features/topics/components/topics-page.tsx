@@ -292,7 +292,7 @@ export function TopicsPage() {
             ))}
             <div className="col-span-full grid gap-3">
               {!list.hasNextPage && bridge}
-              <FeedFooter {...feedFooterProps(list)} endLabel={t('topics.end')} />
+              <FeedFooter {...(staff ? feedFooterProps(every, (page) => page.topics) : feedFooterProps(catalog, (page) => page.topics))} endLabel={t('topics.end')} />
             </div>
           </div>
         )}

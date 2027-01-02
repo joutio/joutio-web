@@ -222,7 +222,7 @@ export function QuestionsPage() {
                     />
                   ))}
                 </div>
-                <FeedFooter {...feedFooterProps(list)} endLabel={t('workshop.questionsEnd')} />
+                <FeedFooter {...feedFooterProps(list, (page) => page.page)} endLabel={t('workshop.questionsEnd')} />
               </>
             )}
           </>

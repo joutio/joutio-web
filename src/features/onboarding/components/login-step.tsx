@@ -1,22 +1,34 @@
-import { loginSchema } from '@joutio/client/account'
+import { GUEST_REASONS, loginSchema, type GuestReason } from '@joutio/client/account'
 import { config } from '@/lib/config'
 import { useT } from '@/lib/i18n'
 import { Button, Field, Logo, Notice, Screen, SocialButton } from '@/ui'
-import { useRequestLoginCode, useSocialLogin } from '../hooks/use-onboarding'
+import { usePlayAsGuest, useRequestLoginCode, useSocialLogin } from '../hooks/use-onboarding'
 import { useOnboardingStore } from '../onboarding-store'
-import { errorText } from '@/shared/error'
+import { errorText, toastError } from '@/shared/error'
 
-/** Connexion : Google, Facebook, ou code reçu par e-mail. Pas de mot de passe. */
-export function LoginStep() {
+export type LoginStepProps = {
+  /** Un invité : pourquoi il arrive ici, et le retour vers l'écran d'où il vient. */
+  guest?: { reason: GuestReason; onBack: () => void }
+}
+
+/**
+ * La seule page où l'on se connecte et où l'on crée son compte : Google, Facebook, ou code reçu par e-mail, sans mot de passe. Une adresse
+ * inconnue crée le compte, une adresse connue l'ouvre. À l'entrée, on peut aussi jouer sans compte.
+ */
+export function LoginStep({ guest }: LoginStepProps) {
   const t = useT()
   const email = useOnboardingStore((state) => state.email)
   const setEmail = useOnboardingStore((state) => state.setEmail)
   const go = useOnboardingStore((state) => state.go)
   const request = useRequestLoginCode()
   const social = useSocialLogin()
+  const play = usePlayAsGuest()
   const valid = loginSchema.safeParse({ email }).success
   // Le bouton pressé reste en attente jusqu'au changement d'écran, les autres sont désactivés.
-  const leaving = social.isPending || social.isSuccess
+  const signing = social.isPending || social.isSuccess
+  const entering = play.isPending || play.isSuccess
+  const leaving = signing || entering
+  const blocked = (provider: 'google' | 'facebook') => entering || sending || (signing && social.variables !== provider)
   const sending = request.isPending || request.isSuccess
 
   const submit = () => {
@@ -26,13 +38,15 @@ export function LoginStep() {
     request.mutate(address, { onSuccess: () => go('code') })
   }
 
+  const signIn = (provider: 'google' | 'facebook') => social.mutate(provider, { onError: (error) => toastError(error, t('callback.error')) })
+
   return (
-    <Screen>
+    <Screen back={guest && t('topic.back')} onBack={guest?.onBack}>
       <div className="flex min-h-full flex-col gap-6 px-6 pt-8 pb-6">
         <Logo variant="lockup" size={32} className="self-start" />
         <div className="grid flex-1 content-center gap-2">
-          <h1 className="jo-type-large-title m-0 whitespace-pre-line">{t('onboarding.login.title')}</h1>
-          <p className="jo-type-body m-0 text-pretty text-jo-muted">{t('onboarding.login.subtitle')}</p>
+          <h1 className="jo-type-large-title m-0 whitespace-pre-line">{t(guest ? GUEST_REASONS[guest.reason].title : 'onboarding.login.title')}</h1>
+          <p className="jo-type-body m-0 text-pretty text-jo-muted">{t(guest ? GUEST_REASONS[guest.reason].text : 'onboarding.login.subtitle')}</p>
         </div>
         <form
           className="grid gap-2"
@@ -42,8 +56,8 @@ export function LoginStep() {
             submit()
           }}
         >
-          <SocialButton provider="google" loading={leaving && social.variables === 'google'} disabled={(leaving && social.variables !== 'google') || sending} onClick={() => social.mutate('google')} />
-          <SocialButton provider="facebook" loading={leaving && social.variables === 'facebook'} disabled={(leaving && social.variables !== 'facebook') || sending} onClick={() => social.mutate('facebook')} />
+          <SocialButton provider="google" loading={signing && social.variables === 'google'} disabled={blocked('google')} onClick={() => signIn('google')} />
+          <SocialButton provider="facebook" loading={signing && social.variables === 'facebook'} disabled={blocked('facebook')} onClick={() => signIn('facebook')} />
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 py-2">
             <span className="h-px bg-jo-border" />
             <span className="jo-type-caption text-jo-muted">{t('onboarding.login.or')}</span>
@@ -65,6 +79,11 @@ export function LoginStep() {
           <Button type="submit" full disabled={!valid || leaving} loading={sending}>
             {t('onboarding.login.sendCode')}
           </Button>
+          {!guest && (
+            <Button full variant="plain" tone="neutral" disabled={signing || sending} loading={entering} onClick={() => play.mutate(undefined, { onError: (error) => toastError(error, t('guest.playError')) })}>
+              {t('guest.play')}
+            </Button>
+          )}
         </form>
         <p className="jo-type-caption m-0 text-center text-pretty text-jo-muted">
           {t('onboarding.login.legalBefore')}

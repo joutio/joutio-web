@@ -144,7 +144,7 @@ export function ModerationPage() {
                     />
                   )
                 })}
-                <FeedFooter {...feedFooterProps(moderation)} endLabel={t('workshop.validateEnd')} />
+                <FeedFooter {...feedFooterProps(moderation, (page) => page.pending)} endLabel={t('workshop.validateEnd')} />
               </div>
             ),
           },
@@ -173,6 +173,7 @@ export function ModerationPage() {
                 <FeedFooter
                   state={shownReports.length < reported.length ? 'more' : 'end'}
                   pages={reportPages}
+                  remaining={reported.length - shownReports.length}
                   onLoadMore={() => setReportPages((value) => value + 1)}
                   onRetry={() => setReportPages((value) => value + 1)}
                   endLabel={t('workshop.reportsEnd')}

@@ -1,14 +1,17 @@
 import { LightningIcon, LinkBreakIcon, XIcon } from '@phosphor-icons/react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { countdownOf, useRoomScreen, type DuelPlayerCard } from '@joutio/client/game'
+import { playerName } from '@joutio/client/player'
 import type { TopicItem } from '@joutio/client/topics'
+import { usePlayAsGuest } from '@/features/onboarding'
+import { config } from '@/lib/config'
 import { useT } from '@/lib/i18n'
 import { useServerNow } from '@/lib/realtime'
 import { returnTo, selectStatus, useSessionStore } from '@/lib/session'
 import { usePlayerAvatar } from '@/shared/avatar'
-import { errorText } from '@/shared/error'
+import { errorText, toastError } from '@/shared/error'
 import { ROUTES } from '@/shared/routes'
-import { tierOf } from '@/shared/tier'
+import { playerTier } from '@/shared/tier'
 import { Avatar, BottomActions, Button, EmptyState, BarButton, ParallaxScreen, Screen, Skeleton, TopicChip } from '@/ui'
 
 /** L'image du sujet occupe la moitié haute : elle dit tout de suite sur quoi on joue. */
@@ -16,14 +19,15 @@ const HERO_HEIGHT = 440
 
 /** Avatar de l'hôte du salon, sur l'image comme sur sa fiche. */
 function Host({ host }: { host: DuelPlayerCard }) {
+  const t = useT()
   const src = usePlayerAvatar(host.player)
-  return <Avatar name={host.player.pseudonym} src={src} tier={host.rating != null ? tierOf(host.rating) : undefined} size="preview" />
+  return <Avatar name={playerName(host.player, t)} src={src} tier={playerTier(host)} size="preview" />
 }
 
 /** Ce que la page montre du salon ; sans session, rien n'est lu. */
 type JoinView = { loading: boolean; unavailable: boolean; error?: unknown; host?: DuelPlayerCard; topic?: TopicItem; expiresAt?: string }
 
-const GUEST_VIEW: JoinView = { loading: false, unavailable: false }
+const NO_SESSION: JoinView = { loading: false, unavailable: false }
 
 /** Session ouverte : l'aperçu du salon, lu sans y entrer. */
 function SignedInJoin({ roomId }: { roomId: string }) {
@@ -49,18 +53,19 @@ function SignedInJoin({ roomId }: { roomId: string }) {
 /**
  * Rejoindre un salon (`lancer-partie.md` § 2, lab `rejoindre.tsx`), ouvert par un lien partagé, hors onglets : l'image du sujet
  * en grand, l'hôte dessus, ce qu'il propose en une phrase et un seul bouton. Sans session, rien ne se lit du salon : l'invitation
- * seule, et la connexion ramène ici.
+ * seule, et l'on joue sans compte, tout de suite, ou l'on se connecte pour revenir ici.
  */
 export function JoinPage() {
   const { roomId = '' } = useParams()
   const authenticated = useSessionStore(selectStatus) === 'authenticated'
-  // Sans session, rien n'est lu : la page invite à se connecter, le lien est gardé pendant la connexion.
-  return authenticated ? <SignedInJoin roomId={roomId} /> : <JoinContent roomId={roomId} authenticated={false} view={GUEST_VIEW} />
+  return authenticated ? <SignedInJoin roomId={roomId} /> : <JoinContent roomId={roomId} authenticated={false} view={NO_SESSION} />
 }
 
 function JoinContent({ roomId, authenticated, view: { loading, unavailable, error, host, topic, expiresAt } }: { roomId: string; authenticated: boolean; view: JoinView }) {
   const t = useT()
   const navigate = useNavigate()
+  const play = usePlayAsGuest()
+  const entering = play.isPending || play.isSuccess
   const now = useServerNow()
   const countdown = countdownOf(expiresAt, now, t)
 
@@ -72,12 +77,14 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, erro
   )
 
   const join = () => {
-    if (!authenticated) {
-      returnTo.remember(ROUTES.join(roomId))
-      void navigate('/welcome')
-      return
-    }
-    void navigate(ROUTES.room(roomId), { replace: true })
+    if (authenticated) return void navigate(ROUTES.room(roomId), { replace: true })
+    // La session d'un invité s'ouvre en quittant la page : elle revient droit dans le salon.
+    returnTo.remember(ROUTES.room(roomId))
+    play.mutate(undefined, { onError: (error) => toastError(error, t('guest.playError')) })
+  }
+  const signIn = () => {
+    returnTo.remember(ROUTES.join(roomId))
+    void navigate('/welcome')
   }
 
   if (unavailable) {
@@ -102,10 +109,23 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, erro
     // 370 px au plus : sur grand écran, une taille de téléphone.
     <BottomActions>
       <div className="mx-auto grid w-full max-w-[370px] gap-2">
-        <Button full icon={LightningIcon} disabled={loading} onClick={join}>
-          {t(authenticated ? 'join.join' : 'join.signIn')}
+        <Button full icon={LightningIcon} disabled={loading} loading={entering} onClick={join}>
+          {t(authenticated ? 'join.join' : 'guest.play')}
         </Button>
-        {!authenticated && <p className="jo-type-caption m-0 text-center text-pretty text-jo-muted">{t('join.noAccount')}</p>}
+        {!authenticated && (
+          <>
+            <Button full variant="plain" tone="neutral" disabled={entering} onClick={signIn}>
+              {t('guest.haveAccount')}
+            </Button>
+            <p className="jo-type-caption m-0 text-center text-pretty text-jo-muted">
+              {t('guest.joinLegal')}
+              <a href={`${config.siteUrl}/terms`} target="_blank" rel="noreferrer" className="jo-focus rounded-jo-xs underline">
+                {t('onboarding.login.terms')}
+              </a>
+              .
+            </p>
+          </>
+        )}
         {countdown && (
           <p className="jo-type-caption m-0 text-center text-jo-muted">
             {t('join.expiresIn')} <span className="font-mono">{countdown}</span>
@@ -129,7 +149,7 @@ function JoinContent({ roomId, authenticated, view: { loading, unavailable, erro
       centered
       image={topic?.bannerUrl ?? undefined}
       eyebrow={host ? <Host host={host} /> : <Skeleton shape="circle" width={140} />}
-      title={host?.player.pseudonym ?? ''}
+      title={host ? playerName(host.player, t) : ''}
       premium={host?.player.premium}
       actions={<BarButton icon={XIcon} label={t('join.close')} onClick={close} />}
       intro={

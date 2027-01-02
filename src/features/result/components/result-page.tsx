@@ -1,16 +1,17 @@
 import { isBonusRound, ROUNDS, useResultPresence, useResultScreen, type ResultScreen, type ReviewRound } from '@joutio/client/game'
+import { playerName } from '@joutio/client/player'
 import { errorText } from '@/shared/error'
-import { FlagIcon, GiftIcon, LightningIcon, SmileyIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { FlagIcon, GiftIcon, LightningIcon, SmileyIcon, TrophyIcon, UserCircleIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useMatch, useNavigate, useParams } from 'react-router-dom'
 import { useBlockPlayer, useConfirmBlock } from '@/features/block'
 import { useChat } from '@/features/chat'
-import { usePlayerIdentity } from '@/features/me'
+import { useGuest, usePlayerIdentity } from '@/features/me'
 import { useBotDifficulty, useStartMatchmaking, useStartTraining } from '@/features/play'
 import { useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
-import { botTier, tierOf } from '@/shared/tier'
+import { botTier, playerTier, tierOf } from '@/shared/tier'
 import {
   Button,
   EmptyState,
@@ -66,7 +67,8 @@ function Loading() {
  * Résultat d'un duel (`resultat.md`, lab `resultat.tsx`). Juste après le duel (`celebrate`, une seule fois par partie) :
  * la page des récompenses s'ouvre sur le résultat ; ensuite (historique, rechargement, retour), le résultat seul, d'où le
  * bouton « Récompenses » la rouvre. Bilan et manches sont relus en
- * REST (la partie est terminée) ; la récompense est poussée par le serveur dès qu'elle est calculée.
+ * REST (la partie est terminée) ; la récompense est poussée par le serveur dès qu'elle est calculée. Une partie où joue un invité n'en a
+ * pas : il peut garder son score en créant son compte, son adversaire inscrit lit « Partie amicale » (§ 5 bis).
  */
 export function ResultPage() {
   const { gameId = '' } = useParams()
@@ -112,13 +114,14 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const t = useT()
   const navigate = useNavigate()
   const identity = usePlayerIdentity()
+  const askAccount = useGuest()
   const { topic, me, opponent } = data
   const myId = me.player.playerId
   const opponentId = opponent?.player.playerId ?? null
-  const myName = me.player.pseudonym
+  const myName = playerName(me.player, t)
   const bot = data.botDifficulty !== null
   const cancelled = data.outcome === 'CANCELLED'
-  const opponentName = bot ? t('duel.bot') : (opponent?.player.pseudonym ?? t('topic.opponent'))
+  const opponentName = bot ? t('duel.bot') : opponent ? playerName(opponent.player, t) : t('topic.opponent')
   const outcome: MatchOutcome = data.forfeiterId === myId ? 'forfeit' : data.outcome === 'WIN' ? 'win' : data.outcome === 'LOSS' ? 'loss' : 'draw'
   const myAvatar = usePlayerAvatar(me.player)
   const opponentAvatar = usePlayerAvatar(opponent?.player)
@@ -149,11 +152,12 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
 
   // Elo du bilan de la partie, à défaut l'Elo courant (le serveur choisit) ; le cadre de rang s'en déduit.
   const rating = data.elo?.rating ?? me.rating ?? 0
-  const myTier = data.elo || me.rating !== null ? tierOf(rating) : undefined
+  const myTier = data.elo ? tierOf(rating) : playerTier(me)
   const opponentRating = data.elo?.opponentRated ? data.elo.opponentRating : null
   const ratedTier = opponentRating === null ? undefined : tierOf(opponentRating)
-  // Le robot n'a pas d'Elo : son cadre suit sa difficulté.
-  const opponentTier = data.botDifficulty ? botTier(data.botDifficulty) : ratedTier
+  // Le robot n'a pas d'Elo : son cadre suit sa difficulté. Une partie amicale n'a pas de bilan : l'Elo courant.
+  const friendlyTier = data.friendly && opponent ? playerTier(opponent) : undefined
+  const opponentTier = data.botDifficulty ? botTier(data.botDifficulty) : (ratedTier ?? friendlyTier)
   // Récompenses de la partie : leur page s'ouvre d'elle-même à la fin du duel, puis par le bouton de la barre.
   const rewards = unlocksOf(data).length
   const location = useLocation()
@@ -178,6 +182,22 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
   const reviewRounds = cancelled ? [] : data.rounds
   // Un compte supprimé n'a plus de carte : ni fiche, ni signalement, ni revanche.
   const canReport = !bot && !cancelled && opponentId !== null
+
+  // Rejouer : la même partie contre le robot, la revanche sinon ; secondaire pour un invité, dont la première action est de garder son score.
+  const replay = askAccount && ({ variant: 'gray', tone: 'neutral' } as const)
+  const again = bot ? (
+    <Button full {...replay} icon={LightningIcon} loading={training.isPending} disabled={matchmaking.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
+      {t('result.replay')}
+    </Button>
+  ) : (
+    <Button full {...replay} icon={LightningIcon} loading={rematch.sending} disabled={rematch.state !== 'idle' || !opponentId} onClick={rematch.send}>
+      {rematch.state === 'pending' && rematch.countdown
+        ? t('result.rematchWaiting', { countdown: rematch.countdown })
+        : rematch.state === 'refused'
+          ? t('result.rematchRefused')
+          : t('result.rematch')}
+    </Button>
+  )
 
   // Résultat (en-tête, Elo, maîtrise, actions) : page 1 du pager, ou volet gauche en largeur « regular ».
   const summary = (
@@ -208,12 +228,16 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
           premium: opponent?.player.premium ?? false,
           here: chat ? data.opponentPresent : undefined,
           bubble: chat?.bubbles.opponent,
-          // Le robot et un compte supprimé n'ont pas de fiche.
-          onOpen: identity.open(opponentId),
+          // Le robot, un compte supprimé et un invité n'ont pas de fiche.
+          onOpen: opponent?.player.guest ? undefined : identity.open(opponentId),
         }}
       />
       {bot || cancelled ? (
         <Notice tone="training" title={t(cancelled ? 'result.cancelled' : 'result.training')} message={t(cancelled ? 'result.cancelledText' : 'result.trainingText')} />
+      ) : askAccount ? (
+        <Notice tone="live" icon={TrophyIcon} title={t('guest.keepTitle')} message={t('guest.keepText')} />
+      ) : data.friendly ? (
+        <Notice tone="info" title={t('result.friendly')} message={t('result.friendlyText')} />
       ) : (
         <ResultProgress
           rank={{
@@ -234,33 +258,30 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
       )}
       {/* Actions collées au bandeau : un seul bloc en bas, l'espace libre va aux autres (`resultat.md` § 4). */}
       <div className="grid flex-none grid-cols-1 gap-2">
-        <div className="@container grid gap-2">
-          {chat && !iconOnly && (
-            <Button variant="gray" tone="neutral" full icon={SmileyIcon} {...chat.interact}>
-              {t('chat.interact')}
+        {askAccount ? (
+          <div className="grid gap-2">
+            <Button full icon={UserCircleIcon} onClick={() => askAccount('keep')}>
+              {t('guest.createAccount')}
             </Button>
-          )}
-          <div className={chat && iconOnly ? 'grid grid-cols-2 gap-2 @min-[420px]:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]' : 'grid grid-cols-2 gap-2'}>
-            {/* Écran court et étroit : la place manque, Message mène aux mêmes emotes. */}
-            {chat && iconOnly && <IconButton size="L" variant="gray" className="hidden @min-[420px]:grid" icon={SmileyIcon} label={t('chat.interact')} {...chat.interact} />}
-            {bot ? (
-              <Button full icon={LightningIcon} loading={training.isPending} disabled={matchmaking.isPending} onClick={() => training.start(topic.topicId, difficulty)}>
-                {t('result.replay')}
-              </Button>
-            ) : (
-              <Button full icon={LightningIcon} loading={rematch.sending} disabled={rematch.state !== 'idle' || !opponentId} onClick={rematch.send}>
-                {rematch.state === 'pending' && rematch.countdown
-                  ? t('result.rematchWaiting', { countdown: rematch.countdown })
-                  : rematch.state === 'refused'
-                    ? t('result.rematchRefused')
-                    : t('result.rematch')}
+            {again}
+          </div>
+        ) : (
+          <div className="@container grid gap-2">
+            {chat && !iconOnly && (
+              <Button variant="gray" tone="neutral" full icon={SmileyIcon} {...chat.interact}>
+                {t('chat.interact')}
               </Button>
             )}
-            <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId, { intro: true })}>
-              {t('result.newOpponent')}
-            </Button>
+            <div className={chat && iconOnly ? 'grid grid-cols-2 gap-2 @min-[420px]:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]' : 'grid grid-cols-2 gap-2'}>
+              {/* Écran court et étroit : la place manque, Message mène aux mêmes emotes. */}
+              {chat && iconOnly && <IconButton size="L" variant="gray" className="hidden @min-[420px]:grid" icon={SmileyIcon} label={t('chat.interact')} {...chat.interact} />}
+              {again}
+              <Button variant="gray" tone="neutral" full loading={matchmaking.isPending} disabled={training.isPending || rematch.sending} onClick={() => matchmaking.start(topic.topicId, { intro: true })}>
+                {t('result.newOpponent')}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
         {/* Bandeau : annonce la page Détails du duel ; un tap y descend, comme le glissé vers le haut. */}
         {!regular && (
           <SwipeHint
@@ -297,7 +318,7 @@ function ResultContent({ gameId, data, celebrate }: ContentProps) {
                 rounds: data.rounds,
                 opponent: canReport && opponentId ? { playerId: opponentId, name: opponentName } : null,
                 onQuestionSent: (index) => setReportedRounds((reported) => [...reported, index]),
-                onBlock: () => confirmBlock(opponentName, () => block.block(true)),
+                onBlock: askAccount ? undefined : () => confirmBlock(opponentName, () => block.block(true)),
               } satisfies ResultReportContext
             }
           />

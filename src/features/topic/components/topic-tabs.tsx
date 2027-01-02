@@ -1,5 +1,6 @@
 import type { MatchItem } from '@joutio/client/game'
 import { rankBeyond, titleLabel, type LeaderboardRowItem, type MasteryItem, type TopicTitleItem } from '@joutio/client/topics'
+import { playerName } from '@joutio/client/player'
 import { SwordIcon, TrophyIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { usePlayerIdentity } from '@/features/me'
@@ -7,17 +8,18 @@ import { useLanguageStore, useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { finishedMatches, groupByDay, matchOutcome, matchScore } from '@/shared/match'
 import { ROUTES } from '@/shared/routes'
-import { Button, EmptyState, ListRow, MatchRow, PlayerRow, Podium, RankingGap, SectionHeader, TitleRow } from '@/ui'
+import { Button, EmptyState, MatchRow, PlayerRow, Podium, RankingGap, SectionHeader, SeeAllRow, TitleRow } from '@/ui'
 import { useWearTitle } from '../hooks/use-topic'
 import { dayLabel, formatNumber } from '../lib/format'
 
 /** Onglet Parties : mes 10 dernières parties du sujet (`TopicScreen.recentGames`), groupées par jour. */
-export function GamesTab({ topicId, games }: { topicId: string; games: readonly MatchItem[] }) {
+export function GamesTab({ topicId, games, total }: { topicId: string; games: readonly MatchItem[]; total: number }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
   // Parties terminées seulement : une partie en cours ou annulée n'a pas d'issue à montrer.
-  const groups = groupByDay(finishedMatches(games), (game) => game.playedAt, (date) => dayLabel(date, language, { today: t('topic.today'), yesterday: t('topic.yesterday') }))
+  const finished = finishedMatches(games)
+  const groups = groupByDay(finished, (game) => game.playedAt, (date) => dayLabel(date, language, { today: t('topic.today'), yesterday: t('topic.yesterday') }))
   const sub = (game: MatchItem) =>
     game.opponentType === 'BOT' ? t('topic.training') : game.xp === null ? undefined : t('common.xpSigned', { sign: game.xp >= 0 ? '+' : '−', xp: formatNumber(Math.abs(game.xp), language) })
 
@@ -41,7 +43,7 @@ export function GamesTab({ topicId, games }: { topicId: string; games: readonly 
               {group.items.map((game, index) => (
                 <MatchRow
                   key={game.gameId}
-                  topic={game.opponent?.pseudonym ?? t(game.opponentType === 'BOT' ? 'topic.bot' : 'topic.opponent')}
+                  topic={game.opponent ? playerName(game.opponent, t) : t(game.opponentType === 'BOT' ? 'topic.bot' : 'topic.opponent')}
                   category={game.topic?.category ?? 'GENERAL'}
                   pictogram={game.topic?.pictogramUrl ?? undefined}
                   image={game.topic?.bannerUrl ?? undefined}
@@ -57,11 +59,7 @@ export function GamesTab({ topicId, games }: { topicId: string; games: readonly 
           </section>
         ))
       )}
-      {groups.length > 0 && (
-        <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-          <ListRow label={t('home.seeAll')} last onClick={() => void navigate(ROUTES.myGames(topicId))} />
-        </div>
-      )}
+      <SeeAllRow total={total} shown={finished.length} noun="games" onClick={() => void navigate(ROUTES.myGames(topicId))} />
     </div>
   )
 }

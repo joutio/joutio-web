@@ -17,7 +17,7 @@ const image: StaffMediaItem = {
   lastModified: '2026-12-24T10:00:00Z',
   traces: [],
   places: [{ use: 'QUESTION', player: null, topic: { topicId: 't1', name: 'Karnak', category: 'HISTORY', bannerUrl: null, pictogramUrl: null, official: false } }],
-  uploaders: [{ playerId: 'p1', player: { playerId: 'p1', pseudonym: 'Sofia', avatar: null, premium: false, suspended: false } }],
+  uploaders: [{ playerId: 'p1', player: { playerId: 'p1', pseudonym: 'Sofia', avatar: null, premium: false, suspended: false, guest: false } }],
 }
 
 vi.mock('@joutio/client/moderation', async (original) => ({

@@ -68,4 +68,6 @@ export const selectStatus = (state: SessionState) => state.status
 export const selectUserId = (state: SessionState) => state.claims?.userId ?? null
 export const selectEndReason = (state: SessionState) => state.endReason
 export const selectPendingSignIn = (state: SessionState) => state.pendingSignIn
+/** Jeton de renouvellement : celui d'un invité le désigne quand il s'inscrit. */
+export const selectRefreshToken = (state: SessionState) => state.tokens?.refreshToken ?? null
 export const getAccessToken = () => useSessionStore.getState().tokens?.accessToken ?? null

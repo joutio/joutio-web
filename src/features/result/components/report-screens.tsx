@@ -1,13 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { playerReportSchema, useReportPlayer, type PlayerReportReason } from '@joutio/client/player'
-import { MAX_REPORT_COMMENT, questionReportSchema, useReportQuestion, type QuestionReportReason } from '@joutio/client/workshop'
-import { Controller, useForm } from 'react-hook-form'
+import { MAX_REPORT_COMMENT, questionReportDetails, questionReportReasons, questionReportSchema, useReportQuestion, type QuestionReportReason } from '@joutio/client/workshop'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { Button, Field, FormScreen, ListRow } from '@/ui'
 import { toastError } from '@/shared/error'
 
 const PLAYER_REASONS: PlayerReportReason[] = ['HARASSMENT', 'HATE_SPEECH', 'INAPPROPRIATE_CONTENT', 'CHEATING', 'SPAM', 'OTHER']
-const QUESTION_REASONS: QuestionReportReason[] = ['QUESTION', 'IMAGE', 'ANSWERS']
 
 function Reasons<T extends string>({ items, value, onChange, label, prefix }: { items: readonly T[]; value: readonly T[]; onChange: (next: T[]) => void; label: string; prefix: string }) {
   const t = useT()
@@ -29,11 +28,10 @@ function Reasons<T extends string>({ items, value, onChange, label, prefix }: { 
 }
 
 /** Commentaire facultatif d'un signalement (`MAX_REPORT_COMMENT`). */
-function CommentField({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
-  const t = useT()
+function CommentField({ value, onChange, label, placeholder }: { value: string; onChange: (value: string) => void; label: string; placeholder: string }) {
   return (
     <Field
-      label={t('report.details')}
+      label={label}
       placeholder={placeholder}
       multiline
       value={value}
@@ -54,7 +52,7 @@ export type ReportPlayerScreenProps = {
   gameId?: string
   /** Contexte, par exemple « Ce duel · Rois de France ». */
   subtitle: string
-  /** Proposé après l'envoi : revient puis demande confirmation du blocage. Absent si déjà bloqué. */
+  /** Proposé après l'envoi : revient puis demande confirmation du blocage. Absent si déjà bloqué, ou pour un invité. */
   onBlock?: () => void
 }
 
@@ -119,7 +117,7 @@ export function ReportPlayerScreen({ back, onClose, playerId, name, gameId, subt
             name="reasons"
             render={({ field }) => <Reasons items={PLAYER_REASONS} value={field.value} onChange={field.onChange} label={t('report.playerWhat')} prefix="report.player" />}
           />
-          <Controller control={form.control} name="comment" render={({ field }) => <CommentField value={field.value} onChange={field.onChange} placeholder={t('report.playerPlaceholder')} />} />
+          <Controller control={form.control} name="comment" render={({ field }) => <CommentField value={field.value} onChange={field.onChange} label={t('report.details')} placeholder={t('report.playerPlaceholder')} />} />
           <p className="jo-type-caption m-0 text-center text-jo-muted">{t('report.anonymous', { name })}</p>
         </div>
       )}
@@ -131,14 +129,15 @@ export type ReportQuestionScreenProps = {
   onClose: () => void
   questionId: string | null
   gameId: string
-  hasImage: boolean
+  /** La question telle que jouée. Avec une image, les motifs qui la concernent sont proposés. */
+  question: { text: string; image?: string; answer: string }
   /** Par exemple « Question 4 sur 7 ». */
   subtitle: string
   onSent: () => void
 }
 
 /** Signaler une question depuis Détails du duel : plusieurs motifs, le créateur du sujet ne voit pas qui signale. */
-export function ReportQuestionScreen({ onClose, questionId, gameId, hasImage, subtitle, onSent }: ReportQuestionScreenProps) {
+export function ReportQuestionScreen({ onClose, questionId, gameId, question, subtitle, onSent }: ReportQuestionScreenProps) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const form = useForm({ resolver: zodResolver(questionReportSchema), mode: 'onChange', defaultValues: { reasons: [] as QuestionReportReason[], comment: '' } })
@@ -150,7 +149,8 @@ export function ReportQuestionScreen({ onClose, questionId, gameId, hasImage, su
     )
   }
   const sent = report.isSuccess
-  const items = QUESTION_REASONS.filter((reason) => hasImage || reason !== 'IMAGE')
+  const items = questionReportReasons(question.image !== undefined).map(({ value }) => value)
+  const details = questionReportDetails(useWatch({ control: form.control, name: 'reasons' }))
   return (
     <FormScreen
       title={sent ? t('report.sent') : t('report.questionTitle')}
@@ -178,14 +178,21 @@ export function ReportQuestionScreen({ onClose, questionId, gameId, hasImage, su
       {sent ? (
         <p className="jo-type-callout m-0 text-center text-pretty text-jo-muted">{t('report.questionThanks')}</p>
       ) : (
-        <div className="grid gap-3">
-          <p className="jo-type-callout m-0 text-center text-pretty text-jo-muted">{t('report.questionIntro')}</p>
+        <div className="grid gap-4">
+          <div className="flex items-center gap-3 rounded-jo-lg bg-jo-surface px-4 py-3">
+            {question.image && <img src={question.image} alt="" className="size-16 flex-none rounded-jo-md object-cover" />}
+            <div className="grid min-w-0 gap-1">
+              <strong className="jo-type-headline text-pretty wrap-anywhere">{question.text}</strong>
+              <span className="jo-type-caption text-pretty text-jo-muted">{t('report.expected', { answer: question.answer })}</span>
+            </div>
+          </div>
           <Controller
             control={form.control}
             name="reasons"
             render={({ field }) => <Reasons items={items} value={field.value} onChange={field.onChange} label={t('report.questionWhat')} prefix="report.question" />}
           />
-          <Controller control={form.control} name="comment" render={({ field }) => <CommentField value={field.value} onChange={field.onChange} placeholder={t('report.questionPlaceholder')} />} />
+          <Controller control={form.control} name="comment" render={({ field }) => <CommentField value={field.value} onChange={field.onChange} label={t(details.label)} placeholder={t(details.placeholder)} />} />
+          <p className="jo-type-caption m-0 text-center text-jo-muted">{t('report.questionAnonymous')}</p>
         </div>
       )}
     </FormScreen>

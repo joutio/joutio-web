@@ -4,7 +4,6 @@ import type { TopicItem } from '@joutio/client/topics'
 import { ClockCounterClockwiseIcon, MagnifyingGlassIcon, WarningCircleIcon, WifiSlashIcon } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { TabNav } from '@/features/shell'
 import { useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { ROUTES } from '@/shared/routes'
@@ -85,7 +84,6 @@ export function SearchPage() {
           <SearchBar open value={query} onChange={setQuery} onClose={back} closeLabel={t('ds.backTo', { back: t(`nav.${tab}`) })} placeholder={t('search.placeholder')} label={t('search.label')} inputRef={field} />
         </header>
       }
-      bottomNav={<TabNav active={tab} />}
     >
       <div className="grid gap-6 px-4 pt-2 pb-8">
         {offline ? (

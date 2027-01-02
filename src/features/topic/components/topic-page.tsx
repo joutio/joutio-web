@@ -2,6 +2,7 @@ import { useTopicScreen } from '@joutio/client/topics'
 import { CheckIcon, DotsThreeIcon, FlagIcon, HeartIcon, LightningIcon, PencilSimpleIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useGuest } from '@/features/me'
 import { DuelSheet } from '@/features/play'
 import { useShare } from '@/features/share'
 import { TabNav } from '@/features/shell'
@@ -51,6 +52,7 @@ function PlayedQuestions({ done, total }: { done: number; total: number }) {
  * Fiche sujet (`design/specs/screens/fiche-sujet.md`, lab `/screens/fiche-sujet?view=compact`) : image en parallaxe,
  * catégorie en `Pill` d'univers, actions et chiffres du sujet, onglets Parties, Classement et Progression. Le partage
  * devient « Copier le lien » (`web.md`). « Lancer un duel » ouvre la feuille des quatre modes (`lancer-partie.md`).
+ * Un invité s'entraîne et lit le classement : ni suivi, ni parties, ni progression.
  */
 export function TopicPage() {
   const t = useT()
@@ -59,6 +61,7 @@ export function TopicPage() {
   const { topicId = '' } = useParams()
   const screen = useTopicScreen(topicId)
   const follow = useFollowTopic(topicId)
+  const askAccount = useGuest()
   const [tab, setTab] = useTabParam<Tab>(['games', 'board', 'progress'], 'games')
   const [unfollowOpen, setUnfollowOpen] = useState(false)
   const [duelOpen, setDuelOpen] = useState(false)
@@ -74,6 +77,7 @@ export function TopicPage() {
 
   const toggleFollow = () => {
     if (!data || follow.isPending) return
+    if (askAccount) return askAccount('follow')
     if (followed) setUnfollowOpen(true)
     else void follow.mutate(true)
   }
@@ -108,7 +112,7 @@ export function TopicPage() {
   }
 
   const stats = [
-    { label: t('topic.mastery'), value: data ? tokens.tier[data.mastery.tier].label : '—' },
+    ...(askAccount ? [] : [{ label: t('topic.mastery'), value: data ? tokens.tier[data.mastery.tier].label : '—' }]),
     { label: t('topic.followers'), value: data ? formatNumber(data.followers, language) : '—' },
     { label: t('topic.questions'), value: data ? formatNumber(data.questions, language) : '—' },
   ]
@@ -136,7 +140,7 @@ export function TopicPage() {
           {data?.description && <p className="jo-type-body m-0 whitespace-pre-line text-jo-muted">{data.description}</p>}
           <div className="grid grid-cols-[65fr_35fr] gap-2">
             <Button full icon={LightningIcon} disabled={!playable || follow.isPending} onClick={() => setDuelOpen(true)}>
-              {t('topic.duel')}
+              {t(askAccount ? 'guest.train' : 'topic.duel')}
             </Button>
             <Button
               full
@@ -152,14 +156,14 @@ export function TopicPage() {
             </Button>
           </div>
           {data?.closed && <p className="jo-type-callout text-jo-muted">{t('topic.draft')}</p>}
-          <div className="grid grid-cols-3 gap-2">
+          <div className={askAccount ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-3 gap-2'}>
             {data ? stats.map((stat) => <Stat key={stat.label} {...stat} compact />) : stats.map((stat) => <Skeleton key={stat.label} shape="card" className="h-[76px]" />)}
           </div>
-          {data && <PlayedQuestions done={data.playedQuestions} total={data.questions} />}
+          {data && !askAccount && <PlayedQuestions done={data.playedQuestions} total={data.questions} />}
         </div>
       }
       sticky={
-        <div className="px-4 py-2">
+        askAccount ? undefined : <div className="px-4 py-2">
           <Segmented tabs label={t('topic.tabs')} options={TABS.map((item) => ({ value: item.value, label: t(item.label) }))} value={tab} onChange={setTab} scrollable />
         </div>
       }
@@ -180,7 +184,7 @@ export function TopicPage() {
             />
           </div>
         )}
-        {data && <DuelSheet open={duelOpen} onClose={() => setDuelOpen(false)} topic={{ topicId, name, category }} />}
+        {data && <DuelSheet open={duelOpen} onClose={() => setDuelOpen(false)} topic={{ topicId, name, category }} startStep={askAccount && 'training'} direct={askAccount !== undefined} />}
         <Dialog
           open={unfollowOpen}
           onClose={() => setUnfollowOpen(false)}
@@ -206,12 +210,16 @@ export function TopicPage() {
       <div className="flex grow flex-col pt-1">
         {!data ? (
           <Loading />
+        ) : askAccount ? (
+          <div className="pb-8">
+            <BoardTab topicId={topicId} rows={data.leaderboard} me={null} />
+          </div>
         ) : (
           <TabPanel
             className="*:pb-8"
             value={tab}
             pages={[
-              { value: 'games', content: <GamesTab topicId={topicId} games={data.recentGames} /> },
+              { value: 'games', content: <GamesTab topicId={topicId} games={data.recentGames} total={data.totalGames} /> },
               { value: 'board', content: <BoardTab topicId={topicId} rows={data.leaderboard} me={data.me} /> },
               { value: 'progress', content: <ProgressTab topicId={topicId} topicName={name} mastery={data.mastery} titles={data.titles} /> },
             ]}

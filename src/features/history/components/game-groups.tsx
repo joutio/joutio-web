@@ -1,5 +1,6 @@
 import type { MatchItem } from '@joutio/client/game'
 import { dayLabel } from '@joutio/client/core/i18n'
+import { playerName } from '@joutio/client/player'
 import { useNavigate } from 'react-router-dom'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { finishedMatches, groupByDay, matchOutcome, matchScore } from '@/shared/match'
@@ -28,7 +29,7 @@ export function GameGroups({ games }: { games: readonly MatchItem[] }) {
                 category={game.topic?.category ?? 'GENERAL'}
                 pictogram={game.topic?.pictogramUrl ?? undefined}
                 image={game.topic?.bannerUrl ?? undefined}
-                sub={game.opponentType === 'BOT' ? t('history.training') : (game.opponent?.pseudonym ?? t('topic.opponent'))}
+                sub={game.opponentType === 'BOT' ? t('history.training') : (game.opponent ? playerName(game.opponent, t) : t('topic.opponent'))}
                 outcome={matchOutcome(game) ?? 'draw'}
                 score={matchScore(game)}
                 bot={game.opponentType === 'BOT'}

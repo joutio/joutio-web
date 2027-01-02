@@ -1,5 +1,6 @@
 import { useAcceptChallenge, useDeclineChallenge } from '@joutio/client/game'
 import { useShellScreen } from '@joutio/client/home'
+import { playerName } from '@joutio/client/player'
 import { useEffect, useState } from 'react'
 import { useT } from '@/lib/i18n'
 import { readServerNow } from '@/lib/realtime'
@@ -42,7 +43,7 @@ export function RematchHost() {
       <div aria-hidden className="absolute inset-0 bg-jo-scrim" />
       <RematchPrompt
         className="relative w-full max-w-[360px]"
-        name={request.challenger.pseudonym}
+        name={playerName(request.challenger, t)}
         premium={request.challenger.premium}
         src={src}
         topic={request.topic.name}

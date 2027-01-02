@@ -17,12 +17,13 @@ import {
   type RoomRefusal,
   type RoomScreen,
 } from '@joutio/client/game'
+import { playerName } from '@joutio/client/player'
 import { LightningIcon, ShareNetworkIcon, SmileyIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Outlet, useMatch, useNavigate, useParams } from 'react-router-dom'
 import { useChat } from '@/features/chat'
+import { useGuest } from '@/features/me'
 import { useShare } from '@/features/share'
-import { useBusyScreen } from '@/lib/busy'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
 import { selectUserId, useSessionStore } from '@/lib/session'
@@ -30,7 +31,7 @@ import { usePlayerAvatar } from '@/shared/avatar'
 import { useVersusTransition } from '@/features/duel'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
-import { botTier, tierOf } from '@/shared/tier'
+import { botTier, playerTier } from '@/shared/tier'
 import { BottomActions, Button, CountdownButton, EmptyState, RoomPlayers, Screen, Skeleton, TopicChip, type RoomPlayer } from '@/ui'
 import { toastError } from '@/shared/error'
 import { errorText } from '@/shared/error'
@@ -49,9 +50,12 @@ const FAILURE_TEXT: Record<RoomFailureKind, MessageKey> = {
   unknown: 'room.failedText',
 }
 
+/** Sans écran précédent, un joueur retrouve ses salons ; un invité n'en a pas la liste, il revient à l'Accueil. */
+const useLeaveRoom = () => useBack(useGuest() ? ROUTES.home : ROUTES.socialSection('rooms'))
+
 function Page({ bottomBar, actions, overlay, children }: { bottomBar?: ReactNode; actions?: ReactNode; overlay?: ReactNode; children: ReactNode }) {
   const t = useT()
-  const back = useBack(ROUTES.socialSection('rooms'))
+  const back = useLeaveRoom()
   return (
     <Screen title={t('room.title')} back={t('topic.back')} onBack={back} actions={actions} bottomBar={bottomBar} overlay={overlay}>
       {children}
@@ -62,7 +66,7 @@ function Page({ bottomBar, actions, overlay, children }: { bottomBar?: ReactNode
 /** Fin du salon sans duel : fermé, expiré, échec ou introuvable. */
 function Ended({ title, description }: { title: string; description: string }) {
   const t = useT()
-  const back = useBack(ROUTES.socialSection('rooms'))
+  const back = useLeaveRoom()
   return (
     <Page>
       <EmptyState icon={WarningCircleIcon} title={title} description={description} action={<Button onClick={back}>{t('topic.back')}</Button>} />
@@ -76,7 +80,6 @@ function Ended({ title, description }: { title: string; description: string }) {
  * est ouverte (`useRoomPresence`).
  */
 export function RoomPage() {
-  useBusyScreen()
   const { roomId = '' } = useParams()
   const t = useT()
   const screen = useRoomScreen(roomId)
@@ -134,9 +137,10 @@ export function RoomPage() {
 
 /** Le siège d'un joueur : pseudonyme, avatar, palier de son Elo, Premium. */
 function useSeat(card: DuelPlayerCard | undefined): RoomPlayer {
+  const t = useT()
   const src = usePlayerAvatar(card?.player)
   if (!card) return { name: '' }
-  return { name: card.player.pseudonym, src, tier: card.rating === null ? undefined : tierOf(card.rating), premium: card.player.premium }
+  return { name: playerName(card.player, t), src, tier: playerTier(card), premium: card.player.premium }
 }
 
 /** Le salon ouvert : face-à-face, puis l'arène dès que la partie existe. */
@@ -145,7 +149,7 @@ type SalonProps = { room: RoomScreen; refusal: RoomRefusal | null; onRetry: () =
 function Salon({ room, refusal, onRetry, cancel, chatOpen }: SalonProps) {
   const t = useT()
   const navigate = useNavigate()
-  const back = useBack(ROUTES.socialSection('rooms'))
+  const back = useLeaveRoom()
   const playerId = useSessionStore(selectUserId) ?? ''
   const self = useSessionScreen().data?.player
   const now = useServerNow()
@@ -170,7 +174,7 @@ function Salon({ room, refusal, onRetry, cancel, chatOpen }: SalonProps) {
   const mine = placeOf(state, playerId)
   const opponentPlace = opponentPlaceOf(state, playerId)
   const opponentCard = cardOf(opponentPlace?.playerId)
-  const opponentName = bot ? t('topic.bot') : (opponentCard?.player.pseudonym ?? null)
+  const opponentName = bot ? t('topic.bot') : opponentCard ? playerName(opponentCard.player, t) : null
   // Avant d'être assis (lien partagé), le joueur se voit sous la carte de sa session.
   const meBase = useSeat(cardOf(playerId) ?? (self ? { player: self, rating: null, country: null } : undefined))
   const opponentBase = useSeat(opponentCard)

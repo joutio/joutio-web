@@ -88,7 +88,7 @@ export function ReceivedChallengesPage() {
               <ChallengeRow key={challenge.challengeId} challenge={challenge} kind="received" last={index === received.length - 1} now={now} actions={actions} decliningAll={decliningAll} />
             ))}
           </div>
-          <FeedFooter {...feedFooterProps(screen)} endLabel={t('challenges.receivedEnd')} />
+          <FeedFooter {...feedFooterProps(screen, (page) => page.received)} endLabel={t('challenges.receivedEnd')} />
           {!screen.hasNextPage && (
             <Button variant="plain" tone="destructive" full loading={decliningAll} onClick={refuseAll}>
               {t('challenges.refuseAll')}

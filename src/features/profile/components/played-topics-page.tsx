@@ -71,7 +71,7 @@ export function PlayedTopicsPage() {
                 )
               })}
             </div>
-            <FeedFooter {...feedFooterProps(topics)} endLabel={t('profile.topicsEnd')} />
+            <FeedFooter {...feedFooterProps(topics, (page) => page)} endLabel={t('profile.topicsEnd')} />
             <div className="grid gap-2">
               <p className="jo-type-caption m-0 text-center text-pretty text-jo-muted">{t('profile.premiumDetail')}</p>
               <Button full variant="tinted" icon={CrownSimpleIcon} onClick={() => showPremium()}>

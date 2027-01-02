@@ -46,7 +46,7 @@ export function BlockedPlayersPage() {
               <BlockedRow key={player.playerId} player={player} last={index === players.length - 1} />
             ))}
           </Group>
-          <FeedFooter {...feedFooterProps(blocked)} />
+          <FeedFooter {...feedFooterProps(blocked, (page) => page.players)} />
         </>
       )}
     </SettingsScreen>

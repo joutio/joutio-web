@@ -1,5 +1,6 @@
 import { resultRecap } from '@joutio/client/chat'
 import { useResultScreen } from '@joutio/client/game'
+import { playerName } from '@joutio/client/player'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ChatScreen } from '@/features/chat'
 import { useT } from '@/lib/i18n'
@@ -22,7 +23,7 @@ export function ResultChatPage() {
       place={{ gameId }}
       chat={data.chat}
       playerId={data.me.player.playerId}
-      names={{ me: data.me.player.pseudonym, opponent: data.opponent?.player.pseudonym ?? t('topic.opponent') }}
+      names={{ me: playerName(data.me.player, t), opponent: data.opponent ? playerName(data.opponent.player, t) : t('topic.opponent') }}
       recap={resultRecap(data, t)}
       back={t('pending.result')}
       onBack={() => (notified ? void navigate(ROUTES.result(gameId), { replace: true }) : back())}

@@ -2,7 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   CONTENT_NOTICE_CATEGORIES,
   contentNoticeSchema,
+  guestContentNoticeSchema,
   MAX_NOTICE_DESCRIPTION,
+  MAX_NOTICE_NAME,
   useSessionScreen,
   useSettingsScreen,
   useSubmitContentNotice,
@@ -12,35 +14,49 @@ import { useTopicScreen } from '@joutio/client/topics'
 import { buildShareUrl } from '@joutio/client/core/share'
 import { Controller, useForm } from 'react-hook-form'
 import { useParams } from 'react-router-dom'
+import { z } from 'zod'
+import { useGuest } from '@/features/me'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
 import { useBack } from '@/shared/use-back'
 import { Button, Field, FormScreen, ListRow } from '@/ui'
 import { toastError } from '@/shared/error'
 
+/** L'adresse et le nom d'un joueur inscrit ne se saisissent pas. */
+const NOTICE_BY_MEMBER = contentNoticeSchema.extend({ name: z.string(), email: z.string() })
+
 /**
  * Signaler un sujet depuis sa fiche (2026-11-15) : notification de contenu illicite (LCEN/DSA), traitée par la
- * modération. Lien du sujet, pseudonyme et e-mail du joueur sont remplis d'office.
+ * modération. Lien du sujet, pseudonyme et e-mail du joueur sont remplis d'office ; un invité, sans adresse, donne son nom et la sienne
+ * pour recevoir la réponse.
  */
 export function ReportTopicPage() {
+  return useGuest() ? <ReportTopic guest /> : <MemberReportTopic />
+}
+
+function MemberReportTopic() {
+  const pseudonym = useSessionScreen().data?.player?.pseudonym
+  const email = useSettingsScreen().data?.email
+  return <ReportTopic sender={pseudonym && email ? { name: pseudonym, email } : undefined} />
+}
+
+/** `sender` : le joueur inscrit, `undefined` le temps de lire son adresse. */
+function ReportTopic({ guest = false, sender }: { guest?: boolean; sender?: { name: string; email: string } }) {
   const { topicId = '' } = useParams()
   const t = useT()
   const onClose = useBack(ROUTES.topic(topicId))
   const name = useTopicScreen(topicId).data?.name ?? ''
-  const pseudonym = useSessionScreen().data?.player?.pseudonym ?? ''
-  const email = useSettingsScreen().data?.email ?? ''
   const form = useForm({
-    resolver: zodResolver(contentNoticeSchema),
+    resolver: zodResolver(guest ? guestContentNoticeSchema : NOTICE_BY_MEMBER),
     mode: 'onChange',
-    defaultValues: { description: '', goodFaith: false },
+    defaultValues: { name: '', email: '', description: '', goodFaith: false },
   })
   const report = useSubmitContentNotice()
-  const send = ({ category, description, goodFaith }: { category: ContentNoticeCategory; description: string; goodFaith: boolean }) =>
+  const send = ({ category, description, goodFaith, ...given }: { name: string; email: string; category: ContentNoticeCategory; description: string; goodFaith: boolean }) =>
     report.mutate(
       {
         body: {
-          name: pseudonym,
-          email,
+          ...(sender ?? given),
           quality: category === 'COPYRIGHT' || category === 'IMAGE_RIGHTS' ? 'RIGHTS_HOLDER' : 'THIRD_PARTY',
           contentUrl: buildShareUrl({ kind: 'topic', id: topicId }),
           category,
@@ -53,7 +69,7 @@ export function ReportTopicPage() {
       { onError: (error) => toastError(error, t('report.error')) },
     )
   const sent = report.isSuccess
-  const ready = form.formState.isValid && email !== ''
+  const ready = form.formState.isValid && (guest || sender !== undefined)
   return (
     <FormScreen
       title={sent ? t('report.sent') : t('topicReport.title')}
@@ -109,6 +125,31 @@ export function ReportTopicPage() {
               />
             )}
           />
+          {guest && (
+            <>
+              <Controller
+                control={form.control}
+                name="name"
+                render={({ field }) => <Field label={t('topicReport.name')} autoComplete="name" value={field.value} maxLength={MAX_NOTICE_NAME} onChange={(event) => field.onChange(event.target.value)} onBlur={field.onBlur} />}
+              />
+              <Controller
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <Field
+                    label={t('topicReport.email')}
+                    hint={t('topicReport.emailHint')}
+                    type="email"
+                    autoComplete="email"
+                    placeholder={t('onboarding.login.emailPlaceholder')}
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              />
+            </>
+          )}
           <Controller
             control={form.control}
             name="goodFaith"

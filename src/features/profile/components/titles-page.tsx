@@ -172,7 +172,7 @@ export function TitlesPage() {
               )
             })}
           </div>
-          <FeedFooter {...feedFooterProps(titles)} endLabel={t('titles.end')} />
+          <FeedFooter {...feedFooterProps(titles, (page) => page.titles)} endLabel={t('titles.end')} />
         </div>
       )}
     </Screen>

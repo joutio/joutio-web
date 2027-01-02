@@ -1,5 +1,5 @@
 /** Onglets de Social (`social.md` § 1). */
-import type { SocialSection } from '@joutio/client/account'
+import type { GuestReason, SocialSection } from '@joutio/client/account'
 
 export type { SocialSection }
 export const SOCIAL_SECTIONS: readonly SocialSection[] = ['challenges', 'rooms', 'players']
@@ -19,6 +19,8 @@ const ofTopic = (topicId?: string) => (topicId ? `?topic=${encodeURIComponent(to
 
 export const ROUTES = {
   home: '/',
+  /** Connexion, et la seule page qui demande un compte à un invité : sa raison fait le titre. */
+  account: (reason: GuestReason) => `/welcome?reason=${reason}`,
   topics: '/topics',
   topic: (topicId: string) => `/topics/${encodeURIComponent(topicId)}`,
   topicLeaderboard: (topicId: string) => `/topics/${encodeURIComponent(topicId)}/leaderboard`,
@@ -87,8 +89,10 @@ export const ROUTES = {
   /** Le chat de partie, posé sur le salon puis sur le résultat. */
   roomChat: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}/chat`,
   resultChat: (gameId: string) => `/games/${encodeURIComponent(gameId)}/result/chat`,
-  /** Jouer : les joueurs qui cherchent, ouvert par l'éclair de la barre. */
+  /** Jouer : les joueurs qui sont là ou qui cherchent, ouvert par l'éclair de la barre. */
   quickMatch: '/quick-match',
+  /** Ma présence, posée sur Jouer. */
+  quickMatchPresence: '/quick-match/presence',
   /** Matchmaking (`web.md` § 2 : `/play`), la recherche en paramètre. */
   play: (matchmakingId: string) => `/play?matchmaking=${encodeURIComponent(matchmakingId)}`,
   /** Duel abandonné avant de commencer (`matchmaking.md`) : la raison se lit sur son salon. */

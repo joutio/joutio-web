@@ -6,7 +6,7 @@ export const REASON_LABEL: Record<QuestionReportReason, MessageKey> = {
   QUESTION: 'workshop.reasonQuestion',
   IMAGE: 'workshop.reasonImage',
   ANSWERS: 'workshop.reasonAnswers',
-  COPYRIGHT: 'workshop.reasonCopyright',
+  IMAGE_RIGHTS: 'workshop.reasonImageRights',
 }
 
 /** Statut d'une question, en toutes lettres (`creation.md` § 1). */

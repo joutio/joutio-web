@@ -13,7 +13,7 @@ const read = vi.hoisted(() => ({ players: vi.fn(), reports: vi.fn() }))
 const decided = vi.hoisted(() => ({ suspend: vi.fn(), reinstate: vi.fn(), close: vi.fn(), grant: vi.fn(), revoke: vi.fn(), remove: vi.fn() }))
 const served = vi.hoisted(() => ({ file: {} as Partial<StaffPlayerScreen>, empty: false }))
 
-const card = (playerId: string, pseudonym: string) => ({ playerId, pseudonym, avatar: null, premium: false, suspended: false })
+const card = (playerId: string, pseudonym: string) => ({ playerId, pseudonym, avatar: null, premium: false, suspended: false, guest: false })
 const account: AdminUserRow['account'] = {
   userId: 'u1',
   email: 'sofia@exemple.fr',

@@ -90,7 +90,7 @@ export function ContentNoticesPage() {
               <Notice key={notice.noticeId} notice={notice} topicId={topicId} last={index === notices.length - 1} />
             ))}
           </div>
-          <FeedFooter {...feedFooterProps(list)} endLabel={t('workshop.reportsEnd')} />
+          <FeedFooter {...feedFooterProps(list, (page) => page.notices)} endLabel={t('workshop.reportsEnd')} />
         </div>
       </div>
     )

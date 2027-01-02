@@ -1,6 +1,5 @@
 import { useSessionScreen } from '@joutio/client/account'
 import { useRealtime } from '@joutio/client/core'
-import { useQuickMatch } from '@joutio/client/home'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { returnTo, selectStatus, useSessionStore } from '@/lib/session'
 import { BootError } from '@/shared/boot-error'
@@ -24,8 +23,7 @@ export function AuthenticatedLayout() {
 
 /** Sous session : le fil du joueur fait relire les écrans qu'il concerne ; l'écran d'entrée ouvre l'app. */
 function Member() {
-  // Partant, le joueur est prévenu sur l'onglet caché : la connexion reste ouverte.
-  useRealtime({ background: useQuickMatch()?.ready })
+  useRealtime()
   const session = useSessionScreen()
 
   if (!session.data) return session.isError ? <BootError error={session.error} onRetry={() => void session.refetch()} retrying={session.isFetching} /> : <LoadingScreen />

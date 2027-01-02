@@ -2,7 +2,7 @@ import { api } from '../api/api-client'
 import { ENDPOINTS } from '../endpoints'
 import { authorizeUrl, exchangeCode, pkceChallenge, randomToken, refreshTokens, TokenError } from './oauth'
 import { registerSessionGateway } from './session-gateway'
-import { claimsOf, useSessionStore, type SessionEndReason, type TokenSet } from './session-store'
+import { claimsOf, selectUserId, useSessionStore, type SessionEndReason, type TokenSet } from './session-store'
 import { readTokens, TOKEN_KEY, transient, writeTokens } from './token-storage'
 import { returnTo } from './return-to'
 import { resumeSignIn, type WebSignIn } from './sign-in'
@@ -99,7 +99,8 @@ async function resumeSession(): Promise<void> {
  */
 export async function admit(signIn: WebSignIn): Promise<void> {
   if (signIn.status === 'GRANTED') {
-    useSessionStore.setState({ pendingSignIn: null })
+    // La dernière action reste affichée, en attente, jusqu'au départ : sans elle, un invité devenu joueur quitterait la page de son côté.
+    window.addEventListener('pagehide', abandonSignIn, { once: true })
     return loginRedirect()
   }
   if (!signIn.signInId) throw new Error('Connexion en attente sans identifiant')
@@ -147,7 +148,13 @@ export async function loginRedirect(target?: string): Promise<void> {
   window.location.assign(authorizeUrl({ state, challenge: await pkceChallenge(verifier) }))
 }
 
-/** Retour sur `/callback` : vérifie l'état, échange le code, ouvre la session. Rend la cible de retour. */
+/** Écrans d'une partie : ils n'existent que pour ses joueurs. */
+const OF_ITS_PLAYERS = /^\/(games|rooms)\//
+
+/**
+ * Retour sur `/callback` : vérifie l'état, échange le code, ouvre la session. Rend la cible de retour, ou l'Accueil quand elle
+ * appartient à l'invité que le joueur était et que son adresse a ouvert un autre compte.
+ */
 export async function completeLogin(search: string): Promise<string> {
   const params = new URLSearchParams(search)
   const error = params.get('error')
@@ -157,8 +164,11 @@ export async function completeLogin(search: string): Promise<string> {
   const pending = raw ? (JSON.parse(raw) as { verifier: string; state: string }) : null
   const code = params.get('code')
   if (!pending || !code || params.get('state') !== pending.state) throw new Error('Retour de connexion invalide')
+  const previous = selectUserId(useSessionStore.getState())
   apply(await exchangeCode(code, pending.verifier))
-  return returnTo.consume()
+  const target = returnTo.consume()
+  const otherAccount = previous !== null && previous !== selectUserId(useSessionStore.getState())
+  return otherAccount && OF_ITS_PLAYERS.test(target) ? '/' : target
 }
 
 /**

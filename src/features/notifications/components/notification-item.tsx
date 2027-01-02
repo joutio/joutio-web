@@ -1,5 +1,5 @@
 import { opensScreen, useDeleteNotification, type NotificationItem as Notification } from '@joutio/client/account'
-import { messageText, notificationEmoteOf } from '@joutio/client/chat'
+import { notificationEmoteOf } from '@joutio/client/chat'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { readServerNow } from '@/lib/realtime'
 import { usePlayerAvatar } from '@/shared/avatar'
@@ -7,7 +7,7 @@ import { useDuration } from '@/shared/duration'
 import { NotificationRow } from '@/ui'
 import { useOpenNotification } from '../hooks/use-open-notification'
 import { awaitingAnswer } from '../lib/inbox'
-import { NOTIFICATION_ICONS, notificationTitleKey } from '../lib/notification-presentation'
+import { actorNameOf, NOTIFICATION_ICONS, notificationText } from '../lib/notification-presentation'
 import { toastError } from '@/shared/error'
 
 /** Délai écoulé : « à l'instant », « il y a 12 min », « il y a 3 h », « il y a 2 j », puis la date. */
@@ -39,7 +39,9 @@ export function NotificationItem({ notification, last }: { notification: Notific
   const duration = useDuration()
   const { actor, topic } = notification
   const src = usePlayerAvatar(actor)
-  const name = actor?.pseudonym ?? t('notifications.somePlayer')
+  const { title, body } = notificationText(notification, t)
+  // Le titre d'un ajout à une équipe nomme déjà le sujet.
+  const context = body ?? (notification.type === 'TOPIC_MEMBER_ADDED' ? undefined : topic?.name)
   const now = readServerNow()
   const when =
     awaitingAnswer(notification, now) && notification.expiresAt
@@ -48,11 +50,10 @@ export function NotificationItem({ notification, last }: { notification: Notific
 
   return (
     <NotificationRow
-      title={t(notificationTitleKey(notification), { name, topic: topic?.name ?? '', message: messageText(notification, t) })}
-      // Le titre d'un ajout à une équipe nomme déjà le sujet.
-      sub={topic && notification.type !== 'TOPIC_MEMBER_ADDED' ? t('common.dotPair', { a: topic.name, b: when }) : when}
+      title={title}
+      sub={context ? t('common.dotPair', { a: context, b: when }) : when}
       icon={actor ? undefined : NOTIFICATION_ICONS[notification.type]}
-      player={actor ? { name, src } : undefined}
+      player={actor ? { name: actorNameOf(notification, t), src } : undefined}
       emote={notificationEmoteOf(notification) ?? undefined}
       unread={!notification.read}
       chevron={opensScreen(notification)}

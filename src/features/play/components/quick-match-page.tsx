@@ -1,10 +1,13 @@
 import { useConnectionStatus } from '@joutio/client/core'
 import { searchRefusalOf, searchSecondsOf, useSearchesScreen, useSeekerDeck, waitingPlayersOf, type WaitingPlayer } from '@joutio/client/game'
+import { presentText, useQuickMatch, useQuickMatchPresence, type QuickMatchFound } from '@joutio/client/home'
+import type { PlayerCard } from '@joutio/client/player'
 import { LightningIcon, WarningCircleIcon, WifiSlashIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { PlayerSeekerCard, useMyQuickMatch } from '@/features/quick-match'
+import { Outlet, useMatch } from 'react-router-dom'
+import { PlayerSeekerCard } from '@/features/quick-match'
 import { TopicPickerSheet } from '@/features/topics'
-import { useT, type MessageKey } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import { useServerClock } from '@/lib/realtime'
 import { usePlayerAvatar } from '@/shared/avatar'
 import { errorText, toastError } from '@/shared/error'
@@ -12,8 +15,11 @@ import { ROUTES } from '@/shared/routes'
 import { tierOf } from '@/shared/tier'
 import { toast } from '@/shared/toast'
 import { useBack } from '@/shared/use-back'
-import { BottomActions, Button, cn, EmptyState, PlayerRow, RandomTopicRow, Screen, SectionHeader, SwipeDeck, SwipeDeckSkeleton, Switch, TopicRow } from '@/ui'
+import { BottomActions, Button, EmptyState, PlayerRow, Screen, SectionHeader, SwipeDeck, SwipeDeckSkeleton } from '@/ui'
+import { useChallengePlayer, useCreatePrivateRoom } from '../hooks/use-play'
 import { FoundMatch } from './found-match'
+import { QuickMatchEmpty } from './quick-match-empty'
+import { QuickMatchControls } from './quick-match-settings'
 
 /** Un joueur dont la carte a été passée : toucher la ligne la remet dans la pile. */
 function SeenPlayer({ player: waiting, secondsLeft, last, onClick }: { player: WaitingPlayer; secondsLeft: number | null; last: boolean; onClick: () => void }) {
@@ -34,16 +40,20 @@ function SeenPlayer({ player: waiting, secondsLeft, last, onClick }: { player: W
   )
 }
 
-/** Ce que je suis, et combien attendent avec moi. */
-function statusOf(ready: boolean, others: number): MessageKey {
-  if (others === 0) return ready ? 'quickMatch.readyAlone' : 'quickMatch.notReady'
-  if (ready) return others === 1 ? 'quickMatch.readyOne' : 'quickMatch.readyMany'
-  return others === 1 ? 'quickMatch.one' : 'quickMatch.many'
+const GESTURES = ['pointerdown', 'keydown', 'wheel'] as const
+
+/** Chaque geste du joueur : sans aucun, il n'est plus devant l'écran. */
+function onTouch(listener: () => void) {
+  GESTURES.forEach((gesture) => window.addEventListener(gesture, listener, { capture: true, passive: true }))
+  return () => GESTURES.forEach((gesture) => window.removeEventListener(gesture, listener, { capture: true }))
 }
 
+/** L'adversaire, choisi ici ou venu lui-même (`chosen`). */
+type Found = QuickMatchFound & { chosen: boolean }
+
 /**
- * Jouer (`jouer.md`, lab `jouer.tsx`), ouvert par l'éclair de la barre : mon annonce en haut (mon sujet, et si je suis partant), puis ceux
- * qui attendent un adversaire, en cartes à glisser ; seul, ma propre carte. Choisir un joueur ouvre son salon : l'adversaire, puis le face-à-face.
+ * Jouer (`jouer.md`, lab `jouer.tsx`), l'écran de l'éclair, un lieu de rencontre : qui l'ouvre voit les autres et en est vu, qui en sort ne
+ * l'est plus. Les joueurs en cartes à glisser ; personne, de quoi en faire venir. Choisir un joueur, ou être choisi, montre l'adversaire ici, puis le face-à-face.
  */
 export function QuickMatchPage() {
   const t = useT()
@@ -51,12 +61,27 @@ export function QuickMatchPage() {
   useServerClock()
   const offline = useConnectionStatus() === 'offline'
   const screen = useSearchesScreen()
-  const mine = useMyQuickMatch()
-  const [found, setFound] = useState<{ roomId: string; player: WaitingPlayer } | null>(null)
-  const [picking, setPicking] = useState(false)
+  const known = useQuickMatch() !== undefined
+  const [found, setFound] = useState<Found | null>(null)
+  const pageOpen = useMatch(ROUTES.quickMatchPresence) !== null
+  const closePage = useBack(ROUTES.quickMatch)
+  useQuickMatchPresence({
+    present: found === null,
+    onTouch,
+    onFound: (match) => {
+      if (pageOpen) closePage()
+      setFound({ ...match, chosen: true })
+    },
+  })
+  const room = useCreatePrivateRoom()
+  const [inviting, setInviting] = useState(false)
+  const challenge = useChallengePlayer()
+  const [challenged, setChallenged] = useState<PlayerCard | null>(null)
+  const [challengeOpen, setChallengeOpen] = useState(false)
   const players = useMemo(() => (screen.data ? waitingPlayersOf(screen.data) : []), [screen.data])
   const deck = useSeekerDeck(players, {
-    onFound: (roomId, player) => setFound({ roomId, player }),
+    present: found === null,
+    onFound: (roomId, player) => setFound({ roomId, topic: player.topic, opponent: player.seeker.player, chosen: false }),
     onRefused: (error, { seeker }) => {
       const refusal = searchRefusalOf(error.type)
       if (refusal) toast.info(t(refusal === 'TAKEN' ? 'quickMatch.taken' : 'quickMatch.over', { name: seeker.player.player.pseudonym }))
@@ -64,11 +89,14 @@ export function QuickMatchPage() {
     },
   })
 
-  if (found) return <FoundMatch roomId={found.roomId} opponent={found.player.seeker.player} topic={found.player.topic} replace onCancelled={() => setFound(null)} />
+  if (found) {
+    const { chosen, ...match } = found
+    return <FoundMatch {...match} announce={chosen ? t('quickMatch.chosen', { name: match.opponent.player.pseudonym }) : undefined} onCancelled={() => setFound(null)} />
+  }
 
   const failed = offline || (screen.isError && !screen.data)
   // Le choix est parti sans carte dessous : la pile attend sa réponse.
-  const loading = !failed && (screen.isPending || !mine.known || (deck.choosing && deck.cards.length === 0))
+  const loading = !failed && (screen.isPending || !known || (deck.choosing && deck.cards.length === 0))
   const others = failed ? 0 : deck.waiting.length
 
   const actions = () => {
@@ -143,61 +171,50 @@ export function QuickMatchPage() {
         </div>
       )
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 px-4 pt-2 pb-4">
-        {mine.card && (
-          <div className={cn('jo-transition min-h-0 w-full max-w-[392px] flex-[0_1_432px]', !mine.ready && 'opacity-40')}>
-            <PlayerSeekerCard seeker={mine.card} topic={mine.topic} />
-          </div>
-        )}
-        <span className="jo-type-callout text-center text-pretty text-jo-muted">{t(mine.ready ? 'quickMatch.mine' : 'quickMatch.mineOff')}</span>
-      </div>
+      <QuickMatchEmpty
+        onInvite={() => setInviting(true)}
+        onChallenge={(player) => {
+          setChallenged(player)
+          setChallengeOpen(true)
+        }}
+      />
     )
   }
 
-  const row = { last: true, className: 'min-w-0 flex-1', onClick: () => setPicking(true) }
   return (
     <Screen
       title={t('quickMatch.title')}
-      subtitle={loading || failed ? undefined : t(statusOf(mine.ready, others), { count: others })}
+      subtitle={loading || failed ? undefined : presentText(others, t)}
       back={t('nav.home')}
       onBack={back}
       compact
-      sticky={
-        <div className="px-4 py-2">
-          <div className="flex items-center overflow-hidden rounded-jo-lg bg-jo-surface pr-4">
-            {mine.topic ? (
-              <TopicRow
-                {...row}
-                title={mine.topic.name}
-                category={mine.topic.category}
-                official={mine.topic.official}
-                pictogram={mine.topic.pictogramUrl ?? undefined}
-                image={mine.topic.bannerUrl ?? undefined}
-                sub={t('quickMatch.topicText')}
-              />
-            ) : (
-              <RandomTopicRow {...row} sub={t('quickMatch.randomText')} />
-            )}
-            <Switch checked={mine.ready} onChange={mine.setReady} loading={mine.pending} disabled={offline || !mine.known} label={t('quickMatch.ready')} />
-          </div>
-        </div>
-      }
+      sticky={failed ? undefined : <QuickMatchControls loading={loading} />}
       bottomBar={buttons ? <BottomActions>{buttons}</BottomActions> : undefined}
       overlay={
-        <TopicPickerSheet
-          open={picking}
-          onClose={() => setPicking(false)}
-          title={t('quickMatch.pickTitle')}
-          subtitle={t('quickMatch.pickText')}
-          onPick={(topic) => {
-            mine.setTopic(topic)
-            setPicking(false)
-          }}
-          onRandom={() => {
-            mine.setTopic(null)
-            setPicking(false)
-          }}
-        />
+        <>
+          <TopicPickerSheet
+            open={inviting}
+            onClose={() => setInviting(false)}
+            title={t('challenges.createRoom')}
+            busy={room.isPending}
+            onPick={(topic) => {
+              const close = () => setInviting(false)
+              room.start(topic.topicId, { onSuccess: close, onLeave: close })
+            }}
+          />
+          <TopicPickerSheet
+            open={challengeOpen}
+            onClose={() => setChallengeOpen(false)}
+            title={t('player.challengeTitle', { name: challenged?.pseudonym ?? '' })}
+            subtitle={t('player.pickTopic')}
+            busy={challenge.isPending}
+            onPick={(topic) => {
+              const close = () => setChallengeOpen(false)
+              if (challenged) challenge.start({ topic, opponent: challenged }, { onSuccess: close, onLeave: close })
+            }}
+          />
+          <Outlet />
+        </>
       }
     >
       {content()}

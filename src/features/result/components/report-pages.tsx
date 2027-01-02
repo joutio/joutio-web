@@ -15,7 +15,8 @@ export type ResultReportContext = {
   /** `null` : robot, partie annulée ou compte supprimé, rien à signaler. */
   opponent: { playerId: string; name: string } | null
   onQuestionSent: (index: number) => void
-  onBlock: () => void
+  /** Absent pour un invité : bloquer demande un compte. */
+  onBlock?: () => void
 }
 
 const layer = 'absolute inset-0 z-30'
@@ -47,7 +48,7 @@ export function ResultReportQuestionPage() {
         onClose={back}
         questionId={round.question.questionId ?? null}
         gameId={gameId}
-        hasImage={Boolean(round.question.imageUrl)}
+        question={{ text: round.question.text, image: round.question.imageUrl ?? undefined, answer: round.question.answers[round.correctAnswer] ?? '' }}
         subtitle={t('result.questionOf', { index: index + 1, total: rounds.length })}
         onSent={() => onQuestionSent(index)}
       />

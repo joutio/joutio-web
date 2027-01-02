@@ -5,9 +5,10 @@ import { useProfileScreen } from '@joutio/client/player'
 import { GavelIcon, GearSixIcon, PencilSimpleIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useGuest } from '@/features/me'
 import { NotificationBell } from '@/features/notifications'
 import { useShare } from '@/features/share'
-import { TabNav } from '@/features/shell'
+import { GuestTab, TabNav } from '@/features/shell'
 import { formatNumber } from '@/features/topic'
 import { useLanguageStore, useT, type MessageKey } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
@@ -88,13 +89,19 @@ function ModerationButton() {
   return <BarButton icon={GavelIcon} label={t('moderation.title')} reports={waiting && moderationWaiting(waiting)} onClick={() => void navigate(ROUTES.moderation)} />
 }
 
+/** Profil ; un invité n'en a pas : l'onglet dit ce qu'un compte lui apporterait, sans rien lire. */
+export function ProfilePage() {
+  const askAccount = useGuest()
+  return askAccount ? <GuestTab tab="profile" onAsk={askAccount} /> : <MemberProfile />
+}
+
 /**
  * Profil (`design/specs/screens/profil.md`, lab `/screens/profil?view=compact`) : bannière en parallaxe, avatar et
  * pseudonyme centrés, titre porté, rang, pays et compteurs, puis onglets Parties, Statistiques, Série, Badges, Titres et Coffre.
  * Éditer le profil et Partager (lien universel, `partage.md`) avant les compteurs. Tout se lit sur `ProfileScreen`, sauf
  * les onglets Série et Coffre, qui ont leur écran.
  */
-export function ProfilePage() {
+function MemberProfile() {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
@@ -232,7 +239,7 @@ export function ProfilePage() {
         <TabPanel
           value={tab}
           pages={[
-            { value: 'games', content: <GamesTab games={data.recentGames} /> },
+            { value: 'games', content: <GamesTab games={data.recentGames} total={data.totalGames} /> },
             {
               value: 'stats',
               content: (
@@ -258,7 +265,7 @@ export function ProfilePage() {
                 />
               ),
             },
-            { value: 'titles', content: <TitlesTab titles={data.recentTitles} equipped={worn} /> },
+            { value: 'titles', content: <TitlesTab titles={data.recentTitles} total={data.totalTitles} equipped={worn} /> },
             { value: 'collection', content: <CollectionTab collection={collection} /> },
           ]}
         />

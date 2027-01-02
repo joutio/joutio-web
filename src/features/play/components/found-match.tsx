@@ -9,15 +9,13 @@ export type FoundMatchProps = {
   roomId: string
   opponent: DuelPlayerCard
   topic: TopicItem | null
-  /** Le joueur ne cherchait pas sur cet écran : ce qui se passe. */
+  /** Le joueur vient d'être choisi : ce qui se passe. */
   announce?: string
-  /** Le duel prend la place de l'écran en cours, au lieu de s'empiler. */
-  replace: boolean
   onCancelled: () => void
 }
 
 /** L'adversaire, avant le face-à-face : la partie s'annule encore. Au hasard, le sujet est celui que le salon a tiré. */
-export function FoundMatch({ roomId, opponent, topic, announce, replace, onCancelled }: FoundMatchProps) {
+export function FoundMatch({ roomId, opponent, topic, announce, onCancelled }: FoundMatchProps) {
   const t = useT()
   const room = useRoomScreen(roomId)
   const startFromRoom = useVersusTransition((versus) => versus.startFromRoom)
@@ -38,7 +36,7 @@ export function FoundMatch({ roomId, opponent, topic, announce, replace, onCance
           },
         )
       }
-      onSettled={() => startFromRoom(roomId, { replace })}
+      onSettled={() => startFromRoom(roomId, { replace: true })}
     />
   )
 }

@@ -1,6 +1,8 @@
 import { ChatCircleIcon, CheckIcon, FlagIcon, LightningIcon, ShieldWarningIcon, SwordIcon, UserPlusIcon, UsersThreeIcon, WarningIcon, XIcon, type Icon } from '@phosphor-icons/react'
-import type { MessageKey } from '@/lib/i18n'
-import type { NotificationItem, NotificationType } from '@joutio/client/account'
+import { seekerNotice, type NotificationItem, type NotificationType } from '@joutio/client/account'
+import { messageText } from '@joutio/client/chat'
+import { playerName } from '@joutio/client/player'
+import type { MessageKey, Translator } from '@/lib/i18n'
 
 /** Pictogramme des notifications sans joueur (système, ou signalement : le serveur n'en donne jamais l'auteur). */
 export const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
@@ -9,7 +11,7 @@ export const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
   CHALLENGE_DECLINED: XIcon,
   CHALLENGE_ACCEPTED: CheckIcon,
   WIZZ: LightningIcon,
-  OPPONENT_WAITING: LightningIcon,
+  PLAYER_SEEKING: LightningIcon,
   CHAT_MESSAGE: ChatCircleIcon,
   QUESTION_REPORTED: FlagIcon,
   TOPIC_UNPUBLISHED: WarningIcon,
@@ -20,13 +22,12 @@ export const NOTIFICATION_ICONS: Record<NotificationType, Icon> = {
   CONTENT_NOTICE_RECEIVED: FlagIcon,
 }
 
-const TITLES: Record<NotificationType, MessageKey> = {
+const TITLES: Record<Exclude<NotificationType, 'PLAYER_SEEKING'>, MessageKey> = {
   FOLLOW: 'notifications.follow',
   CHALLENGE_RECEIVED: 'notifications.challenge',
   CHALLENGE_DECLINED: 'notifications.declined',
   CHALLENGE_ACCEPTED: 'notifications.accepted',
   WIZZ: 'notifications.wizz',
-  OPPONENT_WAITING: 'notifications.opponentWaiting',
   CHAT_MESSAGE: 'notifications.message',
   QUESTION_REPORTED: 'notifications.reported',
   TOPIC_UNPUBLISHED: 'notifications.drafted',
@@ -37,9 +38,23 @@ const TITLES: Record<NotificationType, MessageKey> = {
   CONTENT_NOTICE_RECEIVED: 'notifications.contentReported',
 }
 
-/** Libellé d'une notification (boîte et toast) ; une revanche a le sien, une emote aussi. */
-export function notificationTitleKey(notification: Pick<NotificationItem, 'type' | 'gameId' | 'topic' | 'emote'>): MessageKey {
-  if (notification.type === 'TOPIC_MEMBER_ADDED' && !notification.topic) return 'notifications.teamAddedSomeTopic'
-  if (notification.type === 'CHAT_MESSAGE' && notification.emote) return 'notifications.emote'
-  return notification.type === 'CHALLENGE_RECEIVED' && notification.gameId ? 'notifications.rematch' : TITLES[notification.type]
+/** Une revanche a son libellé, une emote aussi. */
+function titleKeyOf(type: keyof typeof TITLES, notification: NotificationItem): MessageKey {
+  if (type === 'TOPIC_MEMBER_ADDED' && !notification.topic) return 'notifications.teamAddedSomeTopic'
+  if (type === 'CHAT_MESSAGE' && notification.emote) return 'notifications.emote'
+  return type === 'CHALLENGE_RECEIVED' && notification.gameId ? 'notifications.rematch' : TITLES[type]
 }
+
+/** Le joueur à l'origine d'une notification. */
+export const actorNameOf = ({ actor }: NotificationItem, t: Translator) => (actor ? playerName(actor, t) : t('notifications.somePlayer'))
+
+/** Ce que dit une notification, dans la boîte comme en toast. `body` : le sujet de ceux qui cherchent. */
+export function notificationText(notification: NotificationItem, t: Translator): { title: string; body?: string } {
+  if (notification.type === 'PLAYER_SEEKING') return seekerNotice(notification, t)
+  const values = { name: actorNameOf(notification, t), topic: notification.topic?.name ?? '', message: messageText(notification, t) }
+  return { title: t(titleKeyOf(notification.type, notification), values) }
+}
+
+/** L'identifiant du toast : une alerte n'en a qu'un, que chaque nouveau joueur met à jour. */
+export const toastIdOf = ({ type, sourceId, notificationId }: Pick<NotificationItem, 'type' | 'sourceId' | 'notificationId'>) =>
+  `notification:${type === 'PLAYER_SEEKING' ? sourceId : notificationId}`

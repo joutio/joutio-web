@@ -3,7 +3,6 @@ import { Arena, forfeitSecondsOf, isBonusRound, LATE_JOIN_MS, MAX_SCORE, ROUND_I
 import { FlagIcon, WifiSlashIcon } from '@phosphor-icons/react'
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate, useParams, type BlockerFunction } from 'react-router-dom'
-import { useBusyScreen } from '@/lib/busy'
 import { useT } from '@/lib/i18n'
 import { readServerNow, useServerClock, useServerNow } from '@/lib/realtime'
 import { useDeviceSettings } from '@/shared/device-settings'
@@ -91,7 +90,6 @@ function Stage({ children }: { children: ReactNode }) {
  * Quitter l'écran (retour, lien) pendant la partie ouvre la confirmation d'abandon.
  */
 export function DuelPage() {
-  useBusyScreen()
   const { gameId = '' } = useParams()
   const navigate = useNavigate()
   const t = useT()

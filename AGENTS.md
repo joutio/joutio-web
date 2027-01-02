@@ -81,12 +81,14 @@ src/
 ```
 
 Routes notables :
-- `/welcome` : parcours d'entrée (connexion, code, puis date de naissance et CGU si le compte les demande) ;
+- `/welcome` : parcours d'entrée (connexion, « Jouer sans compte », code, puis date de naissance et CGU si le compte les demande) ;
+  pour un invité, la page du compte (`?reason=`, `ROUTES.account`) : le titre dit ce qu'il voulait faire, avec un retour ;
 - `/login` (alias qui relance la connexion) et `/callback` ;
 - `/me/edit`, et `/me/edit/avatar` posé au-dessus (le brouillon reste monté, l'avatar s'enregistre avec le reste) ;
 - `/social/challenges` : tous les défis reçus, triés et paginés, poussés depuis l'onglet Défis ;
-- `/quick-match` : Jouer, ouvert par l'éclair de la barre ;
-- `/search` : recherche globale, ouverte par l'Accueil ou par la recherche de Sujets ou de Social (`?q=`, `state: { from }`) ;
+- `/quick-match` : Jouer, ouvert par l'éclair de la barre ; `/quick-match/presence` : ma présence, posée au-dessus (Jouer reste monté,
+  le joueur y est toujours présent) ;
+- `/search` : recherche globale, sans barre d'onglets, ouverte par l'Accueil ou par la recherche de Sujets ou de Social (`?q=`, `state: { from }`) ;
 - `/me/settings[/{account,privacy,notifications,game,help}]`, `/me/settings/privacy/blocked`, `/me/settings/help/bug` (signaler un bug) ;
 - `/join/:roomId` ;
 - formulaires : `/me/topics/:topicId/{name,description,titles,closure}`,
@@ -123,7 +125,8 @@ Routes notables :
   `@tanstack/react-query`.
   - Un hook par écran (`useHomeScreen`, `useWorkshopTopicScreen`…), relu à l'ouverture, au retour sur l'onglet et sur
     un signal du fil tant qu'il est visible : `AuthenticatedLayout` monte `useRealtime()`. Une liste paginée par le serveur
-    se lit par `useScreenPages` et `contentOfPages`, et finit par `FeedFooter` (`feedFooterProps`).
+    se lit par `useScreenPages` et `contentOfPages`, et finit par `FeedFooter` : `feedFooterProps(liste, pageOf)` en dit l'état et ce
+    qui reste à voir, calculé là seulement. Un aperçu finit par `SeeAllRow` quand l'écran sert le total de la liste complète.
   - Le contrôle pressé charge et se désactive (`loading`), ses voisins sont désactivés ; la durée minimale vient de la
     lib (500 ms), aucun minuteur d'écran. Un dialog de
     confirmation se ferme au choix et l'attente se montre sur le contrôle d'origine (rien à rendre, `run` de l'atelier) ;
@@ -138,17 +141,20 @@ Routes notables :
     l'atelier).
   - Exceptions tenues ici : envoi d'images (`shared/media`, progression d'envoi) ; rafale `/api/clock` de l'horloge
     serveur (`lib/realtime/server-clock`) ; connexion identity (`useCommand` de la lib, hors du contrat typé).
+  - Une notification se dit par `notificationText` (boîte et toast) ; `toastIdOf` : ceux qui cherchent une partie n'ont qu'un toast, mis à
+    jour en place, et aucun quand Jouer est ouvert.
   - La coque (`useShellScreen`) porte la pastille des notifications, celle des défis reçus, la revanche reçue et les
     parties en cours. Les toasts de notification lisent `/user/queue/notifications` (`useNotificationToasts`,
     `NotificationsRuntime`).
 - **Compte** : `useSessionScreen` n'est lu que sous session (`AppFrame`, `AuthenticatedLayout`, parcours d'entrée et
   `JoinPage` séparent leur partie connectée) ; `useAccountLanguage` applique la langue de l'écran de session.
 - **Temps réel** : Une connexion (`lib/realtime`), fermée quand l'onglet
-  est caché, sauf partant, reconnexion à délais croissants ; bannière `connection` (`useConnectionStatus`). Aucun écran ne s'abonne ;
+  est caché, reconnexion à délais croissants ; bannière `connection` (`useConnectionStatus`). Aucun écran ne s'abonne ;
   l'arène relit la partie (`refresh`) quand une transition serveur ou l'écho d'une
   réponse tarde. `PersonalRuntime` monte, sous session, les toasts de notification, celui d'un joueur suivi qui arrive
   (`ArrivalsRuntime`), le suivi d'un défi accepté
-  (`AcceptedChallengeRuntime`), la revanche reçue (`RematchHost`), la feuille Premium et le bandeau « Partie en cours ».
+  (`AcceptedChallengeRuntime`), la revanche reçue (`RematchHost`), la feuille Premium et le bandeau « Partie en cours ». Un invité n'a que le
+  bandeau, le défi accepté et la revanche.
 - **Social** (`/social`) : onglets Défis, Salons, Joueurs (`?tab=` ; sans lui, `openingSection` choisit une fois). Défis et Salons lisent `useChallengeList` (`useChallengesScreen`), Joueurs
   `useSocialScreen` (`?list=` : tous, abonnements, abonnés). Pastilles : défis reçus, et défis acceptés sur Salons ; leur somme est celle de l'onglet Social. Accepter =
   `useAcceptChallenge` puis le salon que matchmaking ouvre (`useAcceptedChallengeStore.follow`, salon ouvert par
@@ -161,12 +167,21 @@ Routes notables :
   l'annonce de la manche 1 (`release` ; `handOver` par l'arène seulement si elle arrive en retard) ; adversaire absent ou échec, il s'ouvre sur
   « Duel abandonné » (`/play?room=`), qui lit la raison sur le salon (`duelAbortOf`, sur la partie s'il y en a une).
   Contre le robot (fiche, résultat, « S'entraîner » pendant ou après une recherche, que `useSearchStop` annule d'abord), même chemin : `startFromRoom`.
-- **Jouer** (`quick-match-page`, `/quick-match`) : ceux qui attendent (`useSearchesScreen`) en cartes (`useSeekerDeck`, `SwipeDeck`). Une carte choisie montre l'adversaire trouvé sur la même page
-  (`FoundMatch`, sur `MatchmakingStage`, la scène partagée avec la recherche), puis `startFromRoom`. Sujet `null` : au hasard, sans
-  entraînement ni défi. La page descend de `--jo-nav-overlap` derrière la barre ; `Screen` et `ParallaxScreen` rendent cette hauteur en fin de contenu.
-- **Partie rapide** (`features/quick-match`) : `useMyQuickMatch` dit et change si le joueur est partant, pour Jouer, `TabNav` et l'appui long de l'éclair (`useReadyPeek`). `QuickMatchHost`, dans
-  `PersonalRuntime`, suit la partie dans toute l'app et ouvre l'adversaire depuis l'éclair. Un écran qui occupe le joueur appelle `useBusyScreen()` (`lib/busy` ; déjà dans `FormScreen`). Partant, la connexion reste ouverte
-  onglet caché (`useRealtime({ background })`) : `lib/attention` fait clignoter le titre et affiche la notification du navigateur, autorisée au moment de devenir partant.
+- **Jouer** (`quick-match-page`, `/quick-match`), sans barre d'onglets : présent tant que l'écran est devant (`useQuickMatchPresence`), le joueur voit ceux qui
+  attendent (`useSearchesScreen`) en cartes (`useSeekerDeck`, `SwipeDeck`) ; personne : `QuickMatchEmpty` (inviter un ami dans un salon, défier un
+  abonnement en ligne). `QuickMatchControls` reste collé sous la barre et ouvre Ma présence (visible ou non, mon sujet, ma carte). Choisir un joueur, ou
+  être choisi (« … veut jouer avec toi »), montre l'adversaire sur la même page (`FoundMatch`, sur `MatchmakingStage`, la scène partagée avec la
+  recherche), puis `startFromRoom`. Sujet `null` : au hasard, sans entraînement ni défi.
+- **Éclair** (`TabNav`, `useQuickMatch`) : il clignote tant que l'alerte demandée court (`alerted`), jamais parce que le joueur est visible ; sa pastille est
+  `waiting`. « Me prévenir » se règle sur le téléphone : ni réglage, ni appui long ici. La page descend de `--jo-nav-overlap` derrière la barre, et finit
+  par `--jo-nav-rise` de plus, la hauteur de l'éclair : `Screen` et `ParallaxScreen` s'en chargent.
+- **Invité** ([compte](../../docs/api/compte.md#jouer-sans-compte)) : un compte sans adresse (`SessionScreen.guest`). `useGuest()` (`features/me`) rend
+  `undefined` pour un joueur inscrit, sinon la fonction qui ouvre la page du compte avec sa raison et retient l'écran en cours.
+  - Le serveur lui ferme tout ce qui demande un compte (`403 registrationRequired`) : aucun hook de ces écrans n'est monté pour lui. Une route fermée
+    se déclare sous `MemberOnly` (`app/router.tsx`) ; Social et Profil rendent `GuestTab`.
+  - Un joueur affiché passe par `playerName` (« Invité ») et `playerTier` (sans cadre) ; un invité n'a pas de fiche.
+  - S'inscrire envoie son jeton de renouvellement (`guestToken`, ou `keepGuest` avant Google et Facebook) : une adresse inconnue fait de l'invité ce
+    compte, avec ses parties ; une adresse connue ouvre l'autre compte, et `completeLogin` ne rouvre pas une partie qui n'est pas la sienne.
 - **Départ d'un duel** : même chemin depuis un salon visible (défi, lien partagé). `useRoomDuel`, et l'arène après un
   rechargement (`useDuelReady`), disent le joueur prêt une fois le « VS » en place, le duel lu et la première image
   chargée (`loadImage`) ; partie annulée faute de préparation (`PLAYERS_NOT_READY`) : « Duel abandonné ».
@@ -176,9 +191,10 @@ Routes notables :
 - **Chat de partie** (`features/chat`) : `useChat` donne au salon et au résultat le bouton de la barre, les bulles, Interagir et sa feuille ; `ChatScreen` est
   le fil. Routes enfants `/rooms/:roomId/chat` et `/games/:gameId/result/chat`, posées au-dessus de l'écran, qui reste monté : le joueur y
   est toujours présent. `RoomPage` ferme le chat quand `chat` redevient nul, et ne lance la partie qu'ensuite.
-- **Lien partagé** : `returnTo` garde `/join/{roomId}` pendant la connexion.
+- **Lien partagé** : sans session, « Jouer sans compte » crée l'invité et le mène droit au salon ; « J'ai déjà un compte » revient sur
+  `/join/{roomId}` (`returnTo`).
 - **Notifications** : uniquement dans l'app (boîte, cloche, toasts du flux personnel). Pas de Web Push, pas de Service
-  Worker : seul un adversaire qui attend le joueur partant passe par l'API Notification, onglet caché mais ouvert.
+  Worker.
 - **Langue** : français par défaut tant que la langue de l'écran de session est inconnue. Ajouter une clé :
   1. l'ajouter dans `@joutio/client` (FR et EN) ;
   2. publier ;

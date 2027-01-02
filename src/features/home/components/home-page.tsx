@@ -4,6 +4,7 @@ import type { TopicCategory, TopicItem } from '@joutio/client/topics'
 import { CompassIcon, FireIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useGuest } from '@/features/me'
 import { NotificationBell } from '@/features/notifications'
 import { TabNav } from '@/features/shell'
 import { CreateTopicButton, MyTopicsList } from '@/features/workshop'
@@ -146,7 +147,7 @@ function Followed() {
               />
             ))}
           </div>
-          <FeedFooter className="mx-4" {...feedFooterProps(list)} endLabel={t('home.followedEnd')} />
+          <FeedFooter className="mx-4" {...feedFooterProps(list, (page) => page.topics)} endLabel={t('home.followedEnd')} />
         </>
       )}
     </div>
@@ -215,10 +216,12 @@ function Loading() {
 /**
  * Accueil (`design/specs/screens/accueil.md`, lab `/screens/accueil?view=compact`)  : le salut est le grand titre (`MorphingHeader`), le logo tient la barre avec la
  * recherche, la cloche et les réglages ; rang et série défilent, onglets « Pour toi » / « Suivis » / « Création » collés
- * sous la barre. Toucher Accueil dans la bottom nav remonte en haut.
+ * sous la barre. Toucher Accueil dans la bottom nav remonte en haut. D'un invité, les sujets seuls : ni rang, ni onglets à lui, ni
+ * notifications.
  */
 export function HomePage() {
   const appBanner = useAppBanner()
+  const guest = useGuest() !== undefined
   const t = useT()
   const navigate = useNavigate()
   const home = useHomeScreen()
@@ -232,8 +235,8 @@ export function HomePage() {
   }
 
   const pseudonym = home.data?.pseudonym
-  const premium = home.data?.premium === true
-  const greeting = pseudonym ? t('home.hello', { name: pseudonym }) : t('home.helloAnonymous')
+  const premium = !guest && home.data?.premium === true
+  const greeting = guest ? t('guest.hello') : pseudonym ? t('home.hello', { name: pseudonym }) : t('home.helloAnonymous')
   const rating = home.data?.rating ?? null
   const tier = rating !== null ? tierOf(rating) : undefined
   const streak = home.data?.streak ?? 0
@@ -248,14 +251,14 @@ export function HomePage() {
       actions={
         <>
           <BarButton icon={MagnifyingGlassIcon} label={t('home.search')} onClick={() => void navigate(ROUTES.search)} />
-          <NotificationBell />
+          {!guest && <NotificationBell />}
         </>
       }
       bottomNav={<TabNav active="home" onReselect={toTop} />}
-      floating={tab === 'creation' ? <CreateTopicButton /> : undefined}
+      floating={!guest && tab === 'creation' ? <CreateTopicButton /> : undefined}
       intro={
         <>
-          {(tier || streak > 0) && (
+          {!guest && (tier || streak > 0) && (
             <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-2">
               {tier && rating !== null && (
                 <Badge variant="tier" tier={tier}>
@@ -270,7 +273,7 @@ export function HomePage() {
         </>
       }
       sticky={
-        <div className="px-4 py-2">
+        guest ? undefined : (<div className="px-4 py-2">
           <Segmented tabs
             label={t('home.tabs')}
             options={[
@@ -281,11 +284,11 @@ export function HomePage() {
             value={tab}
             onChange={changeTab}
           />
-        </div>
+        </div>)
       }
     >
         {/* Au moins la place restante, pour balayer aussi sous une page courte. */}
-        <TabPanel
+        {guest ? <ForYouTab home={home} /> : <TabPanel
           value={tab}
           pages={[
             { value: 'for-you', content: <ForYouTab home={home} /> },
@@ -299,7 +302,7 @@ export function HomePage() {
               ),
             },
           ]}
-        />
+        />}
     </Screen>
   )
 }

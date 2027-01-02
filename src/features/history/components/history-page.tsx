@@ -2,7 +2,7 @@ import { ClockCounterClockwiseIcon, MagnifyingGlassIcon, WarningCircleIcon } fro
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { contentOfPages } from '@joutio/client/core'
-import { useHistoryScreen, type HistoryFilters } from '@joutio/client/player'
+import { useHistoryScreen, type HistoryFilters, playerName } from '@joutio/client/player'
 import { TabNav } from '@/features/shell'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { finishedMatches } from '@/shared/match'
@@ -101,7 +101,7 @@ export function HistoryPage() {
     <Screen
       back={t(topicId ? 'history.backTopic' : opponentId ? 'history.backPlayer' : 'nav.profile')}
       title={t('history.title')}
-      subtitle={first?.topic ? first.topic.name : first?.opponent ? t('history.against', { name: first.opponent.pseudonym }) : undefined}
+      subtitle={first?.topic ? first.topic.name : first?.opponent ? t('history.against', { name: playerName(first.opponent, t) }) : undefined}
       onBack={back}
       intro={<div ref={anchor} />}
       search={
@@ -182,7 +182,7 @@ export function HistoryPage() {
       ) : (
         <div className="grid gap-4 px-4 pt-1 pb-8">
           <GameGroups games={games} />
-          <FeedFooter {...feedFooterProps(list)} endLabel={t(topicId ? 'history.endTopic' : opponentId ? 'history.endPlayer' : 'history.end')} />
+          <FeedFooter {...feedFooterProps(list, (page) => page.matches)} endLabel={t(topicId ? 'history.endTopic' : opponentId ? 'history.endPlayer' : 'history.end')} />
         </div>
       )}
     </Screen>

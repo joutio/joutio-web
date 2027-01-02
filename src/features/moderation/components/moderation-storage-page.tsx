@@ -89,7 +89,7 @@ export function ModerationStoragePage() {
                 <Usage key={item.playerId} usage={item} last={index === players.length - 1} />
               ))}
             </div>
-            <FeedFooter {...feedFooterProps(usage)} endLabel={t('moderation.storageEnd')} />
+            <FeedFooter {...feedFooterProps(usage, (page) => page)} endLabel={t('moderation.storageEnd')} />
           </section>
         )}
       </div>

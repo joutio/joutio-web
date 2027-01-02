@@ -106,7 +106,7 @@ function TopicList({ search, busy, onPick, onRandom }: { search: string; busy: b
           />
         ))}
       </div>
-      <FeedFooter {...feedFooterProps(topics)} endLabel={t('topics.end')} />
+      <FeedFooter {...feedFooterProps(topics, (page) => page.topics)} endLabel={t('topics.end')} />
     </>
   )
 }

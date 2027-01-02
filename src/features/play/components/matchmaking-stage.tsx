@@ -46,7 +46,7 @@ export type MatchmakingStageProps = {
   opponent?: DuelPlayerCard | null
   /** Panneau du bas pendant la recherche, et pendant le trajet vers l'adversaire. */
   searching?: ReactNode
-  /** Le joueur ne cherchait pas sur cet écran : pendant le trajet, ce qui se passe. */
+  /** Le joueur vient d'être choisi : pendant le trajet, ce qui se passe. */
   announce?: string
   cancelling?: boolean
   onCancelMatch?: () => void

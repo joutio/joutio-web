@@ -79,7 +79,7 @@ export function BugReportsPage() {
               />
             ))}
           </div>
-          <FeedFooter {...feedFooterProps(list)} endLabel={t('moderation.bugsEnd')} />
+          <FeedFooter {...feedFooterProps(list, (page) => page.bugs)} endLabel={t('moderation.bugsEnd')} />
         </div>
       </div>
     )

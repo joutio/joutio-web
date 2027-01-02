@@ -5,6 +5,7 @@ import { SocialPage } from './social-page'
 
 const read = vi.hoisted(() => vi.fn())
 const waiting = vi.hoisted(() => ({ received: 0, accepted: 0 }))
+const guest = vi.hoisted(() => ({ ask: undefined as undefined | (() => void) }))
 
 vi.mock('@joutio/client/player', async (original) => ({
   ...(await original<typeof import('@joutio/client/player')>()),
@@ -27,7 +28,8 @@ vi.mock('@/features/challenges', () => ({
     return { screen: { isPending: false, isError: false, data: { pages: [{ counts, challengeRooms }] } }, counts, challengeRooms, sharedRooms: [] }
   },
 }))
-vi.mock('@/features/shell', () => ({ TabNav: () => null }))
+vi.mock('@/features/me', () => ({ useGuest: () => guest.ask }))
+vi.mock('@/features/shell', () => ({ GuestTab: () => <p>Joue avec tes amis</p>, TabNav: () => null }))
 vi.mock('@/features/topics', () => ({ TopicPickerSheet: () => null }))
 vi.mock('@/shared/avatar', () => ({ usePlayerAvatar: () => undefined }))
 
@@ -98,5 +100,14 @@ describe('SocialPage', () => {
     expect(await screen.findByText('Recherche')).toBeTruthy()
     expect(router.state.location.search).toBe('?q=zzz')
     expect(router.state.location.state).toEqual({ from: 'social' })
+  })
+
+  it('reads nothing for a guest, and says what an account would bring', () => {
+    guest.ask = vi.fn()
+    read.mockClear()
+    open('/social')
+    guest.ask = undefined
+    expect(screen.getByText('Joue avec tes amis')).toBeTruthy()
+    expect(read).not.toHaveBeenCalled()
   })
 })

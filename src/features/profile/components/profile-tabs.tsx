@@ -7,7 +7,7 @@ import { GameGroups } from '@/features/history'
 import { dayLabel, formatNumber, useWearTitle } from '@/features/topic'
 import { useLanguageStore, useT } from '@/lib/i18n'
 import { ROUTES } from '@/shared/routes'
-import { BadgeFamilyRow, Button, EmptyState, OutcomeBar, ProgressBar, SectionHeader, Stat, TitleRow, TopicsDonut, categoryColor, type TierCode, ListRow } from '@/ui'
+import { BadgeFamilyRow, Button, EmptyState, OutcomeBar, ProgressBar, SectionHeader, SeeAllRow, Stat, TitleRow, TopicsDonut, categoryColor, type TierCode } from '@/ui'
 import type { BadgeFamilySummary } from '../lib/badges'
 import { rankProgress, titleLabel } from '../lib/ranks'
 
@@ -110,7 +110,7 @@ export function BadgesTab({ families, summary, onOpen }: { families: BadgeFamily
 const sameTitle = (a: { topicId: string; tier: string }, b: { topicId: string; tier: string } | null) => b !== null && a.topicId === b.topicId && a.tier === b.tier
 
 /** Onglet Titres : les 5 derniers titres débloqués (`ProfileScreen.recentTitles`), groupés par jour (`profil.md` § 2). */
-export function TitlesTab({ titles, equipped }: { titles: readonly TitleItem[]; equipped: EquippedTitleItem | null }) {
+export function TitlesTab({ titles, total, equipped }: { titles: readonly TitleItem[]; total: number; equipped: EquippedTitleItem | null }) {
   const t = useT()
   const language = useLanguageStore((state) => state.language)
   const navigate = useNavigate()
@@ -158,15 +158,13 @@ export function TitlesTab({ titles, equipped }: { titles: readonly TitleItem[]; 
           </div>
         </section>
       ))}
-      <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-        <ListRow label={t('home.seeAll')} last onClick={() => void navigate(ROUTES.myTitles)} />
-      </div>
+      <SeeAllRow total={total} shown={titles.length} noun="titles" onClick={() => void navigate(ROUTES.myTitles)} />
     </div>
   )
 }
 
 /** Onglet Parties : les 10 dernières, groupées par jour. */
-export function GamesTab({ games }: { games: readonly MatchItem[] }) {
+export function GamesTab({ games, total }: { games: readonly MatchItem[]; total: number }) {
   const t = useT()
   const navigate = useNavigate()
   return (
@@ -184,9 +182,7 @@ export function GamesTab({ games }: { games: readonly MatchItem[] }) {
       ) : (
         <>
           <GameGroups games={games} />
-          <div className="overflow-hidden rounded-jo-lg bg-jo-surface">
-            <ListRow label={t('home.seeAll')} last onClick={() => void navigate(ROUTES.myGames())} />
-          </div>
+          <SeeAllRow total={total} shown={games.length} noun="games" onClick={() => void navigate(ROUTES.myGames())} />
         </>
       )}
     </div>

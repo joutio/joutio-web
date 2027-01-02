@@ -1,4 +1,5 @@
 import type { ChallengeItem } from '@joutio/client/game'
+import { playerName } from '@joutio/client/player'
 import { usePlayerIdentity } from '@/features/me'
 import { useT } from '@/lib/i18n'
 import { usePlayerAvatar } from '@/shared/avatar'
@@ -41,7 +42,7 @@ export function ChallengeRow({
     kind === 'received'
       ? t('challenges.expiresIn', { duration: duration(Date.parse(challenge.expiresAt) - now) })
       : t('challenges.waiting', { duration: duration(now - Date.parse(challenge.issuedAt)) })
-  const common = { name: opponent.pseudonym, premium: opponent.premium, src, sub: t('common.dotPair', { a: topic.name, b: status }), onClick: identity.open(opponent.playerId), last }
+  const common = { name: playerName(opponent, t), premium: opponent.premium, src, sub: t('common.dotPair', { a: topic.name, b: status }), onClick: opponent.guest ? undefined : identity.open(opponent.playerId), last }
   if (kind === 'received')
     return (
       <ChallengeListRow

@@ -132,7 +132,7 @@ export function LeaderboardPage() {
           <>
             <Board rows={entries} me={first?.me ?? null} />
             <FeedFooter
-              {...feedFooterProps(board)}
+              {...feedFooterProps(board, (page) => page.rows)}
               endLabel={t('board.end')}
             />
           </>

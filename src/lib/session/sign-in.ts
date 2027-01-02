@@ -12,7 +12,8 @@ export type SignInAction = 'BIRTH_DATE' | 'TERMS'
 export interface WebSignIn {
   status: 'GRANTED' | 'ACTIONS_REQUIRED'
   userId: string
-  email: string
+  /** Absente d'un invité. */
+  email: string | null
   signInId: string | null
   actions: SignInAction[]
   termsVersion: string | null
@@ -30,9 +31,15 @@ const identity = { anonymous: true, credentials: 'include' } as const
 /** Connexion par code (étape 1) : identity répond toujours `202` (anti-énumération). */
 export const requestLoginCode = (email: string) => api.post<void>(ENDPOINTS.auth.requestLoginCode, { email: email.trim() }, identity)
 
-/** Connexion par code (étape 2). */
-export const loginWithCode = (email: string, code: string) =>
-  api.post<WebSignIn>(ENDPOINTS.auth.loginWithCode, { email: email.trim(), code: code.trim() }, identity)
+/** Connexion par code (étape 2). `guestToken` : l'invité devient ce compte si l'adresse est inconnue. */
+export const loginWithCode = (email: string, code: string, guestToken: string | null) =>
+  api.post<WebSignIn>(ENDPOINTS.auth.loginWithCode, { email: email.trim(), code: code.trim(), guestToken }, identity)
+
+/** Jouer sans compte : un invité, admis aussitôt. */
+export const startGuest = () => api.post<WebSignIn>(ENDPOINTS.auth.guests, undefined, identity)
+
+/** Avant une connexion sociale : identity retient l'invité le temps de l'aller-retour. */
+export const keepGuest = (guestToken: string) => api.post<void>(ENDPOINTS.auth.guestRegistration, { guestToken }, identity)
 
 /** Relit une connexion en attente (retour de connexion sociale avec `?signInId=`). */
 export const readSignIn = (signInId: string) => api.get<WebSignIn>(ENDPOINTS.auth.signIn(signInId), identity)

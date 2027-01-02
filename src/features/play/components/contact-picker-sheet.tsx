@@ -36,7 +36,7 @@ function PlayerList({ tab, sendingTo, onChallenge }: { tab: SocialTab; sendingTo
           <ContactCard key={row.player.playerId} row={row} loading={sendingTo === row.player.playerId} disabled={sendingTo !== undefined} last={index === rows.length - 1} onClick={() => onChallenge(row)} />
         ))}
       </div>
-      <FeedFooter {...feedFooterProps(list)} endLabel={t('play.playersEnd')} />
+      <FeedFooter {...feedFooterProps(list, (page) => page.players)} endLabel={t('play.playersEnd')} />
     </>
   )
 }

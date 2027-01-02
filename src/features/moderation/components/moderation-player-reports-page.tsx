@@ -85,7 +85,7 @@ export function ModerationPlayerReportsPage() {
           </div>
         )}
         <PlayerReports reports={reports} pseudonym={pseudonym} closable={closable} from="reports" />
-        <FeedFooter {...feedFooterProps(list)} endLabel={t('workshop.reportsEnd')} />
+        <FeedFooter {...feedFooterProps(list, (page) => page.reports)} endLabel={t('workshop.reportsEnd')} />
       </div>
     )
   }
