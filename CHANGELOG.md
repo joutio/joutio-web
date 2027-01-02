@@ -1,3 +1,9 @@
+## [0.58.0](https://github.com/joutio/joutio-web/compare/v0.57.0...v0.58.0) (2027-01-02)
+
+### Features
+
+* **play:** meet players in Play, tell who is searching and let guests play without an account ([8155853](https://github.com/joutio/joutio-web/commit/8155853c3ec5b4955ccc60e5a25b9f4392b48bd4))
+
 ## [0.57.0](https://github.com/joutio/joutio-web/compare/v0.56.0...v0.57.0) (2027-01-01)
 
 ### Features
